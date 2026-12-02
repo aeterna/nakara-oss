@@ -111,6 +111,26 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
+      # AETERNA AGENTS.md §11.6: build once locally and refuse any fixable HIGH/CRITICAL before anything is pushed.
+      # APT_REFRESH = today's UTC date, so the runtime's `apt-get upgrade` layer is never an old cached one.
+      # The push below reuses this build's cache, so the pushed image is the one that was scanned.
+      - name: date for APT_REFRESH
+        id: date
+        run: echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - name: build image for the vuln gate (local, not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: tickets
+          platforms: linux/amd64
+          load: true
+          push: false
+          provenance: false
+          build-args: APT_REFRESH=${{ steps.date.outputs.today }}
+          tags: nakara-tickets:gate
+      - uses: aeterna/.github/actions/vuln-scan@0aa1add909f45746327b2f25b213f8cc6d8214e0
+        with:
+          scan-type: image
+          target: nakara-tickets:gate
       # The image build runs `npm ci` inside the build container; no token is passed into it.
       - id: image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -119,6 +139,7 @@ jobs:
           platforms: linux/amd64
           push: true
           provenance: false
+          build-args: APT_REFRESH=${{ steps.date.outputs.today }}
           tags: ${{ env.IMAGE }}:${{ env.VERSION }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
