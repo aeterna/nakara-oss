@@ -1,0 +1,81 @@
+# Vulnerability gate (AETERNA AGENTS.md §11.6: every fixable HIGH/CRITICAL must be fixed).
+# Settings live in one shared action (aeterna/.github actions/vuln-scan): severity HIGH,CRITICAL · ignore-unfixed ·
+# exit-code 1. A red run = something with a published fix is still in a lockfile or an image: bump it, don't silence it.
+#   lockfiles — every PR, push and daily: Trivy fs over the whole repo (root, tickets/, launcher/ ...)
+#   images    — relay + tickets built locally (not pushed) with today's APT_REFRESH, then scanned. On a PR only when
+#               relay/, tickets/ or this file changed (early exit, org standard §11.1: no root-level paths filter);
+#               always on push, daily and by hand. The release (tickets-release.yml) runs the same gate before it pushes.
+# Same security posture as ci.yml: read-only token, no secrets, actions pinned to full SHAs.
+name: vuln
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+  schedule:
+    - cron: "23 1 * * *"   # 08:23 Thai time: fixes published overnight show up before the working day
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vuln-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lockfiles:
+    name: vuln (lockfiles)
+    runs-on: ubuntu-24.04   # pinned: ubuntu-latest moves to 26.04 from 2026-10-19
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aeterna/.github/actions/vuln-scan@0aa1add909f45746327b2f25b213f8cc6d8214e0
+        with:
+          scan-type: fs
+          target: .
+
+  images:
+    name: vuln (image · ${{ matrix.image }})
+    runs-on: ubuntu-24.04   # pinned: ubuntu-latest moves to 26.04 from 2026-10-19
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [relay, tickets]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: scope
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" != "pull_request" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -z "$BASE_SHA" ] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "no usable base; running"; exit 0
+          fi
+          if git diff --name-only "$BASE_SHA" HEAD | grep -qE "^(${IMAGE}/|\.github/workflows/vuln\.yml$)"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "${IMAGE}/ unchanged; skipping the image build"
+          fi
+      - name: build ${{ matrix.image }} (local, not pushed)
+        if: steps.scope.outputs.run == 'true'
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          docker build --platform linux/amd64 --build-arg "APT_REFRESH=$(date -u +%F)" -t "nakara-oss-${IMAGE}:ci" "${IMAGE}"
+      - if: steps.scope.outputs.run == 'true'
+        uses: aeterna/.github/actions/vuln-scan@0aa1add909f45746327b2f25b213f8cc6d8214e0
+        with:
+          scan-type: image
+          target: nakara-oss-${{ matrix.image }}:ci
