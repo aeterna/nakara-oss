@@ -20,6 +20,13 @@ RUN npm prune --omit=dev
 FROM node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee AS runtime
 
 WORKDIR /app
+# APT_REFRESH (build-arg) = UTC build date from CI, so the first build of each day re-runs apt-get upgrade and picks up
+# Debian security fixes instead of reusing a cached layer (AGENTS §11.6). npm/npx are deleted: the runtime only runs node,
+# and the npm bundled in the base image carries its own vulnerable dependencies.
+ARG APT_REFRESH=manual
+RUN echo "apt-refresh-${APT_REFRESH}" && apt-get update && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 ENV NODE_ENV=production
 ENV ROLE=all
