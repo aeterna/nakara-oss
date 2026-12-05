@@ -84,6 +84,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T04:03:01Z",
       "expires": "2026-12-05T08:03:01Z"
+    },
+    {
+      "id": "kit03-p1-D2c-81bf9d8b",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-D2c",
+      "host": "mac",
+      "scope": [
+        "packages/phonecall/**,packages/camera/**"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T04:03:22Z",
+      "expires": "2026-12-05T08:03:22Z"
     }
   ]
 }
