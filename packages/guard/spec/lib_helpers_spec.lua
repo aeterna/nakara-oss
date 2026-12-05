@@ -407,3 +407,32 @@ describe('AeternaGuard.command', function()
         assert.are.equal('rate 2/10000', list[1].detail)
     end)
 end)
+
+describe('AeternaGuard._selftestCommand', function()
+    it('returns a callback without registering a command', function()
+        local guard = boot()
+        local registered = 0
+        natives.stub('RegisterCommand', function() registered = registered + 1 end)
+
+        local fn = guard._selftestCommand('demo_selftest', 'admin', function() end)
+
+        assert.is_function(fn)
+        assert.are.equal(0, registered)
+    end)
+
+    it('refuses a source without the tier ACE and accepts the console', function()
+        local guard = boot()
+        natives.stub('IsPlayerAceAllowed', function() return false end)
+        local seen = {}
+        local fn = guard._selftestCommand('demo_selftest', 'admin', function(src, args)
+            seen[#seen + 1] = { src = src, args = args }
+        end)
+
+        fn(2147483646, {})
+        assert.are.equal(0, #seen)
+
+        fn(0, {})
+        assert.are.equal(1, #seen)
+        assert.are.equal(0, seen[1].src)
+    end)
+end)
