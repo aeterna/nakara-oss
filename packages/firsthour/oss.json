@@ -1,0 +1,15 @@
+{
+  "$schema": "../../oss.schema.json",
+  "name": "firsthour",
+  "resource": "aeterna_firsthour",
+  "capabilities": {
+    "http": [],
+    "commands": [],
+    "registeredCommands": ["aeterna_firsthour_open", "+aeterna_firsthour_open", "-aeterna_firsthour_open",
+                           "aeterna_firsthour_start", "aeterna_firsthour_reset"],
+    "convars": { "read": [], "write": [] },
+    "netEvents": { "server": ["aeterna_firsthour:sv:hello", "aeterna_firsthour:sv:skip"],
+                   "client": ["aeterna_firsthour:cl:state", "aeterna_firsthour:cl:done"] },
+    "nui": true, "db": { "tables": [], "ddl": false }, "files": { "write": [] }
+  }
+}
