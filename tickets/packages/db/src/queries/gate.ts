@@ -7,6 +7,7 @@ import {
   gateConsents,
   gateLinkCodes,
   gameActions,
+  gameServers,
   blocks,
 } from '../schema.js';
 import { inGuild } from '../index.js';
@@ -23,6 +24,7 @@ export type GateErrorCode =
   | 'blocked'
   | 'closed'
   | 'invalid_transition'
+  | 'no_application'
   | 'code_not_found';
 
 export class GateError extends Error {
@@ -584,16 +586,35 @@ export async function approveGateApplication(
       now,
     });
 
-    if (opts.linkCode) {
-      await queueGateAction(tx, {
-        guildId,
-        applicationId: application.id,
-        serverId,
-        action: 'gate.approve',
-        identifier: `link:${opts.linkCode}`,
-        requestedBy: reviewerId,
-        now,
-      });
+    if (application.link_code_id) {
+      const [linked] = await tx
+        .select()
+        .from(gateLinkCodes)
+        .where(
+          and(
+            eq(gateLinkCodes.id, application.link_code_id),
+            inGuild(gateLinkCodes, guildId),
+          ),
+        )
+        .limit(1);
+
+      // The raw code is never stored, so a link action is queued only when the
+      // caller supplies the exact code that produced link_code_id.
+      if (
+        linked &&
+        opts.linkCode &&
+        hashGateLinkCode(opts.linkCode) === linked.code_hash
+      ) {
+        await queueGateAction(tx, {
+          guildId,
+          applicationId: application.id,
+          serverId,
+          action: 'gate.approve',
+          identifier: `link:${opts.linkCode}`,
+          requestedBy: reviewerId,
+          now,
+        });
+      }
     }
 
     return updated;
@@ -743,6 +764,19 @@ export async function recordGateConsent(
       throw new GateError('invalid_transition', `Cannot re-consent a ${application.status} application`);
     }
 
+    const [settings] = await tx
+      .select()
+      .from(gateSettings)
+      .where(eq(gateSettings.guild_id, guildId))
+      .limit(1);
+
+    if (!settings) {
+      throw new GateError('not_found', `Gate settings not found for guild ${guildId}`);
+    }
+    if (consentVersion !== settings.consent_version) {
+      throw new GateError('consent_outdated');
+    }
+
     await tx
       .update(gateApplications)
       .set({
@@ -771,6 +805,87 @@ export function hashGateLinkCode(code: string): string {
   return createHash('sha256').update(code).digest('hex');
 }
 
+export async function linkGateCode(
+  db: TicketsDb,
+  guildId: string,
+  userId: string,
+  code: string,
+  now: Date = new Date(),
+) {
+  return await db.transaction(async (tx) => {
+    const [application] = await tx
+      .select()
+      .from(gateApplications)
+      .where(
+        and(
+          inGuild(gateApplications, guildId),
+          eq(gateApplications.user_id, userId),
+          or(
+            eq(gateApplications.status, 'pending'),
+            eq(gateApplications.status, 'approved'),
+          ),
+        ),
+      )
+      .orderBy(desc(gateApplications.created_at))
+      .limit(1)
+      .for('update');
+
+    if (!application) {
+      throw new GateError(
+        'no_application',
+        `No pending or approved Gate application for user ${userId} in guild ${guildId}`,
+      );
+    }
+
+    const [consumed] = await tx
+      .update(gateLinkCodes)
+      .set({ used_by: userId, used_at: now })
+      .where(
+        and(
+          eq(gateLinkCodes.guild_id, guildId),
+          eq(gateLinkCodes.code_hash, hashGateLinkCode(code)),
+          isNull(gateLinkCodes.used_at),
+          gt(gateLinkCodes.expires_at, now),
+        ),
+      )
+      .returning();
+
+    if (!consumed) {
+      throw new GateError('code_not_found');
+    }
+
+    const [updated] = await tx
+      .update(gateApplications)
+      .set({ link_code_id: consumed.id, updated_at: now })
+      .where(eq(gateApplications.id, application.id))
+      .returning();
+
+    if (application.status === 'approved') {
+      const [settings] = await tx
+        .select()
+        .from(gateSettings)
+        .where(eq(gateSettings.guild_id, guildId))
+        .limit(1);
+
+      if (!settings?.server_id) {
+        throw new GateError('no_server');
+      }
+
+      await queueGateAction(tx, {
+        guildId,
+        applicationId: application.id,
+        serverId: settings.server_id,
+        action: 'gate.approve',
+        identifier: `link:${code}`,
+        requestedBy: userId,
+        now,
+      });
+    }
+
+    return updated;
+  });
+}
+
 export interface CreateGateLinkCodeInput {
   guildId: string;
   serverId: string;
@@ -795,6 +910,24 @@ export async function createGateLinkCode(
     throw new GateError('invalid_transition', 'code or codeHash is required');
   }
 
+  const [server] = await db
+    .select({ id: gameServers.id })
+    .from(gameServers)
+    .where(
+      and(
+        inGuild(gameServers, input.guildId),
+        eq(gameServers.id, input.serverId),
+      ),
+    )
+    .limit(1);
+
+  if (!server) {
+    throw new GateError(
+      'not_found',
+      `Game server ${input.serverId} not found in guild ${input.guildId}`,
+    );
+  }
+
   const [inserted] = await db
     .insert(gateLinkCodes)
     .values({
@@ -816,48 +949,8 @@ export async function createGateLinkCode(
     .from(gateLinkCodes)
     .where(
       and(
+        eq(gateLinkCodes.guild_id, input.guildId),
         eq(gateLinkCodes.server_id, input.serverId),
-        eq(gateLinkCodes.code_hash, codeHash),
-      ),
-    )
-    .limit(1);
-
-  return existing;
-}
-
-export interface ResolveGateLinkCodeOptions {
-  userId?: string | null;
-  now?: Date;
-  consume?: boolean;
-}
-
-export async function resolveGateLinkCode(
-  db: TicketsDb,
-  guildId: string,
-  code: string,
-  opts: ResolveGateLinkCodeOptions = {},
-) {
-  const [settings] = await db
-    .select({ server_id: gateSettings.server_id })
-    .from(gateSettings)
-    .where(eq(gateSettings.guild_id, guildId))
-    .limit(1);
-
-  if (!settings?.server_id) {
-    throw new GateError('code_not_found');
-  }
-  const serverId = settings.server_id;
-
-  const now = opts.now ?? new Date();
-  const codeHash = hashGateLinkCode(code);
-
-  const [row] = await db
-    .select()
-    .from(gateLinkCodes)
-    .where(
-      and(
-        eq(gateLinkCodes.guild_id, guildId),
-        eq(gateLinkCodes.server_id, serverId),
         eq(gateLinkCodes.code_hash, codeHash),
         isNull(gateLinkCodes.used_at),
         gt(gateLinkCodes.expires_at, now),
@@ -865,29 +958,37 @@ export async function resolveGateLinkCode(
     )
     .limit(1);
 
-  if (!row) {
-    throw new GateError('code_not_found');
+  if (existing) return existing;
+
+  // The fallback row is expired or already used: replace its payload instead of
+  // handing a dead row back to the caller.
+  const [replaced] = await db
+    .update(gateLinkCodes)
+    .set({
+      player_hash: input.playerHash,
+      name: input.name,
+      created_at: now,
+      expires_at: expiresAt,
+      used_by: null,
+      used_at: null,
+    })
+    .where(
+      and(
+        eq(gateLinkCodes.guild_id, input.guildId),
+        eq(gateLinkCodes.server_id, input.serverId),
+        eq(gateLinkCodes.code_hash, codeHash),
+      ),
+    )
+    .returning();
+
+  if (!replaced) {
+    throw new GateError(
+      'not_found',
+      `Gate link code ${codeHash} not found for server ${input.serverId}`,
+    );
   }
 
-  if (opts.userId && opts.consume !== false) {
-    const [consumed] = await db
-      .update(gateLinkCodes)
-      .set({ used_by: opts.userId, used_at: now })
-      .where(
-        and(
-          eq(gateLinkCodes.id, row.id),
-          isNull(gateLinkCodes.used_at),
-        ),
-      )
-      .returning();
-
-    if (!consumed) {
-      throw new GateError('code_not_found');
-    }
-    return consumed;
-  }
-
-  return row;
+  return replaced;
 }
 
 export async function expireGateLinkCodes(db: TicketsDb, now: Date = new Date()) {
