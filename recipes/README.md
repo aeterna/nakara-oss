@@ -9,11 +9,18 @@ template next to `recipe.yaml`.
 | [`qbox/`](qbox/recipe.yaml) | `qbx_core` 1.23.0 | `ox_lib` 3.40.3 · `oxmysql` 2.14.3 · `ox_inventory` 2.44.0 |
 | [`esx/`](esx/recipe.yaml) | `esx_core` 1.16.4 | `oxmysql` 2.14.3 · `ox_lib` 3.40.3 |
 
+The upstream tag names above (`qbx_core` 1.23.0, `ox_inventory` v2.44.0, `esx_core` 1.16.4, `ox_lib` v3.40.3,
+`oxmysql` v2.14.3) are checked by the first live install (P3 smoke). Until that run, the recipes are pinned but not
+yet proven against those tags.
+
 ## Requirements
 
 - txAdmin with a MySQL/MariaDB database. The recipe runs `connect_database` and imports the framework SQL.
 - **ESX**: FXServer **b177**. ESX Legacy 1.16.4 assigns to `for` loop variables and fails on b180 (Lua 5.5).
 - **Qbox**: `qbx_core` 1.23.x with the pinned ox releases. `qbx_core` 1.24.x is not part of this recipe.
+- **Gate and Pulse**: `aeterna_gate` and `aeterna_pulse` are downloaded but not started by default. Both need a
+  paired `nakara_tickets` (`nakara_tickets pair <code>`) and `aeterna_gate_enabled` / `aeterna_pulse_enabled` set to
+  `true` first; their `ensure` lines stay commented in the template until then.
 
 ## Install
 
@@ -27,10 +34,17 @@ template next to `recipe.yaml`.
 
 ## Versions
 
-The kit pin is the `aeternaKitVersion` variable at the top of each `recipe.yaml` (`0.3.0-pilot.1`) and the same
-version in every AETERNA release URL. Packages new in 0.3 (`aeterna_firsthour`, `aeterna_thai`, `aeterna_guard`,
-`aeterna_gate`, `aeterna_pulse`) are pinned at `0.1.0-pilot.1`. Bump the variable and every URL together; release
-tags are `<resource>@<version>`.
+Every download in a `recipe.yaml` is pinned to its own release tag; release tags are `<resource>@<version>`. The
+0.3 packages are pinned at `0.3.0-pilot.1`, and packages new in 0.3 (`aeterna_firsthour`, `aeterna_thai`,
+`aeterna_guard`, `aeterna_gate`, `aeterna_pulse`) at `0.1.0-pilot.1`. The kit version is a comment at the top of each
+`recipe.yaml`; bump that comment and every matching URL together.
+
+The upstream tag names (`qbx_core` 1.23.0, `ox_inventory` v2.44.0, `esx_core` 1.16.4, `ox_lib` v3.40.3,
+`oxmysql` v2.14.3) are checked by the first live install (P3 smoke). The recipes are not proven against them until
+that install.
+
+`aeterna_gate` and `aeterna_pulse` need a paired `nakara_tickets` and their `aeterna_gate_enabled` /
+`aeterna_pulse_enabled` convar set to `true`; their `ensure` lines stay commented in the template until then.
 
 ## Licensing
 
