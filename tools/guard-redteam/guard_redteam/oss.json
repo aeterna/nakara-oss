@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../oss.schema.json",
+  "name": "guard_redteam",
+  "resource": "aeterna_guard_redteam",
+  "capabilities": {
+    "http": [],
+    "commands": ["aeterna_guard_demo_mod"],
+    "registeredCommands": ["aeterna_guard_redteam"],
+    "convars": { "read": [], "write": [] },
+    "netEvents": { "server": [], "client": [] },
+    "nui": false,
+    "db": { "tables": [], "ddl": false },
+    "files": { "write": [] }
+  }
+}
