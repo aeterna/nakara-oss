@@ -1,7 +1,11 @@
 -- Dev-only target for tools/guard-redteam. Never shipped: release zips are built only from packages/<name>.
 
 local okEvent, eventErr = AeternaGuard.event('aeterna_guard_demo:sv:action', {
-    amount = { type = 'number', integer = true, min = 1, max = 10 },
+    type = 'table',
+    fields = {
+        amount = { type = 'number', integer = true, min = 1, max = 10 },
+    },
+    extra = false,
 }, {
     ace = 'aeterna.guard.demo',
     rate = { max = 10, windowMs = 10000 },
