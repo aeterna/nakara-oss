@@ -24,6 +24,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T05:45:34Z",
       "expires": "2026-12-05T09:45:34Z"
+    },
+    {
+      "id": "kit03-p1-KB3-babe4db9",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-KB3",
+      "host": "mac",
+      "scope": [
+        "tickets/apps/web/src/pages/Analytics.tsx,tickets/apps/web/test/analytics-filter.test.tsx"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T05:53:26Z",
+      "expires": "2026-12-05T09:53:26Z"
     }
   ]
 }
