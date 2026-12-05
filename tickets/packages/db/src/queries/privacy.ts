@@ -21,8 +21,10 @@ import {
   gateConsents,
   gateLinkCodes,
   gameActions,
+  pulseSettings,
 } from '../schema.js';
 import { openBytes } from '@nakara-tickets/core';
+import { purgeExpiredPulse } from './pulse.js';
 
 export interface DeleteCounts {
   messages: number;
@@ -38,6 +40,8 @@ export interface PurgeCounts {
   attachments: number;
   gateLinkCodes: number;
   gateApplications: number;
+  pulseEvents: number;
+  pulsePlayers: number;
 }
 
 export interface StorageService {
@@ -57,6 +61,7 @@ export interface GuildExport {
   gate_settings?: any;
   gate_applications?: any[];
   gate_consents?: any[];
+  pulse_settings?: any;
 }
 
 export async function deleteUserData(
@@ -320,6 +325,7 @@ export async function deleteUserData(
       })
       .where(and(...gateLinkConditions));
 
+    // Pulse rows hold only a salted license hash Tickets cannot match, so they are left for purgeExpired.
     // 2h. Store data_requests.user_id as sha256(userId)
     const targetGuildId = guildId ?? '*';
     const hashedUserId = createHash('sha256').update(userId).digest('hex');
@@ -507,6 +513,12 @@ export async function exportGuild(
     .where(eq(gateApplications.guild_id, guildId))
     .orderBy(asc(gateApplications.created_at));
 
+  const [pulseSettingsRow] = await db
+    .select()
+    .from(pulseSettings)
+    .where(eq(pulseSettings.guild_id, guildId))
+    .limit(1);
+
   const gateConsentRows =
     gateApplicationRows.length > 0
       ? await db
@@ -580,6 +592,7 @@ export async function exportGuild(
     gate_settings: gateSettingsRow ?? null,
     gate_applications: gateApplicationsExport,
     gate_consents: gateConsentRows,
+    pulse_settings: pulseSettingsRow ?? null,
   };
 }
 
@@ -739,11 +752,15 @@ export async function purgeExpired(
     }
   }
 
+  const pulse = await purgeExpiredPulse(db, now);
+
   return {
     tickets: totalTickets,
     messages: totalMessages,
     attachments: totalAttachments,
     gateLinkCodes: deletedGateLinkCodes.length,
     gateApplications: totalGateApplications,
+    pulseEvents: pulse.events,
+    pulsePlayers: pulse.players,
   };
 }

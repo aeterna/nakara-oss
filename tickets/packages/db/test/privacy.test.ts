@@ -17,6 +17,9 @@ import {
   tags,
   blocks,
   panels,
+  pulseSettings,
+  pulseEvents,
+  pulsePlayers,
 } from '../src/schema.js';
 import {
   deleteUserData,
@@ -736,5 +739,206 @@ describe('privacy db queries (p1, p2, p3)', () => {
 
     const tktAfter = await db.select().from(tickets).where(eq(tickets.id, tkt.id));
     expect(tktAfter.length).toBe(0);
+  });
+
+  it('purgeExpired: removes expired Pulse data using pulse retention and keeps recent rows', async () => {
+    const serverId = '50000000-0000-0000-0000-000000000001';
+    await db.insert(gameServers).values({
+      id: serverId,
+      guild_id: GUILD_1,
+      name: 'Pulse Server',
+      secret_enc: Buffer.from([1]),
+    });
+    await db.insert(pulseSettings).values({
+      guild_id: GUILD_1,
+      enabled: true,
+      retention_days: 7,
+    });
+
+    const now = new Date('2026-11-14T12:00:00Z');
+    const msInDay = 24 * 60 * 60 * 1000;
+    const oldAt = new Date(now.getTime() - 8 * msInDay);
+    const recentAt = new Date(now.getTime() - 1 * msInDay);
+    const oldHash = 'a'.repeat(64);
+    const recentHash = 'b'.repeat(64);
+
+    await db.insert(pulseEvents).values([
+      {
+        guild_id: GUILD_1,
+        server_id: serverId,
+        type: 'join',
+        player_hash: oldHash,
+        at: oldAt,
+        data: null,
+      },
+      {
+        guild_id: GUILD_1,
+        server_id: serverId,
+        type: 'join',
+        player_hash: recentHash,
+        at: recentAt,
+        data: null,
+      },
+    ]);
+    await db.insert(pulsePlayers).values([
+      {
+        server_id: serverId,
+        player_hash: oldHash,
+        first_seen_at: oldAt,
+        last_seen_at: oldAt,
+      },
+      {
+        server_id: serverId,
+        player_hash: recentHash,
+        first_seen_at: recentAt,
+        last_seen_at: recentAt,
+      },
+    ]);
+
+    const counts = await purgeExpired(db, now);
+
+    expect(counts.pulseEvents).toBe(1);
+    expect(counts.pulsePlayers).toBe(1);
+    const remainingEvents = await db.select().from(pulseEvents);
+    expect(remainingEvents.map((r: any) => r.player_hash)).toEqual([recentHash]);
+    const remainingPlayers = await db.select().from(pulsePlayers);
+    expect(remainingPlayers.map((r: any) => r.player_hash)).toEqual([recentHash]);
+  });
+
+  it('purgeExpired: a guild without pulse_settings uses the 90-day default', async () => {
+    const serverId = '50000000-0000-0000-0000-000000000002';
+    await db.insert(gameServers).values({
+      id: serverId,
+      guild_id: GUILD_2,
+      name: 'Default Pulse Server',
+      secret_enc: Buffer.from([2]),
+    });
+
+    const now = new Date('2026-11-14T12:00:00Z');
+    const msInDay = 24 * 60 * 60 * 1000;
+    const oldAt = new Date(now.getTime() - 91 * msInDay);
+    const recentAt = new Date(now.getTime() - 89 * msInDay);
+    const oldHash = 'c'.repeat(64);
+    const recentHash = 'd'.repeat(64);
+
+    await db.insert(pulseEvents).values([
+      {
+        guild_id: GUILD_2,
+        server_id: serverId,
+        type: 'join',
+        player_hash: oldHash,
+        at: oldAt,
+        data: null,
+      },
+      {
+        guild_id: GUILD_2,
+        server_id: serverId,
+        type: 'join',
+        player_hash: recentHash,
+        at: recentAt,
+        data: null,
+      },
+    ]);
+    await db.insert(pulsePlayers).values([
+      {
+        server_id: serverId,
+        player_hash: oldHash,
+        first_seen_at: oldAt,
+        last_seen_at: oldAt,
+      },
+      {
+        server_id: serverId,
+        player_hash: recentHash,
+        first_seen_at: recentAt,
+        last_seen_at: recentAt,
+      },
+    ]);
+
+    const counts = await purgeExpired(db, now);
+
+    expect(counts.pulseEvents).toBe(1);
+    expect(counts.pulsePlayers).toBe(1);
+    const remainingEvents = await db.select().from(pulseEvents);
+    expect(remainingEvents.map((r: any) => r.player_hash)).toEqual([recentHash]);
+    const remainingPlayers = await db.select().from(pulsePlayers);
+    expect(remainingPlayers.map((r: any) => r.player_hash)).toEqual([recentHash]);
+  });
+
+  it('deleteUserData: leaves Pulse rows because their salted hashes cannot be matched to a Discord user', async () => {
+    const serverId = '50000000-0000-0000-0000-000000000003';
+    await db.insert(gameServers).values({
+      id: serverId,
+      guild_id: GUILD_1,
+      name: 'Pulse Server',
+      secret_enc: Buffer.from([3]),
+    });
+    await db.insert(pulseSettings).values({
+      guild_id: GUILD_1,
+      enabled: true,
+    });
+
+    const seenAt = new Date('2026-11-14T12:00:00Z');
+    const playerHash = 'e'.repeat(64);
+    await db.insert(pulseEvents).values({
+      guild_id: GUILD_1,
+      server_id: serverId,
+      type: 'join',
+      player_hash: playerHash,
+      at: seenAt,
+      data: null,
+    });
+    await db.insert(pulsePlayers).values({
+      server_id: serverId,
+      player_hash: playerHash,
+      first_seen_at: seenAt,
+      last_seen_at: seenAt,
+    });
+
+    await deleteUserData(db, GUILD_1, USER_A);
+
+    expect(await db.select().from(pulseEvents)).toHaveLength(1);
+    expect(await db.select().from(pulsePlayers)).toHaveLength(1);
+    const settingsRows = await db.select().from(pulseSettings);
+    expect(settingsRows.map((r: any) => r.guild_id)).toContain(GUILD_1);
+  });
+
+  it('exportGuild: includes pulse_settings but not Pulse events or players', async () => {
+    const serverId = '50000000-0000-0000-0000-000000000004';
+    await db.insert(gameServers).values({
+      id: serverId,
+      guild_id: GUILD_1,
+      name: 'Pulse Server',
+      secret_enc: Buffer.from([4]),
+    });
+    await db.insert(pulseSettings).values({
+      guild_id: GUILD_1,
+      enabled: true,
+      retention_days: 45,
+    });
+
+    const seenAt = new Date('2026-11-14T12:00:00Z');
+    const playerHash = 'f'.repeat(64);
+    await db.insert(pulseEvents).values({
+      guild_id: GUILD_1,
+      server_id: serverId,
+      type: 'join',
+      player_hash: playerHash,
+      at: seenAt,
+      data: null,
+    });
+    await db.insert(pulsePlayers).values({
+      server_id: serverId,
+      player_hash: playerHash,
+      first_seen_at: seenAt,
+      last_seen_at: seenAt,
+    });
+
+    const exportResult = await exportGuild(db, dataKey, GUILD_1);
+
+    expect((exportResult as any).pulse_settings).toBeDefined();
+    expect((exportResult as any).pulse_settings.retention_days).toBe(45);
+    expect((exportResult as any).pulse_events).toBeUndefined();
+    expect((exportResult as any).pulse_players).toBeUndefined();
+    expect(JSON.stringify(exportResult)).not.toContain(playerHash);
   });
 });
