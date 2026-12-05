@@ -262,8 +262,11 @@ function L.evalCondition(cond, ctx)
     end
 
     if cond.jobs ~= nil then
-        if not c.hasQbx then
-            if c.warn and type(c.warn) == 'function' then c.warn('qbx_core is required for job conditions') end
+        if not c.hasFramework then
+            -- Wait for the server's answer before warning: a framework may load after the client starts.
+            if c.frameworkKnown ~= false and c.warn and type(c.warn) == 'function' then
+                c.warn('this server needs a framework for job conditions')
+            end
             return false
         end
         local jobMatched = false
@@ -350,8 +353,8 @@ local function slotKey(slot)
 end
 
 -- The ring for `parent` (nil = root, else a ring entry of a group) across registries. `ctx` holds the
--- condition inputs (inVehicle, isDriver, hasQbx, job, grade, flags = owner -> name -> bool) and an
--- optional warn, called at most once per slot for a missing qbx_core.
+-- condition inputs (inVehicle, isDriver, hasFramework, job, grade, flags = owner -> name -> bool) and an
+-- optional warn, called at most once per slot for a missing framework.
 function L.ringFor(registries, parent, ctx)
     local base = ctx or {}
     base.warned = base.warned or {}
@@ -359,7 +362,8 @@ function L.ringFor(registries, parent, ctx)
     local function visible(slot)
         local c = {
             inVehicle = base.inVehicle, isDriver = base.isDriver,
-            hasQbx = base.hasQbx, job = base.job, grade = base.grade,
+            frameworkKnown = base.frameworkKnown,
+            hasFramework = base.hasFramework, job = base.job, grade = base.grade,
             owner = slot.owner, flags = base.flags,
         }
         if base.warn then

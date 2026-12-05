@@ -103,13 +103,13 @@ function RadialSelftest.registryCheck(L)
     return 'pass', 'add, replace, limits, parents and owner stop behave as specified'
 end
 
---- conditions: vehicle in/out/driver, jobs + grade, missing qbx_core, flags all-true.
+--- conditions: vehicle in/out/driver, jobs + grade, missing framework, flags all-true.
 function RadialSelftest.conditionsCheck(L)
     local onFoot = { inVehicle = false, isDriver = false }
     local passenger = { inVehicle = true, isDriver = false }
     local driver = { inVehicle = true, isDriver = true }
-    local function job(name, grade, qbx)
-        return { hasQbx = qbx ~= false, job = name, grade = grade }
+    local function job(name, grade, fw)
+        return { hasFramework = fw ~= false, job = name, grade = grade }
     end
     local flags = { res_a = { a = true, b = true } }
     local half = { res_a = { a = true, b = false } }
@@ -124,7 +124,7 @@ function RadialSelftest.conditionsCheck(L)
         { 'jobs + grade met', L.evalCondition({ jobs = { 'police' }, grade = 2 }, job('police', 3)), true },
         { 'jobs, grade too low', L.evalCondition({ jobs = { 'police' }, grade = 2 }, job('police', 1)), false },
         { 'jobs, other job', L.evalCondition({ jobs = { 'police' } }, job('ems', 5)), false },
-        { 'jobs without qbx_core', L.evalCondition({ jobs = { 'police' } }, job('police', 5, false)), false },
+        { 'jobs without a framework', L.evalCondition({ jobs = { 'police' } }, job('police', 5, false)), false },
         { 'flags all true', L.evalCondition({ flags = { 'a', 'b' } }, { owner = 'res_a', flags = flags }), true },
         { 'flags one false', L.evalCondition({ flags = { 'a', 'b' } }, { owner = 'res_a', flags = half }), false },
     })

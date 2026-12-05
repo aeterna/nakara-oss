@@ -127,7 +127,7 @@ describe('aeterna_radial self-tests', function()
             assert.are.equal('pass', (ST.conditionsCheck(L)))
         end)
 
-        it('fails when jobs pass without qbx_core', function()
+        it('fails when jobs pass without a framework', function()
             local broken = setmetatable({ evalCondition = function(cond, ctx)
                 if cond and cond.jobs then return true end
                 return L.evalCondition(cond, ctx)

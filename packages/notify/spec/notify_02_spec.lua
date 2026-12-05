@@ -503,7 +503,6 @@ describe('aeterna_notify 0.2', function()
             natives.spy('SendNUIMessage')
             natives.spy('SetNuiFocus')
             natives.spy('SetNuiFocusKeepInput')
-            natives.spy('GetResourceState', function() return 'missing' end)
             natives.spy('LoadResourceFile', function(_, path)
                 if path == 'config/motd.json' then
                     return json.encode({ version = 'v1', title = 'Welcome', lines = { 'Hello' } })
@@ -609,7 +608,6 @@ describe('aeterna_notify 0.2', function()
             local nuiCallbacks = {}
             natives.spy('RegisterNUICallback', function(name, fn) nuiCallbacks[name] = fn end)
             local nui = natives.spy('SendNUIMessage')
-            natives.spy('GetResourceState', function() return 'missing' end)
             natives.spy('LoadResourceFile', function(_, path)
                 if path == 'config/motd.json' then
                     return json.encode({ version = 'v2', title = 'Welcome', lines = { 'Hello' } })
@@ -814,7 +812,50 @@ describe('aeterna_notify 0.2', function()
         end)
     end)
 
-    describe('8. manifest and locales', function()
+    describe('8. framework bridge (0.3)', function()
+        it('server: relays a loaded player to that client through the rate limit', function()
+            natives.reset({ resource = 'aeterna_notify', side = 'server', players = { [1] = 'Alice' } })
+            natives.spy('RegisterCommand')
+            local limited = {}
+            natives.stub('AeternaCore', coreStub({
+                rateLimit = function(src, key, max, windowMs)
+                    limited[#limited + 1] = { src = src, key = key, max = max, windowMs = windowMs }
+                    return true
+                end,
+            }))
+            resource.load_resource(DIR, 'server')
+
+            fireCore('aeterna_core:fw:playerLoaded', 1)
+            local evs = natives.emitted('client', 'aeterna_notify:cl:playerLoaded')
+            assert.are.equal(1, #evs)
+            assert.are.equal(1, evs[1].target)
+            assert.are.equal(1, #limited)
+            assert.are.equal(1, limited[1].src)
+        end)
+
+        it('client: shows the MOTD on the bridge loaded event', function()
+            natives.reset({ resource = 'aeterna_notify', side = 'client' })
+            natives.spy('RegisterCommand')
+            natives.spy('RegisterNUICallback')
+            local nui = natives.spy('SendNUIMessage')
+            natives.spy('LoadResourceFile', function(_, path)
+                if path == 'config/motd.json' then
+                    return json.encode({ version = 'v3', title = 'Welcome', lines = { 'Hello' } })
+                end
+                return nil
+            end)
+            natives.stub('AeternaCore', coreStub({
+                requestFocus = function() return 'tok' end,
+                releaseFocus = function() return true end,
+            }))
+            resource.load_resource(DIR, 'client')
+
+            natives.fire('aeterna_notify:cl:playerLoaded')
+            assert.are.equal(1, #nuiOfType(nui, 'motd:show'))
+        end)
+    end)
+
+    describe('9. manifest and locales', function()
         it('is version 0.2.0 and every 0.2 locale key exists in th and en', function()
             local f = assert(io.open(DIR .. '/fxmanifest.lua', 'rb'))
             local manifest = f:read('*a')
