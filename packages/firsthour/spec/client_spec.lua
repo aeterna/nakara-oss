@@ -89,6 +89,66 @@ describe('aeterna_firsthour client', function()
         assert.are.equal('{m} m', locale.strings['firsthour.distance'])
     end)
 
+    it('shows the near-step distance when GetEntityCoords returns a vector3', function()
+        boot()
+        natives.advance(0)
+
+        local coords = vector3(3.0, 4.0, 0.0)
+        natives.stub('GetEntityCoords', function() return coords end)
+
+        natives.fire_net('aeterna_firsthour:cl:state', 0, {
+            state = 'active',
+            index = 1,
+            total = 5,
+            step = 'marker',
+            title = 'Walk to the marker',
+            kind = 'near',
+            target = { x = 0.0, y = 0.0, z = 0.0 },
+        })
+
+        local show = lastNui('tracker:show')
+        assert.is_truthy(show)
+        assert.are.equal(5, show.distance)
+    end)
+
+    it('omits the near-step distance when a coordinate is not a number', function()
+        boot()
+        natives.advance(0)
+        natives.stub('GetEntityCoords', function() return { x = 'bad', y = 4.0, z = 0.0 } end)
+
+        natives.fire_net('aeterna_firsthour:cl:state', 0, {
+            state = 'active',
+            index = 1,
+            total = 5,
+            title = 'Walk to the marker',
+            kind = 'near',
+            target = { x = 0.0, y = 0.0, z = 0.0 },
+        })
+
+        local show = lastNui('tracker:show')
+        assert.is_truthy(show)
+        assert.is_nil(show.distance)
+    end)
+
+    it('omits the near-step distance when GetEntityCoords returns nil', function()
+        boot()
+        natives.advance(0)
+        natives.stub('GetEntityCoords', function() return nil end)
+
+        natives.fire_net('aeterna_firsthour:cl:state', 0, {
+            state = 'active',
+            index = 1,
+            total = 5,
+            title = 'Walk to the marker',
+            kind = 'near',
+            target = { x = 0.0, y = 0.0, z = 0.0 },
+        })
+
+        local show = lastNui('tracker:show')
+        assert.is_truthy(show)
+        assert.is_nil(show.distance)
+    end)
+
     it('hides the tracker when the server says the path is no longer active', function()
         boot()
         natives.advance(0)
