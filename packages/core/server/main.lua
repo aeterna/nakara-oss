@@ -533,21 +533,28 @@ AddEventHandler('aeterna_core:selftest:report', function(owner, runId, name, ok,
     end
 end)
 
--- Built-in self-test for aeterna_core itself.
+-- Built-in self-tests for aeterna_core itself.
 addSelftestInternal(GetCurrentResourceName(), 'core')
+-- fw detection reads GetResourceState, so only register this test where the runtime can report it.
+if type(GetResourceState) == 'function' then
+    addSelftestInternal(GetCurrentResourceName(), 'fw_detect')
+end
 
 AddEventHandler('aeterna_core:selftest', function(runId, name)
-    local selfTestName = normalizeTestName(GetCurrentResourceName(), 'core')
-    if name ~= selfTestName then
-        return
+    local owner = GetCurrentResourceName()
+    if name == normalizeTestName(owner, 'core') then
+        local lenOk = AeternaCore.text.len('สวัสดี') == 4
+        local valOk = AeternaCore.validate({ id = 'ok_1' }, {
+            type = 'table',
+            fields = { id = { type = 'string', maxLen = 16, pattern = '^[%w_]+$' } },
+        })
+        local ok = lenOk and valOk
+        reportSelftestInternal(owner, runId, name, ok, ok and 'ok' or 'core check failed')
+    elseif name == normalizeTestName(owner, 'fw_detect') then
+        local ok, framework = false, nil
+        if AeternaCore.fw and AeternaCore.fw.name then ok, framework = pcall(AeternaCore.fw.name) end
+        reportSelftestInternal(owner, runId, name, ok, ok and tostring(framework) or 'fw detection failed')
     end
-    local lenOk = AeternaCore.text.len('สวัสดี') == 4
-    local valOk = AeternaCore.validate({ id = 'ok_1' }, {
-        type = 'table',
-        fields = { id = { type = 'string', maxLen = 16, pattern = '^[%w_]+$' } },
-    })
-    local ok = lenOk and valOk
-    reportSelftestInternal(GetCurrentResourceName(), runId, selfTestName, ok, ok and 'ok' or 'core check failed')
 end)
 
 -- Server-local registration for resources without an export edge (owner must be the invoking resource).

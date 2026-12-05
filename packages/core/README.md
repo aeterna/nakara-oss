@@ -115,6 +115,26 @@ Prints `[aeterna_<res>] LEVEL msg key=value …`. Values in `fields` are stringi
 | `exports.aeterna_core:runSelftests()` | `table` | Runs all registered self-tests with a 5 s timeout and returns `{ { name, ok, detail, ms }, … }` |
 | `aeterna_core_selftest` | console output | Server console or players with ACE `aeterna.core.selftest` run all self-tests and print a summary |
 
+### Framework money hooks (server, 0.3)
+
+`aeterna_core` fires `aeterna_core:fw:moneyChanged` after every successful `AeternaCore.fw.money.add` or
+`AeternaCore.fw.money.remove`:
+
+| Field | Meaning |
+|---|---|
+| `src` | Player server id |
+| `account` | `'cash'` or `'bank'` |
+| `delta` | The amount added, or the negative amount removed |
+| `reason` | The reason passed by the caller |
+| `balance` | The account balance read back after the move |
+
+`AeternaCore.fw.setMoneyCheck(fn)` registers the one pre-check hook inside core. Another resource registers through
+`exports.aeterna_core:fw_set_money_check(resourceName)`; core then calls
+`exports[resourceName]:aeterna_money_check(src, account, delta, reason)`. A hook returns `false` to refuse the move,
+which comes back as `false, 'refused'`. A hook that raises an error lets the move go ahead and logs one `warn` for
+that resource (fail open). A second registration returns `false, 'taken'`; `fw_set_money_check(nil)` clears the hook,
+and it is cleared automatically when the hook's resource stops.
+
 ### Self-test hooks for package authors (server, 0.2)
 
 | Export / helper / event | Returns / args | Description |
