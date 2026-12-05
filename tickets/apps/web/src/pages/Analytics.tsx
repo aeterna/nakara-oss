@@ -567,6 +567,7 @@ export const Analytics: React.FC<AnalyticsProps> = ({ guildId, locale }) => {
               <option value="tag.delete">tag.delete</option>
               <option value="tag.use">tag.use</option>
               <option value="settings.update">settings.update</option>
+              <option value="sla.update">sla.update</option>
               <option value="panel.create">panel.create</option>
               <option value="panel.update">panel.update</option>
               <option value="panel.delete">panel.delete</option>
