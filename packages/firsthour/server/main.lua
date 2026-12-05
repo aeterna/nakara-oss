@@ -193,6 +193,7 @@ local function completeStep(src, entry, step, cfg)
     else
         sendState(src)
     end
+    if FirsthourPanel then FirsthourPanel.refresh(src) end
     return true
 end
 
@@ -388,7 +389,9 @@ exports('reset', function(src)
         return false
     end
     online[src] = nil
-    return FirsthourStore.delete(who)
+    local deleted = FirsthourStore.delete(who)
+    if FirsthourPanel then FirsthourPanel.refresh(src) end
+    return deleted
 end)
 
 AddEventHandler('aeterna_firsthour:complete', function(src, stepId)
@@ -396,7 +399,7 @@ AddEventHandler('aeterna_firsthour:complete', function(src, stepId)
 end)
 
 RegisterNetEvent('aeterna_firsthour:sv:hello')
-AddEventHandler('aeterna_firsthour:sv:hello', function()
+AddEventHandler('aeterna_firsthour:sv:hello', function(payload)
     local src = source
     src = tonumber(src)
     if not src then
@@ -406,6 +409,9 @@ AddEventHandler('aeterna_firsthour:sv:hello', function()
         return
     end
     sendState(src)
+    if type(payload) == 'table' and payload.open == true and FirsthourPanel then
+        FirsthourPanel.open(src)
+    end
 end)
 
 RegisterNetEvent('aeterna_firsthour:sv:skip')
@@ -432,6 +438,7 @@ AddEventHandler('aeterna_firsthour:sv:skip', function(payload)
     entry.record.state = 'skipped'
     FirsthourStore.save(entry.who, entry.record)
     sendState(src)
+    if FirsthourPanel then FirsthourPanel.refresh(src) end
 end)
 
 local function canAdmin(src)
@@ -478,7 +485,9 @@ local function resetFor(src)
         return false
     end
     online[src] = nil
-    return FirsthourStore.delete(who)
+    local deleted = FirsthourStore.delete(who)
+    if FirsthourPanel then FirsthourPanel.refresh(src) end
+    return deleted
 end
 
 RegisterCommand('aeterna_firsthour_start', function(src, args)
