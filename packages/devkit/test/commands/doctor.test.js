@@ -1,15 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { run } from '../../src/commands/doctor.js';
 
 const BIN = fileURLToPath(new URL('../../bin/fivem-devkit.js', import.meta.url));
-const FINDING = {
-  id: 'not-implemented',
-  severity: 'info',
-  message: 'doctor: checks arrive in Kit 0.3 lane E',
-};
+const DIR = path.dirname(BIN);
 
 function cli(args) {
   return spawnSync(process.execPath, [BIN, ...args], {
@@ -18,28 +14,18 @@ function cli(args) {
   });
 }
 
-test('doctor run returns the not-implemented info contract', async () => {
-  const result = await run({ cwd: process.cwd(), args: [], format: 'text' });
-  assert.equal(result.exitCode, 0);
-  assert.deepEqual(result.findings, [FINDING]);
-});
-
-test('doctor CLI dispatches and prints the finding', () => {
-  const out = cli(['doctor', '--format', 'text']);
-  assert.equal(out.status, 0);
-  assert.match(out.stdout, /doctor: checks arrive in Kit 0\.3 lane E/);
-  assert.match(out.stdout, /doctor: 0 error\(s\), 0 warning\(s\)/);
-  assert.equal(out.stderr, '');
-});
-
-test('doctor --format json prints a parseable findings array', () => {
-  const out = cli(['doctor', '--format', 'json']);
-  assert.equal(out.status, 0);
-  const findings = JSON.parse(out.stdout);
+test('doctor CLI reports a missing server.cfg in text and json', () => {
+  const text = cli(['doctor', DIR, '--format', 'text']);
+  assert.equal(text.status, 1);
+  assert.match(text.stdout, /doctor\/server-cfg-missing/);
+  assert.match(text.stdout, /doctor: 1 error\(s\), 0 warning\(s\)/);
+  assert.equal(text.stderr, '');
+  const json = cli(['doctor', DIR, '--format', 'json']);
+  assert.equal(json.status, 1);
+  const findings = JSON.parse(json.stdout);
   assert.equal(findings.length, 1);
-  assert.equal(findings[0].id, 'not-implemented');
-  assert.equal(findings[0].severity, 'info');
-  assert.equal(findings[0].message, 'doctor: checks arrive in Kit 0.3 lane E');
+  assert.equal(findings[0].id, 'doctor/server-cfg-missing');
+  assert.equal(findings[0].severity, 'error');
 });
 
 test('unknown command still errors', () => {
