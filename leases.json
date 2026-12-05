@@ -60,6 +60,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T04:28:49Z",
       "expires": "2026-12-05T08:28:49Z"
+    },
+    {
+      "id": "kit03-p1-H1-58e1a93a",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-H1",
+      "host": "mac",
+      "scope": [
+        "packages/thai/fxmanifest.lua,packages/thai/oss.json,packages/thai/html/thai.css,packages/thai/README.md,packages/thai/CHANGELOG.md,packages/thai/spec/manifest_spec.lua"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T04:31:25Z",
+      "expires": "2026-12-05T08:31:25Z"
     }
   ]
 }
