@@ -853,6 +853,77 @@ describe('aeterna_notify 0.2', function()
             natives.fire('aeterna_notify:cl:playerLoaded')
             assert.are.equal(1, #nuiOfType(nui, 'motd:show'))
         end)
+
+        it('server: answers a client hello with the standalone flag', function()
+            natives.reset({ resource = 'aeterna_notify', side = 'server', players = { [1] = 'Alice' } })
+            natives.spy('RegisterCommand')
+            local limited = {}
+            natives.stub('AeternaCore', coreStub({
+                fw = { name = function() return 'qbx' end },
+                rateLimit = function(src, key, max, windowMs)
+                    limited[#limited + 1] = { src = src, key = key, max = max, windowMs = windowMs }
+                    return true
+                end,
+            }))
+            resource.load_resource(DIR, 'server')
+
+            natives.fire_net('aeterna_notify:sv:hello', 1)
+            local ev = natives.last_emitted('client', 'aeterna_notify:cl:playerLoaded')
+            assert.are.equal(1, ev.target)
+            assert.is_false(ev.args[1].standalone)
+            assert.is_true(ev.args[1].hello)
+            assert.are.equal(1, #limited)
+            assert.are.equal('aeterna_notify:sv:hello', limited[1].key)
+        end)
+
+        it('server: the loaded relay tells the client whether it is standalone', function()
+            natives.reset({ resource = 'aeterna_notify', side = 'server', players = { [1] = 'Alice' } })
+            natives.spy('RegisterCommand')
+            natives.stub('AeternaCore', coreStub({
+                fw = { name = function() return 'standalone' end },
+            }))
+            resource.load_resource(DIR, 'server')
+
+            fireCore('aeterna_core:fw:playerLoaded', 1)
+            local ev = natives.last_emitted('client', 'aeterna_notify:cl:playerLoaded')
+            assert.are.equal(1, ev.target)
+            assert.is_true(ev.args[1].standalone)
+            assert.is_nil(ev.args[1].hello)
+        end)
+
+        local function loadMotdClient()
+            natives.reset({ resource = 'aeterna_notify', side = 'client' })
+            natives.spy('RegisterCommand')
+            natives.spy('RegisterNUICallback')
+            local nui = natives.spy('SendNUIMessage')
+            natives.spy('LoadResourceFile', function(_, path)
+                if path == 'config/motd.json' then
+                    return json.encode({ version = 'v4', title = 'Welcome', lines = { 'Hello' } })
+                end
+                return nil
+            end)
+            natives.stub('AeternaCore', coreStub({
+                requestFocus = function() return 'tok' end,
+                releaseFocus = function() return true end,
+            }))
+            resource.load_resource(DIR, 'client')
+            return nui
+        end
+
+        it('client: playerSpawned does not show the MOTD when the server runs a framework', function()
+            local nui = loadMotdClient()
+            natives.fire('aeterna_notify:cl:playerLoaded', { standalone = false, hello = true })
+            natives.fire('playerSpawned')
+            assert.are.equal(0, #nuiOfType(nui, 'motd:show'))
+        end)
+
+        it('client: playerSpawned shows the MOTD when the server is standalone', function()
+            local nui = loadMotdClient()
+            natives.fire('aeterna_notify:cl:playerLoaded', { standalone = true, hello = true })
+            assert.are.equal(0, #nuiOfType(nui, 'motd:show'))
+            natives.fire('playerSpawned')
+            assert.are.equal(1, #nuiOfType(nui, 'motd:show'))
+        end)
     end)
 
     describe('9. manifest and locales', function()

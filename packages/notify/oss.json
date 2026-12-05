@@ -20,7 +20,8 @@
     },
     "netEvents": {
       "server": [
-        "aeterna_notify:sv:action"
+        "aeterna_notify:sv:action",
+        "aeterna_notify:sv:hello"
       ],
       "client": [
         "aeterna_notify:cl:toast",

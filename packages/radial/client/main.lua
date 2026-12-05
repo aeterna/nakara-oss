@@ -200,6 +200,8 @@ local function open(mode)
     if not token then return end
     session = session + 1
     menu = { mode = mode, token = token, session = session, holding = mode == 'hold' }
+    -- Refresh the cached job once per open, so a job change shows on the next open; the server still re-checks picks.
+    TriggerServerEvent('aeterna_radial:sv:player')
     menu.ring = buildRing(nil)
     local strings = {}
     for i = 1, #LOCALE_KEYS do strings[LOCALE_KEYS[i]] = AeternaCore.t(LOCALE_KEYS[i]) end
