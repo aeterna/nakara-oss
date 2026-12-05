@@ -76,7 +76,6 @@ export const COMMAND_REGISTER = new Set(['RegisterCommand', 'lib.addCommand', 'A
 // name it receives as an argument, so the literal check cannot see it. That one file is exempt from
 // the "built at runtime" reports; no other file or resource is.
 const GUARD_LIBRARY = 'lib/server.lua';
-const guardLibraryModels = new WeakSet();
 
 export function isGuardLibrary(f, rctx) {
   return f.rel === GUARD_LIBRARY && rctx?.oss?.data?.resource === 'aeterna_guard';
@@ -84,7 +83,6 @@ export function isGuardLibrary(f, rctx) {
 
 export function netRegistrations(f) {
   if (f.isNui) return [];
-  const guardLibrary = guardLibraryModels.has(f);
   const out = [];
   for (const r of f.refs) {
     if (!r.call || !NET_REGISTER.has(r.path)) continue;
@@ -92,7 +90,6 @@ export function netRegistrations(f) {
     if (!name) continue;
     // AeternaGuard.event(name, schema, opts, handler) — the handler is the fourth argument.
     const handler = r.path === 'AeternaGuard.event' ? (r.call.args[3] ?? null) : (r.call.args[1] ?? null);
-    if (guardLibrary && literal(name.parts) === null) continue;
     out.push({ api: r.path, name: name.parts, line: r.line, handler });
   }
   return out;
@@ -100,9 +97,6 @@ export function netRegistrations(f) {
 
 export function commandRegistrations(f, rctx) {
   if (f.isNui) return [];
-  // Remember the guard library model: netRegistrations runs without rctx, but the registered-command
-  // rule sees the resource context first and marks the file (rules/index.js order).
-  if (isGuardLibrary(f, rctx)) guardLibraryModels.add(f);
   const out = [];
   for (const r of f.refs) {
     if (!r.call || !COMMAND_REGISTER.has(r.path) || !r.call.args[0]) continue;
