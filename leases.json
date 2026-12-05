@@ -2,18 +2,6 @@
   "version": 1,
   "leases": [
     {
-      "id": "kit03-p1-D2e-a6c429e0",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-D2e",
-      "host": "mac",
-      "scope": [
-        "packages/phonekit/server/main.lua,packages/phonecall/server/main.lua,packages/camera/server/main.lua,packages/invkit/server/ox_adapter.lua,packages/phonekit/spec/phonekit_02_spec.lua,packages/phonecall/spec/server_spec.lua,packages/camera/spec/server_spec.lua,packages/invkit/spec/invkit_spec.lua"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T04:16:14Z",
-      "expires": "2026-12-05T08:16:14Z"
-    },
-    {
       "id": "kit03-p1-N1b-872e42b9",
       "repo": "nakara-oss",
       "lane": "kit03-p1-N1b",
