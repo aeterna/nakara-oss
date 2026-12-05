@@ -1,17 +1,4 @@
 {
   "version": 1,
-  "leases": [
-    {
-      "id": "kit03-p1-N2f3-af9f1c95",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-N2f3",
-      "host": "mac",
-      "scope": [
-        "packages/guard/server/selftest.lua,packages/guard/client/selftest.lua,packages/guard/fxmanifest.lua,packages/guard/oss.json,packages/guard/spec/server_selftest_spec.lua,packages/guard/spec/client_selftest_spec.lua"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T06:39:36Z",
-      "expires": "2026-12-05T10:39:36Z"
-    }
-  ]
+  "leases": []
 }
