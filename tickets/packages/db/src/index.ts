@@ -19,3 +19,4 @@ export * from './queries/messages.js';
 export * from './queries/privacy.js';
 export * from './queries/gate.js';
 export * from './queries/pulse.js';
+export * from './queries/sla.js';
