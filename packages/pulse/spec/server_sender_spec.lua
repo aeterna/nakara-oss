@@ -43,9 +43,19 @@ local function setup(opts)
         return delivery.respond(kind, batch, #sent)
     end)
 
+    -- The loader's skip list matches manifest entries, not files expanded from a glob, so skip the whole
+    -- server glob and run only sender.lua. main.lua registers commands and identity.lua is its own lane.
     local res = resource.load_resource(DIR, 'server', {
-        skip = { ['@aeterna_core/import.lua'] = true },
+        skip = {
+            ['@aeterna_core/import.lua'] = true,
+            ['server/*.lua'] = true,
+            ['server/identity.lua'] = true,
+            ['server/main.lua'] = true,
+            ['server/sender.lua'] = true,
+        },
     })
+    assert(loadfile(DIR .. '/server/sender.lua'))()
+    res.exports = natives.exports_of('aeterna_pulse')
     return { core = core, logs = logs, res = res, sent = sent, delivery = delivery, started = started }
 end
 

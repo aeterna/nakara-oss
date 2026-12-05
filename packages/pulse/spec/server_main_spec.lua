@@ -1,5 +1,5 @@
 -- server_main_spec.lua -- aeterna_pulse server main under the devkit harness
--- (docs/specs/aeterna_pulse.md § Events recorded, § Sources, § Exports (server), § Commands).
+-- (docs/specs/aeterna_pulse.md § Events recorded, § Sources, § Commands).
 
 local natives = require('helpers.natives')
 local resource = require('helpers.resource')
@@ -296,15 +296,6 @@ describe('aeterna_pulse server main', function()
             natives.advance(60000)
 
             assert.are.equal(0, #h.sender.events)
-        end)
-    end)
-
-    describe('exports (§ Exports (server))', function()
-        it('delegates queued() and lastSend() to the sender', function()
-            local h = setup({ queued = 7, lastSend = { at = 42, ok = true, code = 200 } })
-
-            assert.are.equal(7, h.res.exports.queued())
-            assert.are.same({ at = 42, ok = true, code = 200 }, h.res.exports.lastSend())
         end)
     end)
 
