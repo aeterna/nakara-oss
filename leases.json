@@ -108,6 +108,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T05:12:53Z",
       "expires": "2026-12-05T09:12:53Z"
+    },
+    {
+      "id": "kit03-p1-KE-68beeedc",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-KE",
+      "host": "mac",
+      "scope": [
+        "tickets/packages/discord/src/handlers/transcript.ts,tickets/packages/discord/src/handlers/close-hooks.ts,tickets/packages/discord/src/i18n/archive.ts,tickets/packages/discord/test/transcript.test.ts"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T05:13:19Z",
+      "expires": "2026-12-05T09:13:19Z"
     }
   ]
 }
