@@ -1,5 +1,5 @@
 import type { CloseHookContext, DiscordPort } from '../types.js';
-import { tickets, ratings, guildSettings, inGuild, type TicketsDb } from '@nakara-tickets/db';
+import { tickets, ratings, guildSettings, auditLog, inGuild, type TicketsDb } from '@nakara-tickets/db';
 import { and, eq } from 'drizzle-orm';
 import { t } from '../i18n.js';
 
@@ -59,6 +59,22 @@ export async function ratingOnClose(ctx: CloseHookContext): Promise<void> {
   const content = t(locale, 'rating_prompt');
   const payload = { content, components, allowed_mentions: { parse: [] } };
 
+  const guildCtx = ctx as CloseHookContext & {
+    guildName?: string;
+    guild?: { name?: string };
+  };
+  const guildName = guildCtx.guildName ?? guildCtx.guild?.name;
+  const dmPayload =
+    guildName && ticket.number != null
+      ? {
+          ...payload,
+          content: t(locale, 'rating_dm_prompt', {
+            ticket: String(ticket.number),
+            guild: String(guildName),
+          }),
+        }
+      : payload;
+
   // Post message in ticket channel
   if (ticket.channel_id) {
     try {
@@ -74,10 +90,10 @@ export async function ratingOnClose(ctx: CloseHookContext): Promise<void> {
   if (ctx.guildSettings?.rating_dm && ticket.opener_id) {
     try {
       if (typeof port.sendDM === 'function') {
-        await port.sendDM(ticket.opener_id, payload);
+        await port.sendDM(ticket.opener_id, dmPayload);
       } else if (typeof port.createDM === 'function') {
         const dm = await port.createDM(ticket.opener_id);
-        await port.sendMessage(dm.id, payload);
+        await port.sendMessage(dm.id, dmPayload);
       }
     } catch (err: any) {
       const is50007 =
@@ -288,6 +304,14 @@ export async function handleRatingModal(
       staff_id: ticket.claimer_id ?? null,
       score,
       feedback: feedback ?? null,
+    });
+
+    await db.insert(auditLog).values({
+      guild_id: ticket.guild_id,
+      actor_id: userId,
+      kind: 'ticket.rate',
+      target: ticket.id,
+      detail: { score },
     });
   }
 
