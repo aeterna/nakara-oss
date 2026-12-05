@@ -72,6 +72,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T04:10:44Z",
       "expires": "2026-12-05T08:10:44Z"
+    },
+    {
+      "id": "kit03-p1-D2c2-2edd7b65",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-D2c2",
+      "host": "mac",
+      "scope": [
+        "packages/phonecall/server/main.lua,packages/camera/server/main.lua,packages/phonecall/spec/server_spec.lua,packages/camera/spec/server_spec.lua"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T04:11:32Z",
+      "expires": "2026-12-05T08:11:32Z"
     }
   ]
 }
