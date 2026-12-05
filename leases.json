@@ -26,18 +26,6 @@
       "expires": "2026-12-05T09:41:57Z"
     },
     {
-      "id": "kit03-p1-KB2-f710d39a",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-KB2",
-      "host": "mac",
-      "scope": [
-        "tickets/packages/db/test/queries.test.ts"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T05:45:09Z",
-      "expires": "2026-12-05T09:45:09Z"
-    },
-    {
       "id": "kit03-p1-F4c2-f02e3757",
       "repo": "nakara-oss",
       "lane": "kit03-p1-F4c2",
