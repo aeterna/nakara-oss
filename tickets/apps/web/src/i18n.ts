@@ -46,7 +46,7 @@ export const baseTranslations = {
     noCategories: 'ไม่พบหมวดหมู่',
     noGuilds: 'ไม่พบเซิร์ฟเวอร์ที่คุณจัดการได้ · ต้องเป็นเจ้าของเซิร์ฟ มีสิทธิ์ Manage Server หรือมี role staff ของหมวดตั๋ว',
     // Page chrome keys (lane KF)
-    actions: 'จัดการ',
+    tableActions: 'จัดการ',
     titleRequired: 'กรุณาระบุหัวข้อ',
     embedTooLong: 'จำนวนตัวอักษรรวมใน Embed ต้องไม่เกิน 6000',
     untitledPanel: 'พาเนลไม่มีชื่อ',
@@ -254,7 +254,7 @@ export const baseTranslations = {
     noCategories: 'No categories found',
     noGuilds: 'No servers you can manage. You need to own the server, have Manage Server, or hold a ticket category staff role.',
     // Page chrome keys (lane KF)
-    actions: 'Actions',
+    tableActions: 'Actions',
     titleRequired: 'Title is required',
     embedTooLong: 'Total embed characters cannot exceed 6000',
     untitledPanel: 'Untitled Panel',

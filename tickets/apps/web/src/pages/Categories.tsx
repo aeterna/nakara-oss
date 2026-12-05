@@ -319,7 +319,7 @@ export const Categories: React.FC<CategoriesProps> = ({ guildId, locale }) => {
                 <th>{t('parentChannelId', locale)}</th>
                 <th>{t('gameServer', locale)}</th>
                 <th>{t('maxOpenTickets', locale)}</th>
-                <th style={{ textAlign: 'right' }}>{t('actions', locale)}</th>
+                <th style={{ textAlign: 'right' }}>{t('tableActions', locale)}</th>
               </tr>
             </thead>
             <tbody>

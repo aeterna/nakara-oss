@@ -153,7 +153,7 @@ export const Blocks: React.FC<BlocksProps> = ({ guildId, locale }) => {
               <th style={{ textAlign: 'left', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('userId', locale)}</th>
               <th style={{ textAlign: 'left', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('reason', locale)}</th>
               <th style={{ textAlign: 'left', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('blockedAt', locale)}</th>
-              <th style={{ textAlign: 'right', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('actions', locale)}</th>
+              <th style={{ textAlign: 'right', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('tableActions', locale)}</th>
             </tr>
           </thead>
           <tbody>
