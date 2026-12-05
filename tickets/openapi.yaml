@@ -29,6 +29,7 @@ tags:
   - name: bridge
   - name: discord
   - name: gate
+  - name: pulse
 
 security:
   - session: []
@@ -940,6 +941,72 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/pulse/retention:
+    parameters: [{ $ref: '#/components/parameters/guildId' }]
+    get:
+      operationId: getPulseRetention
+      summary: New-player cohorts with D1/D7 retention, daily players and median session, computed on request in the guild's timezone
+      tags: [pulse]
+      security: [{ session: [] }]
+      parameters:
+        - { name: serverId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: days, in: query, schema: { type: integer, minimum: 7, maximum: 90, default: 30 } }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/pulse/settings:
+    parameters: [{ $ref: '#/components/parameters/guildId' }]
+    get:
+      operationId: getPulseSettings
+      summary: Pulse settings of the guild; JSON null before the first save
+      tags: [pulse]
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: putPulseSettings
+      summary: Create or update Pulse settings
+      tags: [pulse]
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+                retentionDays: { type: integer, minimum: 7, maximum: 365 }
+                tzOffsetMinutes: { type: integer, minimum: -720, maximum: 840 }
+                minCohort: { type: integer, minimum: 2, maximum: 50 }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/pulse/players/{playerHash}:
+    parameters:
+      - { $ref: '#/components/parameters/guildId' }
+      - { name: playerHash, in: path, required: true, schema: { type: string, pattern: '^[0-9a-f]{64}$' } }
+    delete:
+      operationId: erasePulsePlayer
+      summary: Erase one player's Pulse events and first-seen row on every game server of the guild (audited as pulse.erase with counts only); 30 per hour per staff user
+      tags: [pulse]
+      security: [{ session: [], csrf: [] }]
+      responses:
+        '200': { description: 'Deleted counts { events, players }' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
   /bridge/v1/pair:
     post:
