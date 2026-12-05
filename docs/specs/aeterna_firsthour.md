@@ -5,7 +5,7 @@ Written by: Claude Code subagent (general-purpose) for Claude Code - Claude Opus
 - Package: `packages/firsthour` · resource `aeterna_firsthour` · version 0.1.0 (pilot tag `0.1.0-pilot.1`) · Starter
   Kit 0.3 · status spec
 - Depends on: `aeterna_core` (fw bridge, validation, rate limit, locale, keys, self-tests), `aeterna_uikit` (checklist
-  panel, menu entry, key hints); `aeterna_notify` optional, local events only —
+  panel, menu entry, key hints); `aeterna_notify` optional, local events only (edge kept, unused in 0.1) —
   [ADR 0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md) decisions 4 and 5
 - Events: [`docs/contracts/events.md`](../contracts/events.md)
 
@@ -33,7 +33,6 @@ repeating paths (daily tasks), and rewards other than money and items.
 ```cfg
 ensure aeterna_core
 ensure aeterna_uikit
-ensure aeterna_notify        # optional
 ensure aeterna_firsthour
 add_ace group.admin aeterna.firsthour.admin allow
 ```
@@ -48,7 +47,8 @@ The player opens the checklist from the uikit menu (F5 by default) or binds a ke
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `Config.enabled` | `true` | `false`: nothing starts; existing progress is kept |
-| `Config.startFor` | `'new'` | `new`: a character with no progress record starts the path on its first load after install · `none`: nobody starts on their own; admins start a player with `aeterna_firsthour_start` |
+| `Config.startFor` | `'new'` | `new`: a character first seen after the install time starts the path on its first load; characters that existed before install skip (§ New characters) · `none`: nobody starts on their own; admins start a player with `aeterna_firsthour_start` |
+| `Config.existingGraceHours` | `72` | Hours after the install time during which an unrecorded character is taken as an existing one (§ New characters). 0–336 |
 | `Config.expireDays` | `7` | Days after the start when an unfinished path closes with no reward. 1–30 |
 | `Config.allowSkip` | `true` | The player may skip the whole path from the checklist (no reward) |
 | `Config.tracker` | `'corner'` | `corner`: the small tracker shows the current step and hint · `off`: only the checklist panel |
@@ -58,12 +58,22 @@ The player opens the checklist from the uikit menu (F5 by default) or binds a ke
 | `Config.checkSeconds` | `5` | How often the server re-checks `near`, `item`, `job` and `time` steps for players on the path. 2–30 |
 
 The shipped sample steps use only kinds that work on every server: `time` (play 2 minutes), `near` (walk to a sample
-point), `command` (open the uikit menu), `near`, `time`. A server owner replaces them.
+point), `command` (open the first-hour checklist), `near`, `time`. A server owner replaces them.
 
-**Upgrade note for servers that install this on an existing population:** with `startFor = 'new'` every character
-without a record starts the path once, including old characters. Set `startFor = 'none'` before the first start if
-that is not wanted (open question: whether `new` should also need a framework hint such as a character created after
-the install time; neither framework exposes a creation date through `AeternaCore.fw` in 0.3).
+### New characters
+
+`startFor = 'new'` means characters first seen after install; existing characters skip (decided 2026-12-05, Orchestrator):
+
+- On its first start the package writes the install time to server KVP `aeterna_firsthour:installedAt:v1` (unix) and
+  never changes it afterwards.
+- Every character that loads gets a record. A character with no record is **new** when it loads after
+  `installedAt + Config.existingGraceHours`; it starts the path. A character with no record that loads inside the
+  grace window is taken as **existing**: it gets a record with `state = 'existing'` and never starts on its own.
+- Limit, written in the README: neither framework gives a character creation date through `AeternaCore.fw` in 0.3, so
+  the package cannot see characters that existed before install. The grace window catches existing players who log in
+  within it; an old character that first loads after the window looks new, and a brand-new character created inside
+  the window skips. Admins correct either case with `aeterna_firsthour_start` / `aeterna_firsthour_reset`. An owner
+  who installs on a fresh server sets `Config.existingGraceHours = 0`.
 
 ## Steps
 
@@ -102,7 +112,7 @@ rule) and logs one `warn` at start.
 | `near` | `{ x, y, z = number, radius = 2–200 }` | `#(GetEntityCoords(GetPlayerPed(src)) - vec3(x, y, z)) <= radius` at a check |
 | `item` | `{ name = string ≤ 48, count = 1–50 }` | `AeternaCore.fw.item.count(src, name) >= count`. In standalone `count` is unsupported: the step is skipped with one `warn` at start and shown as "not available on this server" |
 | `job` | `{ names = { string ≤ 32, … ≤ 8 } }` | `AeternaCore.fw.player(src).job.name` is in `names`. Standalone: skipped as for `item` |
-| `command` | `{ command = string ≤ 32 }` | The player ran that kit command. Only commands this package can see on the server: `aeterna_firsthour_open` and `aeterna_uikit_menu` (open question: whether uikit fires a server-local event this package may hear when its menu opens; no edge allows reading uikit's internal events, so 0.1 may support only its own command) |
+| `command` | `{ command = 'aeterna_firsthour_open' }` | The player opened the checklist with this package's own command or key. The `command` step sees this package's own command only (decided 2026-12-05, Orchestrator). Any other value is refused at start |
 | `event` | `{ name = string ≤ 32 }` | Another resource on the server called the server export `complete(src, stepId)` or fired the server-local event `aeterna_firsthour:complete` → `(src, stepId)`. The handler checks that `stepId` is the player's current step and that the step's `kind` is `event`; anything else is dropped at `debug` |
 
 `near`, `item`, `job` and `time` are checked every `Config.checkSeconds` for each player on the path, only for that
@@ -113,10 +123,10 @@ player's current step. `command` and `event` complete when they happen. A step c
 
 - **Character key** `<who>` = `cid:<citizenid>` from `AeternaCore.fw.player(src)` when it returns a player, otherwise
   `lic:<license identifier>` (`GetPlayerIdentifierByType(src, 'license')`), as in the specs README § Names.
-- The path starts on `aeterna_core:fw:playerLoaded` (core bus) when `Config.startFor = 'new'` and `<who>` has no
-  record. It pauses on `aeterna_core:fw:playerUnloaded`: online-time counting stops, nothing is lost.
+- The path starts on `aeterna_core:fw:playerLoaded` (core bus) when `Config.startFor = 'new'` and `<who>` is a new
+  character (§ New characters). It pauses on `aeterna_core:fw:playerUnloaded`: online-time counting stops, nothing is lost.
 - Record (server KVP, § Storage):
-  `{ v = 1, state = 'active' | 'done' | 'skipped' | 'expired', step = integer, startedAt = unix, stepAt = unix,
+  `{ v = 1, state = 'active' | 'done' | 'skipped' | 'expired' | 'existing', step = integer, startedAt = unix, stepAt = unix,
   played = integer (seconds online on the path), stepPlayed = integer, rewarded = { [stepId or '_final'] = 'given' |
   'failed:<err>' } }`.
 - A record whose `state` is not `active` never starts again by itself. Admins reset it (§ Commands).
@@ -170,16 +180,13 @@ Client-local:
 
 | Event | Payload | Notes |
 | --- | --- | --- |
-| `aeterna_firsthour:hint` | `{ text = string (already translated, ≤ 120 visible chars), step = <step id> }` | Fired when a step begins and when the player opens the tracker. See the note below |
+| `aeterna_firsthour:hint` | `{ text = string (already translated, ≤ 120 visible chars), step = <step id> }` | Fired when a step begins and when the player opens the tracker. No kit package listens to it in 0.1; a server owner's resource may |
 
-**Hint and notify (open question).** The event contract lists `aeterna_notify` as a listener of
-`aeterna_firsthour:hint`. ADR 0006 decision 5 gives the edge the other way: `aeterna_firsthour` → `aeterna_notify`
-optional, local events only, which allows this package to fire notify's local events, not notify to listen to this
-package. notify 0.2 has no local event that shows a toast (its local events are outputs: `action`, `added`,
-`countdownEnd`). Until the owner decides, 0.1 fires `aeterna_firsthour:hint` and shows the hint in its own tracker;
-no toast appears through notify. Two ways out: (a) add a client-local input event to notify 0.3
-(`aeterna_notify:show`) that firsthour may fire along the existing optional edge; (b) add an optional edge
-`aeterna_notify` → `aeterna_firsthour` to ADR 0006.
+**Hints are shown by this package** (decided 2026-12-05, Orchestrator): a hint appears as a toast in uikit's look, drawn by this package's
+own page, plus the line in the tracker. `aeterna_notify` does not listen to `aeterna_firsthour:hint`; the optional
+edge to `aeterna_notify` stays in ADR 0006 but is unused in 0.1. Note: uikit 0.2 has no toast export (its spec leaves
+toasts to notify), so the toast is drawn in `html/index.html` with the shared `theme.css` tokens, not through a uikit
+call.
 
 ## Events (network)
 
@@ -199,7 +206,7 @@ The tracker is this package's own `ui_page` (`html/index.html`, plain HTML/CSS/J
 takes focus.
 
 Lua → NUI: `aeterna:theme`, `locale`, `tracker:show { index, total, title, hint?, distance? }`, `tracker:hide`,
-`tracker:done { finished, reward }`. Text is set with `textContent` only.
+`tracker:done { finished, reward }`, `toast:hint { text }` (shown 6 s, one at a time, never takes focus). Text is set with `textContent` only.
 NUI → Lua callbacks: none.
 
 The full checklist (every step with done / current / later, the skip button, the reward line) is a uikit panel opened
@@ -227,6 +234,7 @@ Server-side resource KVP of `aeterna_firsthour`, values in JSON:
 | Key | Value |
 | --- | --- |
 | `aeterna_firsthour:progress:v1:<who>` | progress record (§ Progress), well under 2 KB |
+| `aeterna_firsthour:installedAt:v1` | unix seconds of the first start (§ New characters) |
 
 Nothing in client KVP. Nothing leaves the server except what `aeterna_pulse` sends from the two server-local events
 (hashed, ADR 0006 decision 8).
@@ -266,7 +274,8 @@ busted (pure logic in `shared/logic/`):
    `near` step returns `wrong_kind`.
 4. Reward once: `giving` → `given`; a record found with `giving` becomes `failed:unknown` and nothing is paid;
    `unsupported` from the fake bridge is stored and the path still finishes.
-5. Lifecycle: `startFor = 'new'` starts once; `skipped`, `done` and `expired` never restart; `expireDays` closes an
+5. Lifecycle: `startFor = 'new'` starts once for a character first seen after `installedAt + existingGraceHours`; an
+   unrecorded character inside the grace window gets `existing` and never starts; `installedAt` is written once; `skipped`, `done` and `expired` never restart; `expireDays` closes an
    active record; `reset` deletes it.
 6. Config change: an unchanged `id` keeps the index; a removed step moves the player to the first not-done step.
 7. Events: `stepDone` carries 1-based `index` and `total`; `finished` carries online `seconds`; no event fires for a

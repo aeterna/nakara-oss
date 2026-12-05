@@ -82,7 +82,7 @@ Facts from this repo (`origin/dev` `73d9e468`) that shape the decisions:
    | `aeterna_thai` | — (`aeterna_core` optional, local events only: self-test registration) |
    | `aeterna_guard` | `aeterna_core` |
    | `aeterna_gate` | `aeterna_core`, `nakara_tickets` |
-   | `aeterna_pulse` | `aeterna_core`, `nakara_tickets` |
+   | `aeterna_pulse` | `aeterna_core`, `nakara_tickets`; `aeterna_firsthour`, `aeterna_gate`, `aeterna_guard` optional, local events only |
 
    `nakara_tickets` is the only `nakara_*` package an `aeterna_*` package may depend on.
    `.github/scripts/check-kit-graph.mjs` gets the same rows.

@@ -31,12 +31,12 @@ secret stays out.
    | `guard.near(src, coords, maxDist)` · `guard.sameBucket(a, b)` | Helpers for handlers that check position or routing bucket themselves. |
    | `guard.channel` | Server-to-client messages addressed to one player or a list, instead of broadcasting to everyone. |
    | Explosion and entity limits | Per-player limits on `explosionEvent` and `entityCreating`, with an owner-editable list of explosion types to block. |
-   | `guard.money` | A ledger and detector for money moved through `AeternaCore.fw.money`: per-call and per-window caps, no overdraft, and a record of every change. |
+   | `guard.money` | A ledger and detector for money moved through `AeternaCore.fw.money`: per-call and per-window caps, no overdraft, and a record of every change. It listens to `aeterna_core:fw:moneyChanged` and, in enforce mode, registers the one pre-check hook `AeternaCore.fw.setMoneyCheck(fn)`. |
    | `guard.audit` · `guard.drop(src, reason)` | One audit record format and one place that drops a player, so every kick is recorded with its reason. |
    | Command tiers | Registers commands with an ACE tier (`aeterna.guard.<tier>`) and a rate limit, so an admin command is never open to every player. |
    | Integrity watchdog | Warns when a listed resource stops, or a listed resource's file list changes at runtime. |
-   | Observe and enforce | Every check has `observe` (record only) and `enforce` (block or drop). The default is `observe`. The switch is a convar the owner sets. |
-   | Recommended convars | A documented `server.cfg` block: `sv_entityLockdown relaxed`, `sv_scriptHookAllowed 0`, `sv_authMinTrust`, with what each one breaks. |
+   | Observe and enforce | Rate limits, distance and routing-bucket checks, explosion and entity limits and the money detector have `observe` (record only) and `enforce` (block or drop). The default is `observe`. The switch is a convar the owner sets. The real-source check, payload validation and ACE checks are always enforced: a handler never sees an invalid payload, and an ACE check guards access that existed before Guard. |
+   | Recommended convars | A documented `server.cfg` block: `sv_entityLockdown relaxed` and `sv_scriptHookAllowed 0`, with what each one breaks (checked in the lane N live test). `sv_authMinTrust` stays out until measured. |
    | Devkit lints | `guard-required` (a server net event with no rate limit or validation) and `client-surface` (a server event name a client can call that changes money or items). |
 
 3. **What stays private** (never in this repo, its issues, pull requests or docs): anticheat heuristics and
@@ -45,7 +45,8 @@ secret stays out.
 
 4. **Honest limits, written in the README.** `guard.money` only covers code that moves money through
    `AeternaCore.fw.money`. A resource that calls `AddMoney` or `addAccountMoney` on the framework directly is not
-   blocked; Guard only sees the change afterwards, when the framework reports it. Guard is not an anticheat and does
+   blocked and not seen: Guard sees only changes made through `AeternaCore.fw.money`. If Guard's pre-check hook raises
+   an error, the money move goes ahead and the error is recorded (fail open; confirmed in lane D). Guard is not an anticheat and does
    not detect client-side cheats.
 
 5. **Security reports.** `SECURITY.md` covers `aeterna_guard`. A report of a way past Guard is first assessed for its

@@ -46,30 +46,27 @@ of fonts in the resource, no `.svg`, `.ttf`, `.otf`, `.woff` or `.eot` files.
 
 | Family (CSS name) | Source family | Weights | Subsets | Use |
 | --- | --- | --- | --- | --- |
-| `Aeterna Thai Sans` | IBM Plex Sans Thai (the kit's default family, ADR 0004 decision 7) | 400, 500, 600 | `thai`, `latin` | UI labels, buttons, short text |
-| `Aeterna Thai Text` | Sarabun (open question: the second family is a proposal; Noto Sans Thai and Anuphan are the alternatives) | 400, 600 | `thai`, `latin` | Longer reading text (rules, news, messages) |
+| `IBM Plex Sans Thai` | IBM Plex Sans Thai (the kit's default family, ADR 0004 decision 7), unmodified upstream `.woff2` files | 400, 500, 600 | `thai`, `latin` | UI labels, buttons, short text, reading text |
 
-Estimated size: the six IBM Plex Sans Thai files already shipped in `aeterna_phonekit` total about 90 KB; a second
-family of two weights in two subsets adds an estimated 60–120 KB (not measured). The package stays well under 1 MB.
-The build step that produces the subset files is a documented script run by the maintainer, outside the resource; only
-the resulting `.woff2` files and their licence are committed.
+**Second family:** owner decides (interim set 2026-12-05 by the Orchestrator). Interim: IBM Plex Sans Thai only. Candidates for the owner: Sarabun,
+Noto Sans Thai, Anuphan.
+
+Estimated size: the six IBM Plex Sans Thai files already shipped in `aeterna_phonekit` total about 90 KB. The package
+stays well under 1 MB.
 
 ### Licence and Reserved Font Names
 
 - One `html/fonts/OFL.txt` holds the full SIL Open Font License 1.1 text with the copyright line of **each** family
   shipped (the scanner checks for one file named `OFL.txt`; it does not check its content).
-- The CSS family names above are this package's own names, not the upstream names. Reason: the OFL forbids using a
-  **Reserved Font Name** for a Modified Version, and subsetting a font and converting it to `.woff2` produce a
-  modified file under most readings of the OFL FAQ. Using our own names keeps the package valid whether or not a
-  family declares a Reserved Font Name. File names are renamed the same way
-  (`aeterna-thai-sans-thai-400.woff2`, …).
-- Before a family is added the maintainer records, in `NOTICE`: the upstream source and version, the copyright line,
-  whether the licence declares a Reserved Font Name (and which), and the subset command used.
-- Open question: the `OFL.txt` shipped today with IBM Plex Sans Thai in `aeterna_phonekit` and `aeterna_notify` carries
-  only "Copyright 2019 IBM Corp." lines and no Reserved Font Name. The upstream IBM Plex repository's licence has been
-  published with the Reserved Font Name "Plex" in some versions. This was not checked against upstream for this
-  spec. If upstream reserves "Plex", the renaming above is required for this package, and the existing kit packages
-  that ship the files under the name "IBM Plex Sans Thai" need the same review.
+- **Reserved Font Name:** owner decides (owner decides; interim set 2026-12-05 by the Orchestrator). Interim: the package ships the upstream `.woff2` files
+  unmodified (no subsetting, no conversion by us), so the OFL's Reserved Font Name rule for Modified Versions is not
+  triggered and the upstream family name is kept. If an unmodified upstream `.woff2` in the needed subsets does not
+  exist, the lane stops and asks the owner instead of building one.
+- Before a family is added the maintainer records, in `NOTICE`: the upstream source, release and file names, the
+  copyright line, and whether the licence declares a Reserved Font Name (and which).
+- The `OFL.txt` shipped today with IBM Plex Sans Thai in `aeterna_phonekit` and `aeterna_notify` carries only
+  "Copyright 2019 IBM Corp." lines. Whether upstream IBM Plex reserves the name "Plex" was not checked for this spec;
+  the owner's decision above covers this package and those two.
 
 ### CSS
 
@@ -78,8 +75,8 @@ downloads only the subsets it draws) and two custom properties:
 
 ```css
 :root {
-  --font-thai-ui:   "Aeterna Thai Sans", system-ui, sans-serif;
-  --font-thai-text: "Aeterna Thai Text", "Aeterna Thai Sans", system-ui, sans-serif;
+  --font-thai-ui:   "IBM Plex Sans Thai", system-ui, sans-serif;
+  --font-thai-text: "IBM Plex Sans Thai", system-ui, sans-serif;   /* a second family, if the owner adds one */
 }
 ```
 
@@ -98,8 +95,8 @@ The breaker has two engines and picks one per page load:
 | `segmenter` | `Intl.Segmenter` exists, and a probe segments the fixed string `ภาษาไทยง่ายนิดเดียว` into more than one word | Chromium's ICU data includes a Thai dictionary. Costs nothing to ship |
 | `dictionary` | otherwise | Longest-matching with a bundled word list (§ Dictionary) |
 
-Open question (W0 spike): whether FiveM's CEF 103 build has `Intl.Segmenter` with Thai word data, and whether it
-already wraps Thai text at word boundaries with plain CSS. If CEF wraps Thai correctly on its own, the breaker is still
+Open question for the lane H′ spike (kept as a question until measured; decided 2026-12-05, Orchestrator): whether FiveM's CEF 103 build
+has `Intl.Segmenter` with Thai word data, and whether it already wraps Thai text at word boundaries with plain CSS. If CEF wraps Thai correctly on its own, the breaker is still
 needed for cutting text at a word and for marking break points in narrow layouts, but `wrap()` stops being the
 default advice in the README.
 
@@ -111,9 +108,10 @@ default advice in the README.
   `opaque-file` rule (average line length over 300).
 - Source: ICU's Thai break-iterator dictionary word list (`thaidict.txt` in the ICU source tree), under the Unicode
   License v3, a permissive licence compatible with MIT redistribution. The licence text goes into
-  `html/thai/LICENSE-words.txt` and the source and version into `NOTICE`. Open question: the exact ICU release to pin,
-  and whether the owner prefers a smaller list (the full list is in the order of 24,000 words, estimated 400–500 KB as
-  UTF-8 JavaScript; not measured). A list derived from LGPL or GPL sources (for example libthai's dictionary) is not
+  `html/thai/LICENSE-words.txt` and the source and version into `NOTICE`. **ICU pin and list size:** owner decides
+  (owner decides; interim set 2026-12-05 by the Orchestrator). Interim: the latest ICU release at the time lane H runs; lane H measures the size of `words.js` (the full
+  list is in the order of 24,000 words, estimated 400–500 KB as UTF-8 JavaScript) and reports it so the owner can ask
+  for a smaller list. A list derived from LGPL or GPL sources (for example libthai's dictionary) is not
   accepted: the package is MIT and bundles no copyleft data (ADR 0006 decision 3 applies in spirit).
 - Words added by the owner: `AeternaThai.addWords(list)` at runtime (≤ 2,000 words, each 1–40 characters, Thai and
   Latin letters only), for names of places, jobs and brands in their city.
@@ -158,13 +156,14 @@ A server owner's own resource:
 ```
 
 ADR 0004 decision 6 measured (spike S2, 2026-11-17) that a page can use a stylesheet and an `@font-face` font served by
-another resource. Loading a **script** from another resource by `nui://` was not part of S2 (open question, W0 spike).
+another resource. Loading a **script** from another resource by `nui://` was not part of S2 (open question for the lane H′ spike
+(decided 2026-12-05, Orchestrator)).
 
 Kit packages: no `aeterna_*` package has an edge to `aeterna_thai` (ADR 0006 decision 5), so no kit package links its
 files, and `check-kit-graph` would refuse a `nui://aeterna_thai/` path in one. A server owner applies the Thai fonts to
 the kit's pages through the existing theme override: their own theme file (set with `setr aeterna_theme`) may
-`@import url("nui://aeterna_thai/html/thai.css");` and set `--font-*` tokens. Open question: whether kit packages
-should get an optional edge to `aeterna_thai` so they can use `wrap()` and `cut()`; that is an ADR 0006 change.
+`@import url("nui://aeterna_thai/html/thai.css");` and set `--font-*` tokens. Kit packages do not use the breaker in
+0.1 and get no new edge (decided 2026-12-05, Orchestrator).
 
 `fxmanifest.lua` lists every file under `files { 'html/thai.css', 'html/fonts/*.woff2', 'html/thai/*.js' }` so other
 resources' pages can load them.
@@ -198,8 +197,8 @@ None.
 ## Locale keys
 
 None in the resource (it shows no player-facing text). The self-test eye card text is English and Thai inline in
-`html/selftest.html`, because the resource has no hard edge to core's `t()` (open question: whether to ship
-`locales/*.lua` anyway for consistency with ADR 0004's per-package checklist).
+`html/selftest.html`, because the resource has no hard edge to core's `t()`. No `locales/*.lua` files ship
+(decided 2026-12-05, Orchestrator).
 
 ## `oss.json` capabilities
 
@@ -211,7 +210,7 @@ None in the resource (it shows no player-facing text). The self-test eye card te
 ```
 
 `nui` is `true` only because of the hidden self-test page. No HTTP, no commands, no convars, no net events, no file
-writes. `fivem-devkit safety` `font-assets` checks the fonts; `NOTICE` lists both font families and the word list.
+writes. `fivem-devkit safety` `font-assets` checks the fonts; `NOTICE` lists the font family and the word list.
 
 ## Tests
 
@@ -237,7 +236,7 @@ Static checks: `fivem-devkit safety` passes `font-assets` (every `.woff2` in `ht
 
 Smoke (kit-test server):
 
-1. A test resource page links the three files; the Thai sample renders in both families at 400/500/600 with marks
+1. A test resource page links the three files; the Thai sample renders in IBM Plex Sans Thai at 400/500/600 with marks
    stacked correctly (no boxes, no floating marks).
 2. `AeternaThai.engine()` is logged; both engines produce the same segments on the fixed sample (the `dictionary`
    engine forced by a test flag).
@@ -253,7 +252,7 @@ Registered through core's local events (optional edge), and again on `aeterna_co
 | `aeterna_thai.files` | headless | 1 | n | — | — |
 | `aeterna_thai.fonts_load` | headless (`side = 'client'`) | 1 | n | — | — |
 | `aeterna_thai.breaker` | headless (`side = 'client'`) | 1 | n | — | — |
-| `aeterna_thai.render` | eye | 1 | n | A card shows one Thai paragraph twice in a narrow box, in "Aeterna Thai Sans" and "Aeterna Thai Text". No square boxes, tone marks sit above their vowels, and lines break between words, not inside them | — |
+| `aeterna_thai.render` | eye | 1 | n | A card shows one Thai paragraph twice in a narrow box, in "IBM Plex Sans Thai" at 400 and 600. No square boxes, tone marks sit above their vowels, and lines break between words, not inside them | — |
 
 `files` checks with `LoadResourceFile` that `html/thai.css`, `html/fonts/OFL.txt`, `html/thai/words.js` and
 `html/thai/break.js` exist and are not empty. `fonts_load` runs in the hidden page: `document.fonts.load()` for each
@@ -272,6 +271,6 @@ in its detail (`segmenter` or `dictionary`; both are PASS).
 ## Done when
 
 All `node --test` and busted cases pass, `fivem-devkit safety` reports 0 errors (including `font-assets`) and 0
-over-declared items, `check-kit-graph` accepts the optional core edge and no other edge, `NOTICE` names both families
+over-declared items, `check-kit-graph` accepts the optional core edge and no other edge, `NOTICE` names the font family
 and the word list with their versions and Reserved Font Name status, the smoke steps pass, the self-tests report
 PASS, and the owner has passed the render screenshots.

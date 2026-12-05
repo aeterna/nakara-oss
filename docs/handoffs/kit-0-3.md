@@ -30,6 +30,7 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 ## Waiting on the owner
 
 - Merge ADR 0006 and ADR 0007 (proposed until merged).
+- `aeterna_thai`: a second Thai font family or not; IBM Plex font name question; which ICU word list release (spec items marked "owner decides").
 
 ## Rollback
 
@@ -46,3 +47,14 @@ until the P0 pull request merges.
 - 2026-12-05 — ESX test server up on pik-windows :30160 (b177). ESX 1.16.4 fails on b180 (Lua 5.5 const loop
   variables); ADR 0006 decision 11 now requires Lua 5.5 safe kit code and a `doctor` warning. Machine notes:
   `nakara-oss/.claude/esx-test-server/README.md` (outside git).
+- 2026-12-05 — Specs drafted for the five packages and the core bridge (`docs/specs/`). The Orchestrator decided the
+  28 open questions the drafts raised (owner decides fonts, the font name question and the word-list pin). Changes
+  outside the specs: pulse gains optional local-event edges to firsthour, gate and guard (ADR 0006 decision 5, kit
+  graph); Guard's observe mode never relaxes the real-source, payload and ACE checks (ADR 0007); core adds
+  `aeterna_core:fw:moneyChanged` and `AeternaCore.fw.setMoneyCheck` (lane D); migration `0002_kit03` makes
+  `game_actions.ticket_id` nullable with an `application_id`; `nakara_tickets` adds `isPaired()` and `listActions()`.
+- 2026-12-05 — Follow-up rulings: a `gate.*` action may have neither `ticket_id` nor `application_id` (it carries the
+  identifier), so a revoke queued by `deleteUserData` survives the application's deletion; ADR 0007 decision 4 now
+  says Guard does not see framework-direct money changes; the money pre-check fails open with a record; firsthour's
+  "new character" test uses an install-time grace window (`Config.existingGraceHours`, 72) because no framework gives
+  a creation date through the bridge; firsthour draws its own hint toast (uikit has no toast export).

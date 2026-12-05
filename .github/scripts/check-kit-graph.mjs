@@ -23,7 +23,7 @@ export const EDGES = {
   aeterna_thai: { required: [], optional: ['aeterna_core'] },
   aeterna_guard: { required: ['aeterna_core'], optional: [] },
   aeterna_gate: { required: ['aeterna_core', 'nakara_tickets'], optional: [] },
-  aeterna_pulse: { required: ['aeterna_core', 'nakara_tickets'], optional: [] },
+  aeterna_pulse: { required: ['aeterna_core', 'nakara_tickets'], optional: ['aeterna_firsthour', 'aeterna_gate', 'aeterna_guard'] },
 };
 const NAME = '((?:aeterna|nakara)_[a-z0-9_]+)';
 const REFS = [
