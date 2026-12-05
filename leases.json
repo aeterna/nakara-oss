@@ -2,18 +2,6 @@
   "version": 1,
   "leases": [
     {
-      "id": "kit03-p1-T1-afba27fe",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-T1",
-      "host": "mac",
-      "scope": [
-        "tickets/apps/web/test/servers.test.tsx"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T05:04:29Z",
-      "expires": "2026-12-05T09:04:29Z"
-    },
-    {
       "id": "kit03-p1-N2d-796d30cb",
       "repo": "nakara-oss",
       "lane": "kit03-p1-N2d",
