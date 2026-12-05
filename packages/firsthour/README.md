@@ -106,7 +106,7 @@ What this resource is allowed to do to your server, from [`oss.json`](oss.json).
 | Convars read | none |
 | Convars written | none |
 | Server net events (accepted from clients) | `aeterna_firsthour:sv:hello`, `aeterna_firsthour:sv:skip` |
-| Client net events (accepted from the server) | `aeterna_firsthour:cl:state`, `aeterna_firsthour:cl:done` |
+| Client net events (accepted from the server) | `aeterna_firsthour:cl:state`, `aeterna_firsthour:cl:done`, `aeterna_firsthour:cl:confirmSkip`, `aeterna_firsthour:cl:selftestReward` |
 | NUI | yes |
 | Database tables | none (no DDL) |
 | Files written | none |
@@ -133,6 +133,21 @@ busted --config-file=.busted
 ```
 
 The config spec loads `config.lua` and checks that its steps and reward pass `FirsthourLogic.validateConfig` with `Config.maxRewardMoney`.
+
+## Self-tests / การทดสอบตัวเอง
+
+Six rows in `aeterna_core`'s self-test runner ([spec § Self-tests](../../docs/specs/aeterna_firsthour.md#self-tests-03)):
+
+| Name | Kind | What it checks |
+| --- | --- | --- |
+| `config` | headless | `Config` passes the same check the resource runs at start |
+| `step_logic` | headless | A fake two-step path advances and finishes |
+| `progress_store` | mock | Saves, reads and deletes a record under the fake key `test:a` |
+| `fw_reachable` | headless | `AeternaCore.fw` answers (`standalone` passes) |
+| `tracker` | eye | A temporary two-step card in the corner; you judge it on screen. Skipped when `Config.tracker = 'off'` |
+| `reward_give` | ped, destructive | Pays you 1 cash and takes it back, only in a run that allows writes. Skipped in standalone |
+
+None of them reads or changes your real progress record.
 
 ## Support scope / ขอบเขตการรองรับ
 
