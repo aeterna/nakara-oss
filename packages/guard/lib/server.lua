@@ -1,13 +1,24 @@
 -- @aeterna_guard/lib/server.lua -- the Nakara Guard library (global AeternaGuard).
 -- Loaded into the caller's resource with: server_script '@aeterna_guard/lib/server.lua'.
--- This slice covers docs/specs/aeterna_guard.md § Modes, § guard.event and § guard.audit / guard.drop.
--- The public near/sameBucket/channel/money/command helpers are added by later lanes.
+-- This slice covers docs/specs/aeterna_guard.md § Modes, the position and bucket helpers, guard.channel,
+-- command tiers, and § guard.event / guard.audit / guard.drop. guard.money is added by a later lane.
 
 AeternaGuard = AeternaGuard or {}
 
+local unpack = table.unpack or unpack -- luacheck: ignore 143
+
 local RESOURCE = tostring(GetCurrentResourceName() or '')
 local MODE_CHECKS = { 'event', 'explosion', 'entity', 'money', 'command' }
+-- Literal convar names: the safety scanner cannot check a convar name built at runtime.
+local MODE_CONVARS = {
+    event = 'aeterna_guard_mode_event',
+    explosion = 'aeterna_guard_mode_explosion',
+    entity = 'aeterna_guard_mode_entity',
+    money = 'aeterna_guard_mode_money',
+    command = 'aeterna_guard_mode_command',
+}
 local DEFAULT_EVENT_RATE = { max = 10, windowMs = 10000 }
+local DEFAULT_COMMAND_RATE = { max = 5, windowMs = 10000 }
 
 local defaultMode = 'observe'
 local modes = {}
@@ -39,8 +50,27 @@ local function readGlobalMode()
 end
 
 local function readCheckMode(name, fallback)
-    local convar = 'aeterna_guard_mode_' .. name
-    local raw = tostring(GetConvar(convar, fallback))
+    local convar = MODE_CONVARS[name]
+    if convar == nil then
+        return fallback
+    end
+
+    -- Each GetConvar call carries its literal name so the safety scanner can check it.
+    local raw
+    if name == 'event' then
+        raw = tostring(GetConvar('aeterna_guard_mode_event', fallback))
+    elseif name == 'explosion' then
+        raw = tostring(GetConvar('aeterna_guard_mode_explosion', fallback))
+    elseif name == 'entity' then
+        raw = tostring(GetConvar('aeterna_guard_mode_entity', fallback))
+    elseif name == 'money' then
+        raw = tostring(GetConvar('aeterna_guard_mode_money', fallback))
+    elseif name == 'command' then
+        raw = tostring(GetConvar('aeterna_guard_mode_command', fallback))
+    else
+        return fallback
+    end
+
     if raw == 'observe' or raw == 'enforce' then
         return raw
     end
@@ -364,6 +394,230 @@ function AeternaGuard.event(name, schema, opts, handler)
     end
 
     RegisterNetEvent(name, guarded)
+    return true
+end
+
+--------------------------------------------------------------------------------
+-- Position and bucket helpers
+--------------------------------------------------------------------------------
+
+function AeternaGuard.near(src, coords, maxDist)
+    local point = coordsOf(coords)
+    if not point or type(maxDist) ~= 'number' then
+        return false, nil
+    end
+    local distance = distanceTo(tonumber(src) or 0, point)
+    if distance == nil then
+        return false, nil
+    end
+    return distance <= maxDist, distance
+end
+
+function AeternaGuard.sameBucket(a, b)
+    local numA = tonumber(a)
+    if not numA then
+        return false
+    end
+    local bucketA = tonumber(GetPlayerRoutingBucket(numA)) or 0
+
+    local numB = tonumber(b)
+    if numB and GetPlayerName(numB) ~= nil then
+        return bucketA == (tonumber(GetPlayerRoutingBucket(numB)) or 0)
+    end
+    if not numB then
+        return false
+    end
+    -- b is not a connected player, so it is an entity handle.
+    return bucketA == (tonumber(GetEntityRoutingBucket(numB)) or 0)
+end
+
+--------------------------------------------------------------------------------
+-- guard.channel
+--------------------------------------------------------------------------------
+
+AeternaGuard.channel = AeternaGuard.channel or {}
+
+local MAX_TARGETS = 256
+local MAX_RADIUS = 500
+local channelWarned = {}
+
+local function channelWarn(key, message)
+    if channelWarned[key] then
+        return
+    end
+    channelWarned[key] = true
+    AeternaCore.log.warn(message)
+end
+
+local function targetList(targets)
+    if type(targets) == 'table' then
+        return targets
+    end
+    return { targets }
+end
+
+function AeternaGuard.channel.send(event, targets, ...)
+    if type(event) ~= 'string' or event == '' then
+        return 0
+    end
+
+    local list = targetList(targets)
+    if #list > MAX_TARGETS then
+        channelWarn('send:max', 'guard.channel.send refused more than 256 targets')
+        return 0
+    end
+
+    for i = 1, #list do
+        if tonumber(list[i]) == -1 then
+            channelWarn('send:broadcast', 'guard.channel.send refused broadcast target -1')
+            return 0
+        end
+    end
+
+    local args = { n = select('#', ...), ... }
+    local sent = {}
+    local count = 0
+    for i = 1, #list do
+        local id = tonumber(list[i])
+        if id and id > 0 and not sent[id] and GetPlayerName(id) ~= nil then
+            sent[id] = true
+            TriggerClientEvent(event, id, unpack(args, 1, args.n))
+            count = count + 1
+        end
+    end
+    return count
+end
+
+-- The trailing table with a bucket field is opts; every other value is payload.
+local function nearArgs(...)
+    local n = select('#', ...)
+    local opts
+    if n > 0 then
+        local last = select(n, ...)
+        if type(last) == 'table' and last.bucket ~= nil then
+            opts = last
+            n = n - 1
+        end
+    end
+    local args = { n = n }
+    for i = 1, n do
+        local value = select(i, ...)
+        args[i] = value
+    end
+    return args, opts
+end
+
+function AeternaGuard.channel.near(event, coords, radius, ...)
+    if type(event) ~= 'string' or event == '' then
+        return 0
+    end
+    local point = coordsOf(coords)
+    local limit = tonumber(radius)
+    if not point or not limit or limit < 0 or limit > MAX_RADIUS then
+        channelWarn('near:args', 'guard.channel.near refused an invalid coords or radius')
+        return 0
+    end
+
+    local args, opts = nearArgs(...)
+    local wanted = type(opts) == 'table' and tonumber(opts.bucket) or nil
+    local players = GetPlayers()
+    local count = 0
+    for i = 1, #players do
+        local id = tonumber(players[i])
+        if id then
+            local bucket = tonumber(GetPlayerRoutingBucket(id)) or 0
+            if bucket == 0 or (wanted ~= nil and bucket == wanted) then
+                local distance = distanceTo(id, point)
+                if distance ~= nil and distance <= limit then
+                    TriggerClientEvent(event, id, unpack(args, 1, args.n))
+                    count = count + 1
+                end
+            end
+        end
+    end
+    return count
+end
+
+--------------------------------------------------------------------------------
+-- Command tiers
+--------------------------------------------------------------------------------
+
+local function localeOr(key, fallback)
+    local text = AeternaCore.t(key)
+    if type(text) ~= 'string' or text == '' or text == key then
+        return fallback
+    end
+    return text
+end
+
+local function tell(src, message)
+    local numeric = tonumber(src) or 0
+    if numeric <= 0 then
+        print(message)
+        return
+    end
+    TriggerClientEvent('chat:addMessage', numeric, { args = { message } })
+end
+
+local function commandRate(opts)
+    local rate = DEFAULT_COMMAND_RATE
+    if type(opts) == 'table' and opts.rate ~= nil then
+        rate = opts.rate
+    end
+    if type(rate) ~= 'table'
+        or type(rate.max) ~= 'number' or rate.max < 1 or math.floor(rate.max) ~= rate.max
+        or type(rate.windowMs) ~= 'number' or rate.windowMs <= 0 then
+        return nil
+    end
+    return rate
+end
+
+function AeternaGuard.command(name, tier, handler, opts)
+    if type(name) ~= 'string' or name == '' then
+        return false, 'name'
+    end
+    if tier ~= 'mod' and tier ~= 'admin' and tier ~= 'console' then
+        return false, 'tier'
+    end
+    if type(handler) ~= 'function' then
+        return false, 'handler'
+    end
+    if opts ~= nil and type(opts) ~= 'table' then
+        return false, 'opts'
+    end
+    local rate = commandRate(opts)
+    if not rate then
+        return false, 'opts'
+    end
+
+    local ace = 'aeterna.guard.' .. tier
+    RegisterCommand(name, function(src, args)
+        local numeric = tonumber(src) or 0
+        local mode = modes.command or defaultMode
+
+        -- The tier is checked on every call and is enforced in both modes.
+        local allowed = AeternaCore.can(numeric, ace)
+        if tier == 'console' and numeric ~= 0 then
+            allowed = false
+        end
+        if not allowed then
+            writeRecord('command', numeric, 'blocked', 'ace ' .. ace, name, mode)
+            tell(numeric, localeOr('guard.command.denied', 'You do not have permission to use this command.'))
+            return
+        end
+
+        if not AeternaCore.rateLimit(numeric, 'guard:command:' .. name, rate.max, rate.windowMs) then
+            local detail = 'rate ' .. tostring(rate.max) .. '/' .. tostring(rate.windowMs)
+            if mode == 'enforce' then
+                writeRecord('command', numeric, 'blocked', detail, name, mode)
+                tell(numeric, localeOr('guard.command.slow', 'That command was used too often. Wait a moment and try again.'))
+                return
+            end
+            writeRecord('command', numeric, 'recorded', detail, name, mode)
+        end
+
+        handler(numeric, args)
+    end, false)
     return true
 end
 
