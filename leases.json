@@ -2,18 +2,6 @@
   "version": 1,
   "leases": [
     {
-      "id": "kit03-p1-J3-bc3bf4aa",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-J3",
-      "host": "mac",
-      "scope": [
-        "tickets/packages/db/src/queries/pulse.ts,tickets/packages/db/src/index.ts,tickets/packages/db/test/pulse.test.ts"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T04:23:12Z",
-      "expires": "2026-12-05T08:23:12Z"
-    },
-    {
       "id": "kit03-p1-H2-aeff250f",
       "repo": "nakara-oss",
       "lane": "kit03-p1-H2",
