@@ -45,6 +45,10 @@ Every item passes its spec on plain Lua or Node only. Method: [`docs/maintainers
 - The red-team client script in `tools/guard-redteam/` runs a server command through client `ExecuteCommand`; whether
   the server sees the source as the player is not measured.
 - `aeterna_firsthour` checklist panel through `aeterna_uikit` (menu entry, skip confirm, refresh on state change).
+- Ped self-tests whose result the server sends to the client (`aeterna_firsthour.reward_give`,
+  `aeterna_guard.channel_targeted`): core fires `selftestStarted` before it sends the test to the client, so the
+  client may get the result first. Guard buffers it per run; firsthour reports it on arrival. Whether core accepts
+  that early report is not measured.
 - `nakara_tickets` SLA resolve time uses the ticket's current `closed_at`; time a reopened ticket spent closed is not
   subtracted in 0.1 (by design, written in `queries/sla.ts`).
 
