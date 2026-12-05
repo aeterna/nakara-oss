@@ -1013,6 +1013,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "code_enc": {
+          "name": "code_enc",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": false
+        },
         "player_hash": {
           "name": "player_hash",
           "type": "text",
