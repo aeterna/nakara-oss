@@ -6,6 +6,13 @@ All notable changes to `aeterna_core` are documented here. The format follows
 
 ## Unreleased
 
+### Added
+
+- fw bridge adapters and money hooks: `aeterna_core:fw:moneyChanged` after each successful
+  `AeternaCore.fw.money.add`/`remove`, and one pre-check hook through `AeternaCore.fw.setMoneyCheck` /
+  `exports.aeterna_core:fw_set_money_check` (refusal returns `false, 'refused'`; a hook error fails open with one
+  `warn` per resource).
+
 ## [0.2.0] - 2026-11-23
 
 ### Added
