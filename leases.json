@@ -48,6 +48,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T04:19:19Z",
       "expires": "2026-12-05T08:19:19Z"
+    },
+    {
+      "id": "kit03-p1-J1a-45ce702a",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-J1a",
+      "host": "mac",
+      "scope": [
+        "packages/pulse/fxmanifest.lua,packages/pulse/oss.json,packages/pulse/config.lua,packages/pulse/locales/**,packages/pulse/server/crypto.js,packages/pulse/README.md,packages/pulse/CHANGELOG.md,packages/pulse/spec/config_spec.lua"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T04:22:30Z",
+      "expires": "2026-12-05T08:22:30Z"
     }
   ]
 }
