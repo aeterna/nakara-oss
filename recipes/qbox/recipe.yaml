@@ -6,13 +6,6 @@ author: AETERNA
 description: 'Qbox 1.23.0 with ox_lib 3.40.3, oxmysql 2.14.3, ox_inventory 2.44.0, the AETERNA Starter Kit 0.3 pilot and nakara_cargen_fix.'
 version: 0.3.0-pilot.1
 tags: [qbox, aeterna, starter-kit]
-variables:
-  aeternaKitVersion:
-    label: AETERNA Starter Kit version
-    description: 'Kit pin; change it only when every aeterna_* release moves together.'
-    type: string
-    default: 0.3.0-pilot.1
-    required: true
 tasks:
   # Framework and libraries (GPL/LGPL): fetched from their upstream tags.
   - { "action": "download_github", "src": "https://github.com/qbox-project/qbx_core", "ref": "1.23.0", "dest": "./recipe-cache/qbx_core" }
@@ -57,10 +50,9 @@ tasks:
   - { "action": "unzip", "src": "./recipe-cache/aeterna_gate.zip", "dest": "./resources/[aeterna_kit]" }
   - { "action": "unzip", "src": "./recipe-cache/aeterna_pulse.zip", "dest": "./resources/[aeterna_kit]" }
   - { "action": "unzip", "src": "./recipe-cache/nakara_cargen_fix.zip", "dest": "./resources/[nakara]" }
-  # Database, framework SQL and the server.cfg template substitutions.
+  # Database and framework SQL.
   - { "action": "connect_database" }
   - { "action": "query_database", "file": "./resources/[qbox]/qbx_core/qbx_core.sql" }
   - { "action": "waste_time", "seconds": 10 }
-  - { "action": "replace_string", "file": "./server.cfg", "search": "__AETERNA_KIT_VERSION__", "replace": "0.3.0-pilot.1" }
   - { "action": "load_vars", "file": "./server.cfg" }
   - { "action": "remove_path", "path": "./recipe-cache" }

@@ -12,7 +12,7 @@ const KIT_03 = ['aeterna_core', 'aeterna_uikit', 'aeterna_notify', 'aeterna_layo
 const KIT_NEW = ['aeterna_firsthour', 'aeterna_thai', 'aeterna_guard', 'aeterna_gate', 'aeterna_pulse'];
 const CFX_DEFAULTS = new Set(['mapmanager', 'spawnmanager', 'sessionmanager', 'chat', 'webpack', 'monitor', 'rconlog', 'baseevents', 'hardcap']);
 const ESX_CORE = ['es_extended', 'esx_multicharacter', 'esx_menu_default', 'esx_menu_dialog', 'esx_menu_list'];
-const REQUIRED = ['download_github', 'download_file', 'unzip', 'move_path', 'query_database', 'load_vars', 'connect_database', 'waste_time', 'replace_string'];
+const REQUIRED = ['download_github', 'download_file', 'unzip', 'move_path', 'query_database', 'load_vars', 'connect_database', 'waste_time'];
 const SECRET = /(rcon_password|sv_licensekey|mysql_connection_string|steam_webapikey|token|secret|password|apikey|api_key|webhook)/i;
 
 function stripComment(line) {
@@ -96,22 +96,64 @@ for (const fw of FRAMEWORKS) {
     for (const name of ensures(readCfg(fw))) assert.ok(provided.has(name) || CFX_DEFAULTS.has(name), `${name} has no download and is not a cfx default`);
   });
 
-  test(`${fw}: server.cfg is safe, starts Guard in observe mode and pins one kit version`, () => {
+  test(`${fw}: server.cfg is safe and starts Guard in observe mode`, () => {
     const cfg = readCfg(fw);
-    for (const pattern of [/^set onesync on$/m, /^set sv_scriptHookAllowed 0$/m, /^setr aeterna_guard_mode "?observe"?$/m, /^ensure aeterna_guard$/m, /^# setr aeterna_locale "th"$/m]) {
+    for (const pattern of [
+      /^set onesync on$/m,
+      /^set sv_scriptHookAllowed 0$/m,
+      /^set aeterna_guard_mode "observe"$/m,
+      /^ensure aeterna_guard$/m,
+      /^setr aeterna_locale "en"$/m,
+      /^# set sv_entityLockdown relaxed$/m,
+    ]) {
       assert.match(cfg, pattern);
     }
+    assert.doesNotMatch(cfg, /^setr\s+aeterna_guard_mode\b/m, 'aeterna_guard_mode is server-only: use set, not setr');
     for (const line of active(cfg)) {
       if (!SECRET.test(line)) continue;
       const parts = line.split(/\s+/);
       const value = parts.slice(['set', 'setr', 'sets', 'seta'].includes(parts[0]) ? 2 : 1).join(' ');
       assert.ok(/^("?\{\{[^}]+\}\}"?|"")$/.test(value), `secret-like key has a literal value: ${line}`);
     }
+  });
+
+  test(`${fw}: the kit version is a comment and the template needs no substitution`, () => {
     const recipe = readRecipe(fw);
     assert.doesNotMatch(recipe, /TODO/i);
-    assert.match(recipe, /^  aeternaKitVersion:\s*$/m);
-    assert.match(recipe, /^    default: 0\.3\.0-pilot\.1\s*$/m);
-    assert.ok(recipe.indexOf('aeternaKitVersion:') < recipe.indexOf('\ntasks:'), 'kit version is not declared before tasks');
+    assert.doesNotMatch(recipe, /aeternaKitVersion:/);
+    assert.doesNotMatch(recipe, /__AETERNA_KIT_VERSION__/);
+    assert.doesNotMatch(recipe, /"action":\s*"replace_string"/);
+    assert.match(recipe, /0\.3\.0-pilot\.1/);
+    assert.doesNotMatch(readCfg(fw), /__AETERNA_KIT_VERSION__/);
+  });
+
+  test(`${fw}: gate and pulse stay commented until Tickets is paired`, () => {
+    const cfg = readCfg(fw);
+    const ensured = ensures(cfg);
+    assert.ok(!ensured.includes('aeterna_gate'), 'a commented aeterna_gate ensure must be ignored');
+    assert.ok(!ensured.includes('aeterna_pulse'), 'a commented aeterna_pulse ensure must be ignored');
+    assert.doesNotMatch(cfg, /^ensure aeterna_gate$/m);
+    assert.doesNotMatch(cfg, /^ensure aeterna_pulse$/m);
+    assert.match(cfg, /^# ensure aeterna_gate$/m);
+    assert.match(cfg, /^# ensure aeterna_pulse$/m);
+    assert.match(cfg, /Pair nakara_tickets first and set aeterna_gate_enabled true/);
+    assert.match(cfg, /Pair nakara_tickets first and set aeterna_pulse_enabled true/);
+  });
+
+  test(`${fw}: aeterna_testkit is ensured after every other aeterna_* package`, () => {
+    const kit = ensures(readCfg(fw)).filter((name) => name.startsWith('aeterna_'));
+    assert.ok(kit.includes('aeterna_testkit'), 'aeterna_testkit is not ensured');
+    assert.equal(kit.indexOf('aeterna_testkit'), kit.length - 1, 'aeterna_testkit must be the last aeterna_* ensure');
+  });
+
+  test(`${fw}: server.cfg carries the kit's add_ace and add_principal lines`, () => {
+    const cfgLines = readCfg(fw).split(/\r?\n/).map((line) => line.trim());
+    const kitLines = readFileSync(path.join(RECIPES, '..', 'kits/starter/resources.cfg'), 'utf8')
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => /^(#\s*)?add_(ace|principal)\s/.test(line));
+    assert.ok(kitLines.length > 0, 'kits/starter/resources.cfg has no add_ace or add_principal lines');
+    for (const line of kitLines) assert.ok(cfgLines.includes(line), `missing kit ACE line: ${line}`);
   });
 }
 
