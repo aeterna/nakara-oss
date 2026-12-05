@@ -32,3 +32,10 @@ AddEventHandler('aeterna_core:selftestEnd', function(runId, name)
     if name ~= NAME then return end
     sendUi({ type = 'tracker:hide' })
 end)
+
+-- reward_give is driven by the server; the presser's client only relays the result it is sent.
+RegisterNetEvent('aeterna_firsthour:cl:selftestReward', function(runId, name, state, detail)
+    if name ~= 'aeterna_firsthour.reward_give' then return end
+    if state ~= 'pass' and state ~= 'fail' and state ~= 'skip' then return end
+    exports.aeterna_core:reportSelftest(runId, name, state, detail)
+end)

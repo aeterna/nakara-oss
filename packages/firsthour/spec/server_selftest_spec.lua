@@ -42,9 +42,31 @@ local function boot(opts)
     })
 
     local validate = assert(loadfile(CORE_VALIDATE))()
-    local core = { validate = validate }
+    local core = {
+        validate = validate,
+        selftest = {
+            mayWrite = function(runId, name) return opts.mayWrite == true end,
+        },
+    }
+    local moneyCalls = {}
     if not opts.fwMissing then
-        core.fw = { name = function() return fwName end }
+        core.fw = {
+            name = function() return fwName end,
+            money = {
+                add = function(src, account, amount, reason)
+                    moneyCalls[#moneyCalls + 1] = {
+                        op = 'add', src = src, account = account, amount = amount, reason = reason,
+                    }
+                    return opts.addOk ~= false, opts.addErr
+                end,
+                remove = function(src, account, amount, reason)
+                    moneyCalls[#moneyCalls + 1] = {
+                        op = 'remove', src = src, account = account, amount = amount, reason = reason,
+                    }
+                    return opts.removeOk ~= false, opts.removeErr
+                end,
+            },
+        }
     end
     rawset(_G, 'AeternaCore', core)
     natives.track_global('AeternaCore')
@@ -55,7 +77,7 @@ local function boot(opts)
     assert(loadfile(DIR .. '/shared/logic/progress.lua'))()
     assert(loadfile(DIR .. '/server/store.lua'))()
 
-    local added, reports = {}, {}
+    local added, reports, sends = {}, {}, {}
     natives.stub_export('aeterna_core', 'addSelftest', function(name, meta)
         added[#added + 1] = { name = name, meta = meta }
         return name
@@ -64,13 +86,20 @@ local function boot(opts)
         reports[#reports + 1] = { runId = runId, name = name, ok = ok, detail = detail }
         return true
     end)
+    natives.stub('TriggerClientEvent', function(event, target, ...)
+        sends[#sends + 1] = { event = event, target = target, args = { ... } }
+    end)
 
     assert(loadfile(DIR .. '/server/selftest.lua'))()
-    return { added = added, reports = reports }
+    return { added = added, reports = reports, sends = sends, moneyCalls = moneyCalls }
 end
 
 local function fire(short)
     natives.fire('aeterna_core:selftest', 'r1-abcd', 'aeterna_firsthour.' .. short, { kind = 'headless' })
+end
+
+local function startReward(runId, src)
+    natives.fire('aeterna_core:selftestStarted', runId, 'aeterna_firsthour.reward_give', { a = src })
 end
 
 describe('aeterna_firsthour server self-tests', function()
@@ -83,7 +112,7 @@ describe('aeterna_firsthour server self-tests', function()
             { 'fw_reachable', 'headless' },
             { 'tracker', 'eye' },
         }
-        assert.are.equal(5, #env.added)
+        assert.are.equal(6, #env.added)
         for i, row in ipairs(want) do
             assert.are.equal(row[1], env.added[i].name)
             assert.are.equal(row[2], env.added[i].meta.kind)
@@ -157,5 +186,78 @@ describe('aeterna_firsthour server self-tests', function()
         natives.stub('GetInvokingResource', function() return 'other_resource' end)
         natives.fire('aeterna_core:selftest', 'r2-abcd', 'aeterna_firsthour.config', { kind = 'headless' })
         assert.are.equal(0, #env.reports)
+    end)
+
+    it('registers reward_give as a destructive ped row', function()
+        local env = boot()
+        local row
+        for _, candidate in ipairs(env.added) do
+            if candidate.name == 'reward_give' then row = candidate end
+        end
+        assert.is_truthy(row)
+        assert.are.equal('ped', row.meta.kind)
+        assert.are.equal(1, row.meta.players)
+        assert.is_true(row.meta.destructive)
+        assert.are.equal(15000, row.meta.timeout)
+    end)
+
+    it('reward_give pays nothing and reports skip when writes are not allowed', function()
+        local env = boot({ mayWrite = false })
+        startReward('r3-abcd', '5')
+        assert.are.equal(0, #env.moneyCalls)
+        assert.are.equal(0, #env.reports)
+        assert.are.equal(1, #env.sends)
+        local send = env.sends[1]
+        assert.are.equal('aeterna_firsthour:cl:selftestReward', send.event)
+        assert.are.equal(5, send.target)
+        assert.are.equal('r3-abcd', send.args[1])
+        assert.are.equal('aeterna_firsthour.reward_give', send.args[2])
+        assert.are.equal('skip', send.args[3])
+        assert.are.equal('writes not allowed', send.args[4])
+    end)
+
+    it('reward_give reports skip unsupported on standalone', function()
+        local env = boot({ fwName = 'standalone', mayWrite = true })
+        startReward('r4-abcd', '5')
+        assert.are.equal(0, #env.moneyCalls)
+        assert.are.equal(1, #env.sends)
+        assert.are.equal('skip', env.sends[1].args[3])
+        assert.are.equal('unsupported', env.sends[1].args[4])
+    end)
+
+    it('reward_give adds then removes 1 cash and reports pass', function()
+        local env = boot({ mayWrite = true })
+        startReward('r5-abcd', '7')
+        assert.are.equal(2, #env.moneyCalls)
+        assert.are.equal('add', env.moneyCalls[1].op)
+        assert.are.equal(7, env.moneyCalls[1].src)
+        assert.are.equal('cash', env.moneyCalls[1].account)
+        assert.are.equal(1, env.moneyCalls[1].amount)
+        assert.are.equal('aeterna_firsthour:selftest', env.moneyCalls[1].reason)
+        assert.are.equal('remove', env.moneyCalls[2].op)
+        assert.are.equal(7, env.moneyCalls[2].src)
+        assert.are.equal('cash', env.moneyCalls[2].account)
+        assert.are.equal(1, env.moneyCalls[2].amount)
+        assert.are.equal('aeterna_firsthour:selftest', env.moneyCalls[2].reason)
+
+        assert.are.equal(1, #env.sends)
+        local send = env.sends[1]
+        assert.are.equal('aeterna_firsthour:cl:selftestReward', send.event)
+        assert.are.equal(7, send.target)
+        assert.are.equal('r5-abcd', send.args[1])
+        assert.are.equal('aeterna_firsthour.reward_give', send.args[2])
+        assert.are.equal('pass', send.args[3])
+        assert.are.equal('add+remove cash=1', send.args[4])
+    end)
+
+    it('reward_give reports fail and names the remove step when the rollback fails', function()
+        local env = boot({ mayWrite = true, removeOk = false, removeErr = 'bank offline' })
+        startReward('r6-abcd', '9')
+        assert.are.equal(2, #env.moneyCalls)
+        assert.are.equal(1, #env.sends)
+        local send = env.sends[1]
+        assert.are.equal('fail', send.args[3])
+        assert.truthy(send.args[4]:find('remove', 1, true))
+        assert.truthy(send.args[4]:find('bank offline', 1, true))
     end)
 end)

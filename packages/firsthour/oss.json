@@ -10,7 +10,8 @@
     "convars": { "read": [], "write": [] },
     "netEvents": { "server": ["aeterna_firsthour:sv:hello", "aeterna_firsthour:sv:skip"],
                    "client": ["aeterna_firsthour:cl:state", "aeterna_firsthour:cl:done",
-                              "aeterna_firsthour:cl:confirmSkip"] },
+                              "aeterna_firsthour:cl:confirmSkip",
+                              "aeterna_firsthour:cl:selftestReward"] },
     "nui": true, "db": { "tables": [], "ddl": false }, "files": { "write": [] }
   }
 }
