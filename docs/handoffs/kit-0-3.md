@@ -1,0 +1,44 @@
+# Starter Kit 0.3 handoff (pilot)
+
+Status 2026-12-05: **P0 (contracts) in progress.** The owner passed G0 and chose a pilot release. Written by
+Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the owner's plan doc "Nakara OSS — next"
+(sections "ตรวจแผน" and "Pilot release"). ADRs: [0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md),
+[0007](../adr/0007-nakara-guard.md). Event contract: [`docs/contracts/events.md`](../contracts/events.md).
+
+## Where it stands
+
+| Phase | What | State |
+|---|---|---|
+| P0 | ADR 0006 · ADR 0007 · event contract · specs · kit graph rows | docs in progress (branch `docs/kit03-p0-contracts`) |
+| P0 code (W0) | Tickets schema + migration `0002_kit03` + route mounts + i18n keys + openapi; bridge `POST /bridge/v1/events` + `sendEvents`; `AeternaCore.fw` interface + conformance spec; devkit `doctor`/`scan` registration | not started (engineer runs) |
+| P0 infra | ESX Legacy 1.16.x test server on pik-windows next to kit-test :30150 | not started (needs the owner's license key) |
+| P1 | lanes A B D1 D2 E F G H H′ I J K N L | waits for P0 |
+| P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | waits |
+| P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | waits |
+| P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | waits |
+| P5 | bug loop → `pilot.N` → `0.3.0` | waits |
+
+## Rules for other sessions
+
+- Packages stop calling `qbx_core` directly once `AeternaCore.fw` lands; new code uses `AeternaCore.fw`.
+- New Tickets tables go into the one `0002_kit03` migration while P0 is open. Do not add another migration on `dev`
+  until it merges.
+- Never copy code from `qbx_core`, `es_extended`, `ox_inventory`, `ox_lib` or `oxmysql` (GPL/LGPL); call exports.
+- `aeterna_guard`: nothing from the private anticheat, census, forensics, bait names, ban scoring or red-team
+  catalogue goes into this repo (ADR 0007 decision 3).
+
+## Waiting on the owner
+
+- Merge ADR 0006 and ADR 0007 (proposed until merged).
+- A license key for the ESX test server (typed by the owner).
+
+## Rollback
+
+The 0.2 releases stay published. The recipe pins versions, so a server can go back to 0.2. Nothing on `dev` changes
+until the P0 pull request merges.
+
+## Log
+
+- 2026-12-05 — Plan, scrutiny (S1–S14) and pilot decision in the owner's plan doc. G0 passed; D1 ESX, D2 Discussions
+  first, D3 rewrite onboarding from ideas, D4 Safe Scan CLI first, D5 all lanes at once, D6 publish Guard per
+  ADR 0007, D7 no release batches (pilot), D8 targets as proposed. ADR 0006, ADR 0007 and the event contract drafted.
