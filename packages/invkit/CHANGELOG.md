@@ -6,6 +6,8 @@ All notable changes to `aeterna_invkit` are documented here. The format follows
 
 ## Unreleased
 
+- Player identity for stash ids now comes from `AeternaCore.fw.player(src).citizenid` (ADR 0006 decisions 1-2); `ox_inventory` calls stay in the adapter and the stored `aeterna_stash:c:<citizenid>` / `aeterna_stash:a:<license>` ids are unchanged. Agent: OpenCode CLI - deepseek-v4.1-flash.
+
 ## [0.2.0] - 2026-11-23
 
 - Self-test phones are removed through their slot, found by `phoneId` (ox_inventory matches metadata as a whole, and phonekit may have written battery or fold since); `stash_open` reads a game vector3 point the way invkit does (found on a live run: "the test phone item was not removed", "not checked at a stash point"). Agent: Claude Code - Claude Opus 5.5.
@@ -37,7 +39,7 @@ Agent: Claude Code - Claude Opus 5.5 (agent engineer)
 - Initial `aeterna_invkit` package for the AETERNA Starter Kit (ADR 0004).
 - Personal stash support (`openStash`, `stashId`, `+aeterna_invkit_open`, `aeterna_stash`) with `character` and `account` scopes, OneSync server-side distance verification, and `aeterna_uikit` proximity key hints.
 - Item-use registry (`registerUsable`, `unregisterUsable`, `allowUse`, `denyUse`) with `aeterna_uikit:progress` integration, animation and prop support, `ask = true` 1000 ms pre-use check (`aeterna_invkit:asking`), server-side duration and item removal verification (`aeterna_invkit:used`), and automatic cleanup on resource stop.
-- Isolated `ox_inventory` and `qbx_core` adapter (`server/ox_adapter.lua`) guarded by `GetResourceState`, Thai and English locales (`locales/th.lua`, `locales/en.lua`), capability manifest (`oss.json`), and busted unit/harness specs (`spec/invkit_spec.lua`).
+- Isolated `ox_inventory` and framework player adapter (`server/ox_adapter.lua`) guarded by `GetResourceState`, Thai and English locales (`locales/th.lua`, `locales/en.lua`), capability manifest (`oss.json`), and busted unit/harness specs (`spec/invkit_spec.lua`).
 
 ### Fixed
 
