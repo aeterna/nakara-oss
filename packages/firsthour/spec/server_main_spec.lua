@@ -96,6 +96,8 @@ local function setup(opts)
     natives.stub('GetPlayerPed', function(src) return tonumber(src) end)
     natives.stub('GetPlayerIdentifierByType', function() return nil end)
     natives.stub('IsPlayerAceAllowed', function(src, action) return ace[tonumber(src)] == true end)
+    natives.stub_export('aeterna_core', 'addSelftest', function(name) return name end)
+    natives.stub_export('aeterna_core', 'reportSelftest', function() return true end)
 
     local res = resource.load_resource(DIR, 'server', {
         skip = { ['@aeterna_core/import.lua'] = true },
