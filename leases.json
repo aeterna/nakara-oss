@@ -14,18 +14,6 @@
       "expires": "2026-12-05T09:09:05Z"
     },
     {
-      "id": "kit03-p1-KB-ac1329b6",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-KB",
-      "host": "mac",
-      "scope": [
-        "tickets/packages/db/src/queries/tickets.ts,tickets/packages/discord/src/handlers/panel.ts,tickets/packages/discord/src/handlers/tag.ts,tickets/packages/discord/src/i18n/tag.ts,tickets/apps/server/src/routes/data.ts,tickets/apps/web/src/pages/Analytics.tsx,tickets/packages/db/test/audit-open.test.ts,tickets/packages/discord/test/audit-handlers.test.ts,tickets/apps/server/test/data-export-audit.test.ts"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T05:31:08Z",
-      "expires": "2026-12-05T09:31:08Z"
-    },
-    {
       "id": "kit03-p1-KE2-4a9bfe94",
       "repo": "nakara-oss",
       "lane": "kit03-p1-KE2",
