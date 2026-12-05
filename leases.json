@@ -60,6 +60,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T04:14:12Z",
       "expires": "2026-12-05T08:14:12Z"
+    },
+    {
+      "id": "kit03-p1-N1a-b46da9ff",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-N1a",
+      "host": "mac",
+      "scope": [
+        "packages/guard/fxmanifest.lua,packages/guard/oss.json,packages/guard/config.lua,packages/guard/locales/**,packages/guard/spec/config_spec.lua"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T04:14:52Z",
+      "expires": "2026-12-05T08:14:52Z"
     }
   ]
 }
