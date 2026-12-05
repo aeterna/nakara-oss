@@ -108,6 +108,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T05:15:19Z",
       "expires": "2026-12-05T09:15:19Z"
+    },
+    {
+      "id": "kit03-p1-J4b-559c08a7",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-J4b",
+      "host": "mac",
+      "scope": [
+        "tickets/apps/server/src/routes/pulse-staff.ts,tickets/apps/server/test/pulse-staff.test.ts"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T05:15:44Z",
+      "expires": "2026-12-05T09:15:44Z"
     }
   ]
 }
