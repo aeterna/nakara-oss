@@ -2,18 +2,6 @@
   "version": 1,
   "leases": [
     {
-      "id": "kit03-p1-D1c-454f0b05",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-D1c",
-      "host": "mac",
-      "scope": [
-        "packages/core/server/fw/init.lua,packages/core/server/main.lua,packages/core/fxmanifest.lua,packages/core/spec/fw_conformance_spec.lua,packages/core/spec/fw_money_hooks_spec.lua,packages/core/README.md,packages/core/CHANGELOG.md"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T03:43:11Z",
-      "expires": "2026-12-05T07:43:11Z"
-    },
-    {
       "id": "kit03-p1-N1-ee28aa43",
       "repo": "nakara-oss",
       "lane": "kit03-p1-N1",
