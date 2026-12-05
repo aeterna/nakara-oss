@@ -2,18 +2,6 @@
   "version": 1,
   "leases": [
     {
-      "id": "kit03-p1-N2c-a2b1dc9b",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-N2c",
-      "host": "mac",
-      "scope": [
-        "packages/guard/server/limits.lua,packages/guard/server/watchdog.lua,packages/guard/spec/server_limits_spec.lua"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T04:48:07Z",
-      "expires": "2026-12-05T08:48:07Z"
-    },
-    {
       "id": "kit03-p1-G3b2-492cabc5",
       "repo": "nakara-oss",
       "lane": "kit03-p1-G3b2",
