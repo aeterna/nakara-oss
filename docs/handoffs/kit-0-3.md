@@ -1,6 +1,6 @@
 # Starter Kit 0.3 handoff (pilot)
 
-Status 2026-12-05: **P0 waits for the owner** (merge ADR 0006/0007 and PR #115) · **P1 done on `feat/kit03-p1`** (on top of P0; draft PR #116, except H3). The owner passed G0 and chose a pilot release. Written by
+Status 2026-12-05: **P0 waits for the owner** (merge ADR 0006/0007 and PR #115) · **P1 done on `feat/kit03-p1`** (on top of P0; draft PR #116, H3 included). The owner passed G0 and chose a pilot release. Written by
 Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the owner's plan doc "Nakara OSS — next"
 (sections "ตรวจแผน" and "Pilot release"). ADRs: [0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md),
 [0007](../adr/0007-nakara-guard.md). Event contract: [`docs/contracts/events.md`](../contracts/events.md).
@@ -12,7 +12,7 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 | P0 | ADR 0006 · ADR 0007 · event contract · specs · kit graph rows | done on branch `docs/kit03-p0-contracts` (PR #115) |
 | P0 code (W0) | Tickets schema + migration `0002_kit03` + route mounts + i18n sections + openapi; bridge `POST /bridge/v1/events` + `sendEvents`; `AeternaCore.fw` interface + conformance spec; devkit `doctor`/`scan` registration | done (W0a–W0d engineer runs, PR #115); local CI on `dece62fd` all pass |
 | P0 infra | ESX Legacy 1.16.x test server on pik-windows next to kit-test :30150 | up 2026-12-05: `aeterna-esx-test` :30160, ESX Legacy 1.16.4 on image b177 (ESX fails on b180, Lua 5.5), `[fatal]` 0; shared AETERNA test key |
-| P1 | lanes A B D1 D2 E F G H H′ I J K N L | done on branch `feat/kit03-p1` (engineer runs, one commit per run with `Delegated-Run`; 93 Delegated + 15 Exempt docs commits since P0). Waits on the owner: H3 Thai word list (ICU download) |
+| P1 | lanes A B D1 D2 E F G H H′ I J K N L | done on branch `feat/kit03-p1` (engineer runs, one commit per run with `Delegated-Run`; 93 Delegated + 15 Exempt docs commits since P0). H3: ICU 79.1 word list (owner approved the download) + tests |
 | P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | full local CI passed once on `fd0048ad` (npm run ci · busted 1591/0 · nui 74/0 · kit graph · capability · DCO · tickets tsc · tickets vitest 452/452). Draft PR #116 (base = P0 branch; retarget to `dev` after #115 merges). Guard constant comparison: not done yet |
 | P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | waits |
 | P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | waits |
@@ -30,7 +30,7 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 ## Waiting on the owner
 
 - Merge ADR 0006 and ADR 0007 (proposed until merged) and PR #115 (P0). P2 opens one PR from `feat/kit03-p1` after it.
-- Yes or no to downloading the ICU `thaidict.txt` word list (lane H3 builds the dictionary of `aeterna_thai` from it).
+- `aeterna_thai` word list size: the full ICU 79.1 list is 26,383 words, 625 KB (`words.js`); keep it or ask for a smaller list.
 - `aeterna_thai`: a second Thai font family or not; IBM Plex font name question; which ICU word list release (spec items marked "owner decides").
 
 ## Not yet tested on a real FXServer (P3 must measure)
@@ -95,3 +95,8 @@ until the P0 pull request merges.
   `AeternaGuard._selftestEvent` / `_selftestCommand` that register nothing. Full local CI once on `fd0048ad`: every
   command exit 0. Draft PR #116 opened (stacked on #115). Next: owner merges #115, then #116 (retarget to `dev`), then
   P3 smoke on the Qbox and ESX test servers.
+- 2026-12-05 — H3: the owner said yes to the ICU download. `thaidict.txt` from ICU release-79.1 (git blob
+  854b36e6, Unicode License v3) turned into `packages/thai/html/thai/words.js` (26,383 words, 625 KB; comments and one
+  entry over 40 characters removed, sorted) with `LICENSE-words.txt` and a NOTICE entry (Exempt: generated data).
+  Tests with the real list from engineer run 20261205-135410-94d7b0 (`spec/words.test.js`, in `test:nui`). Full local
+  CI again on `028b689e`: every command exit 0 (busted 1591/0 · nui 85/0 · tickets vitest 452/452 · safety 0 errors).
