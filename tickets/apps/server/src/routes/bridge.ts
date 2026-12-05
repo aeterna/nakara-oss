@@ -10,6 +10,7 @@ import {
   gameActions,
   auditLog,
   tickets,
+  recordGateActionResult,
 } from '@nakara-tickets/db';
 import { normalizePairCode, sha256hex } from '../bridge/pair-code.js';
 import bridgeEvents from './bridge-events.js';
@@ -401,7 +402,7 @@ export default async function (app: FastifyInstance) {
         UPDATE game_actions
         SET status = ${newStatus}, result = ${JSON.stringify(body)}::jsonb
         WHERE id = ${actionId} AND server_id = ${server.id} AND status = 'leased'
-        RETURNING id, guild_id, ticket_id, action, requested_by;
+        RETURNING id, guild_id, ticket_id, application_id, server_id, action, requested_by;
       `)) as { rows?: any[] };
 
       const updatedRows = updatedRes.rows || [];
@@ -432,7 +433,24 @@ export default async function (app: FastifyInstance) {
         },
       });
 
-      if (app.discord) {
+      const isGateAction =
+        typeof updatedAction.action === 'string' && updatedAction.action.startsWith('gate.');
+
+      if (isGateAction) {
+        await recordGateActionResult(
+          app.db,
+          {
+            id: updatedAction.id,
+            guild_id: updatedAction.guild_id,
+            application_id: updatedAction.application_id ?? null,
+            action: updatedAction.action,
+            server_id: updatedAction.server_id,
+          },
+          body,
+        );
+      }
+
+      if (app.discord && !isGateAction) {
         try {
           const [ticket] = await app.db
             .select({ channel_id: tickets.channel_id })

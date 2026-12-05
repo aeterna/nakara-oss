@@ -27,6 +27,7 @@ import {
   rejectGateApplication,
   revokeGateApplication,
   recordGateConsent,
+  recordGateActionResult,
   createGateLinkCode,
   linkGateCode,
   expireGateLinkCodes,
@@ -1382,5 +1383,171 @@ describe('Gate privacy', () => {
     expect(
       remainingConsents.some((row) => row.application_id === rejectedOldGuild2.id),
     ).toBe(false);
+  });
+});
+
+describe('Gate action results', () => {
+  const DISCORD_ID = '123456789012345678';
+  const DISCORD_IDENTIFIER = `discord:${DISCORD_ID}`;
+  const LICENSE_IDENTIFIER = `license:${'a'.repeat(40)}`;
+
+  beforeEach(async () => {
+    await enableGate();
+  });
+
+  async function approvedApplication() {
+    const application = await createApplication();
+    await approveGateApplication(db, KEY, GUILD, application.id, STAFF);
+    await db.delete(gameActions).where(eq(gameActions.application_id, application.id));
+    return application;
+  }
+
+  function actionFor(application: { id: string }, action: string = 'gate.approve') {
+    return {
+      id: '00000000-0000-4000-8000-000000000001',
+      guild_id: GUILD,
+      application_id: application.id,
+      action,
+      server_id: SERVER,
+    };
+  }
+
+  it('appends the stored identifier once for an approved application', async () => {
+    const application = await approvedApplication();
+
+    const first = await recordGateActionResult(db, actionFor(application), {
+      ok: true,
+      data: { identifier: DISCORD_IDENTIFIER },
+    });
+    expect(first).toEqual({ appended: true, revokeQueued: false });
+
+    const second = await recordGateActionResult(db, actionFor(application), {
+      ok: true,
+      data: { identifier: DISCORD_IDENTIFIER },
+    });
+    expect(second).toEqual({ appended: false, revokeQueued: false });
+
+    const [stored] = await db
+      .select()
+      .from(gateApplications)
+      .where(eq(gateApplications.id, application.id));
+    expect(stored.approved_identifiers).toEqual([DISCORD_IDENTIFIER]);
+    expect(await actionsFor(application.id)).toHaveLength(0);
+  });
+
+  it('queues a gate.revoke on the same server for a late approve after revoke', async () => {
+    const application = await createApplication();
+    await approveGateApplication(db, KEY, GUILD, application.id, STAFF);
+    await revokeGateApplication(db, KEY, GUILD, application.id, STAFF);
+
+    const record = await recordGateActionResult(db, actionFor(application), {
+      ok: true,
+      data: { identifier: LICENSE_IDENTIFIER },
+    });
+    expect(record).toEqual({ appended: false, revokeQueued: true });
+
+    const [stored] = await db
+      .select()
+      .from(gateApplications)
+      .where(eq(gateApplications.id, application.id));
+    expect(stored.status).toBe('revoked');
+    expect(stored.approved_identifiers).toEqual([]);
+
+    const revokes = (await actionsFor(application.id)).filter(
+      (action) => action.action === 'gate.revoke',
+    );
+    expect(revokes).toHaveLength(1);
+    expect(revokes[0]).toMatchObject({ requested_by: 'system', server_id: SERVER });
+    expect(revokes[0].params).toEqual({ identifier: LICENSE_IDENTIFIER });
+  });
+
+  it('queues a revoke when the application row no longer exists', async () => {
+    const record = await recordGateActionResult(
+      db,
+      {
+        id: '00000000-0000-4000-8000-000000000002',
+        guild_id: GUILD,
+        application_id: null,
+        action: 'gate.approve',
+        server_id: SERVER,
+      },
+      { ok: true, data: { identifier: DISCORD_IDENTIFIER } },
+    );
+    expect(record).toEqual({ appended: false, revokeQueued: true });
+
+    const revokes = await db
+      .select()
+      .from(gameActions)
+      .where(eq(gameActions.action, 'gate.revoke'));
+    expect(revokes).toHaveLength(1);
+    expect(revokes[0]).toMatchObject({
+      application_id: null,
+      requested_by: 'system',
+      server_id: SERVER,
+    });
+    expect(revokes[0].params).toEqual({ identifier: DISCORD_IDENTIFIER });
+  });
+
+  it('ignores link codes, malformed identifiers and non-string identifiers', async () => {
+    const application = await approvedApplication();
+
+    const rejected: unknown[] = [
+      'link:ABCD2345',
+      'license:abc123',
+      `license:${'a'.repeat(39)}`,
+      `discord:${DISCORD_ID.slice(0, 10)}`,
+      'discord:abcdefghijklmnopq',
+      42,
+      undefined,
+    ];
+    for (const identifier of rejected) {
+      const record = await recordGateActionResult(db, actionFor(application), {
+        ok: true,
+        data: { identifier },
+      });
+      expect(record).toEqual({ appended: false, revokeQueued: false });
+    }
+
+    const [stored] = await db
+      .select()
+      .from(gateApplications)
+      .where(eq(gateApplications.id, application.id));
+    expect(stored.approved_identifiers).toEqual([]);
+    expect(await actionsFor(application.id)).toHaveLength(0);
+  });
+
+  it('ignores a failed gate.approve result', async () => {
+    const application = await approvedApplication();
+
+    const record = await recordGateActionResult(db, actionFor(application), {
+      ok: false,
+      data: { identifier: DISCORD_IDENTIFIER },
+    });
+    expect(record).toEqual({ appended: false, revokeQueued: false });
+
+    const [stored] = await db
+      .select()
+      .from(gateApplications)
+      .where(eq(gateApplications.id, application.id));
+    expect(stored.approved_identifiers).toEqual([]);
+    expect(await actionsFor(application.id)).toHaveLength(0);
+  });
+
+  it('ignores results for non-gate actions', async () => {
+    const application = await approvedApplication();
+
+    const record = await recordGateActionResult(
+      db,
+      actionFor(application, 'player.revive'),
+      { ok: true, data: { identifier: DISCORD_IDENTIFIER } },
+    );
+    expect(record).toEqual({ appended: false, revokeQueued: false });
+
+    const [stored] = await db
+      .select()
+      .from(gateApplications)
+      .where(eq(gateApplications.id, application.id));
+    expect(stored.approved_identifiers).toEqual([]);
+    expect(await actionsFor(application.id)).toHaveLength(0);
   });
 });
