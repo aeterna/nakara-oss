@@ -74,21 +74,43 @@ local function fire(short)
 end
 
 describe('aeterna_firsthour server self-tests', function()
-    it('registers the four server rows with the spec names and kinds', function()
+    it('registers the server rows with the spec names and kinds', function()
         local env = boot()
         local want = {
             { 'config', 'headless' },
             { 'step_logic', 'headless' },
             { 'progress_store', 'mock' },
             { 'fw_reachable', 'headless' },
+            { 'tracker', 'eye' },
         }
-        assert.are.equal(4, #env.added)
+        assert.are.equal(5, #env.added)
         for i, row in ipairs(want) do
             assert.are.equal(row[1], env.added[i].name)
             assert.are.equal(row[2], env.added[i].meta.kind)
             assert.are.equal(1, env.added[i].meta.players)
             assert.is_false(env.added[i].meta.destructive)
         end
+    end)
+
+    it('registers tracker as an eye row and does not answer it on the server', function()
+        local env = boot()
+        local tracker
+        for _, row in ipairs(env.added) do
+            if row.name == 'tracker' then tracker = row end
+        end
+        assert.is_truthy(tracker)
+        assert.are.equal('eye', tracker.meta.kind)
+        assert.are.equal(1, tracker.meta.players)
+        assert.is_false(tracker.meta.destructive)
+        assert.are.equal(60000, tracker.meta.timeout)
+        assert.are.equal(
+            'A small card in the corner shows "Self-test step 1 of 2" with a hint line; '
+                .. 'after 2 s it changes to "2 of 2", then shows "Finished"',
+            tracker.meta.expect
+        )
+
+        fire('tracker')
+        assert.are.equal(0, #env.reports)
     end)
 
     it('answers each row with a pass under the stubs', function()

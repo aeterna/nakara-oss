@@ -9,11 +9,11 @@ local HERE = debug.getinfo(1, 'S').source:match('^@(.*)/[^/]*$') or '.'
 local DIR = HERE .. '/..'
 
 describe('aeterna_firsthour client', function()
-    local nui, commands, keyMappings, confirmCalls, confirmAnswer, exportsOf
+    local nui, commands, keyMappings, confirmCalls, confirmAnswer, exportsOf, selftestReports
 
     local function boot()
         natives.reset({ resource = 'aeterna_firsthour', side = 'client', convars = { aeterna_core_log_level = 'error' } })
-        nui, commands, keyMappings, confirmCalls = {}, {}, {}, {}
+        nui, commands, keyMappings, confirmCalls, selftestReports = {}, {}, {}, {}, {}
         confirmAnswer = false
         natives.stub('SendNUIMessage', function(msg) nui[#nui + 1] = msg end)
         natives.stub('RegisterCommand', function(name, fn) commands[name] = fn end)
@@ -23,6 +23,12 @@ describe('aeterna_firsthour client', function()
         natives.stub_export('aeterna_uikit', 'confirm', function(opts)
             confirmCalls[#confirmCalls + 1] = opts
             return confirmAnswer
+        end)
+        natives.stub_export('aeterna_core', 'reportSelftest', function(runId, name, status, detail)
+            selftestReports[#selftestReports + 1] = {
+                runId = runId, name = name, status = status, detail = detail,
+            }
+            return true
         end)
         local res = resource.load_resource(DIR, 'client', {
             externals = { ['@aeterna_core/import.lua'] = DIR .. '/../core/import.lua' },
@@ -211,5 +217,55 @@ describe('aeterna_firsthour client', function()
         assert.is_truthy(done)
         assert.is_true(done.finished)
         assert.are.equal('given', done.reward)
+    end)
+
+    it('drives the tracker eye self-test through both steps, done and ready', function()
+        boot()
+        natives.advance(0)
+        natives.stub('GetInvokingResource', function() return 'aeterna_core' end)
+
+        natives.fire('aeterna_core:selftest', 'r1-abcd', 'aeterna_firsthour.tracker')
+        natives.advance(0)
+
+        local show = lastNui('tracker:show')
+        assert.is_truthy(show)
+        assert.are.equal(1, show.index)
+        assert.are.equal(2, show.total)
+        assert.are.equal('Self-test step 1 of 2', show.title)
+        assert.are.equal('Self-test hint', show.hint)
+
+        natives.advance(2100)
+        show = lastNui('tracker:show')
+        assert.are.equal(2, show.index)
+        assert.are.equal(2, show.total)
+        assert.are.equal('Self-test step 2 of 2', show.title)
+        assert.are.equal('Self-test hint', show.hint)
+        assert.are.equal(0, #selftestReports)
+
+        natives.advance(2100)
+        local done = lastNui('tracker:done')
+        assert.is_truthy(done)
+        assert.is_true(done.finished)
+        assert.are.equal(1, #selftestReports)
+        assert.are.equal('ready', selftestReports[1].status)
+        assert.are.equal('aeterna_firsthour.tracker', selftestReports[1].name)
+
+        natives.fire('aeterna_core:selftestEnd', 'r1-abcd', 'aeterna_firsthour.tracker')
+        assert.is_truthy(lastNui('tracker:hide'))
+    end)
+
+    it('reports skip with tracker off instead of showing the card', function()
+        boot()
+        natives.advance(0)
+        Config.tracker = 'off'
+        natives.stub('GetInvokingResource', function() return 'aeterna_core' end)
+
+        natives.fire('aeterna_core:selftest', 'r2-abcd', 'aeterna_firsthour.tracker')
+        natives.advance(0)
+
+        assert.is_nil(lastNui('tracker:show'))
+        assert.are.equal(1, #selftestReports)
+        assert.are.equal('skip', selftestReports[1].status)
+        assert.are.equal('tracker off', selftestReports[1].detail)
     end)
 end)

@@ -8,10 +8,23 @@ local REGISTRATIONS = {
     { name = 'step_logic', kind = 'headless' },
     { name = 'progress_store', kind = 'mock' },
     { name = 'fw_reachable', kind = 'headless' },
+    {
+        name = 'tracker',
+        kind = 'eye',
+        timeout = 60000,
+        expect = 'A small card in the corner shows "Self-test step 1 of 2" with a hint line; '
+            .. 'after 2 s it changes to "2 of 2", then shows "Finished"',
+    },
 }
 
 for _, row in ipairs(REGISTRATIONS) do
-    exports.aeterna_core:addSelftest(row.name, { kind = row.kind, players = 1, destructive = false })
+    exports.aeterna_core:addSelftest(row.name, {
+        kind = row.kind,
+        players = 1,
+        destructive = false,
+        expect = row.expect,
+        timeout = row.timeout,
+    })
 end
 
 -- Deep equality for the plain record tables the store round-trips.
