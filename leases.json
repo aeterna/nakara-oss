@@ -2,18 +2,6 @@
   "version": 1,
   "leases": [
     {
-      "id": "kit03-w0b-be7a7835",
-      "repo": "nakara-oss",
-      "lane": "kit03-w0b",
-      "host": "mac",
-      "scope": [
-        "packages/devkit/bin/fivem-devkit.js,packages/devkit/src/commands/**,packages/devkit/test/commands/**"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T02:25:34Z",
-      "expires": "2026-12-05T06:25:34Z"
-    },
-    {
       "id": "kit03-w0c-3d1887e9",
       "repo": "nakara-oss",
       "lane": "kit03-w0c",
