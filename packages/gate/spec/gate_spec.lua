@@ -22,6 +22,7 @@ local function boot(opts)
     natives.stub('FindKvp', function(handle) handle.i = handle.i + 1; return handle.keys[handle.i] end)
     natives.stub('EndFindKvp', function() end)
     natives.spy('RegisterCommand')
+    natives.stub('IsPlayerAceAllowed', function() return false end)
     local registered = {}
     if opts.tickets then
         natives.stub_export('nakara_tickets', 'registerAction', function(name, schema, fn) registered[name] = { schema = schema, fn = fn } end)
@@ -32,12 +33,14 @@ local function boot(opts)
     natives.stub_export('aeterna_gate', 'gateRandomCode', function(length) return ('ABCD2345'):sub(1, length) end)
     return registered
 end
-local function connect(ids)
-    natives.stub('GetPlayerIdentifiers', function() return ids end)
+local function connect(ids, src)
+    src = src or 1
+    natives.stub('GetPlayerIdentifiers', function(id) return tonumber(id) == src and ids or {} end)
+    natives.stub('source', src)
     local d = { calls = {} }
-    function d:defer() self.calls[#self.calls + 1] = { 'defer' } end
-    function d:update(text) self.calls[#self.calls + 1] = { 'update', text } end
-    function d:done(text) self.text = text; self.n = (self.n or 0) + 1 end
+    function d.defer() d.calls[#d.calls + 1] = { 'defer' } end
+    function d.update(text) d.calls[#d.calls + 1] = { 'update', text } end
+    function d.done(text) d.text = text; d.n = (d.n or 0) + 1 end
     natives.fire('playerConnecting', 'Alice', function() end, d)
     return d
 end
@@ -50,6 +53,14 @@ describe('aeterna_gate resource', function()
         assert.is_nil(ok.text)
         local denied = connect({ 'discord:456', 'license:abc' })
         assert.is_truthy(denied.text:find('https://apply.test/g1', 1, true))
+    end)
+    it('keeps the connecting source across Wait(0), so an approved discord identifier still connects', function()
+        boot({ convars = { aeterna_gate_enabled = 'true' } })
+        natives.set_kvp('aeterna_gate:allow:v1:discord:123', json.encode({ by = 'console', at = 1 }))
+        natives.stub('Wait', function() natives.stub('source', nil) end)
+        local ok = connect({ 'discord:123', 'license:abc' }, 7)
+        assert.are.equal(1, ok.n)
+        assert.is_nil(ok.text)
     end)
     it('issues and sends one link code for a player without a discord identifier', function()
         local sent = {}
