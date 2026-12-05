@@ -119,8 +119,47 @@ export interface GateSettingsInput {
   applyOpen: boolean;
 }
 
+export interface PulseRetentionRow {
+  day: string;
+  cohort: number;
+  d1: number | null;
+  d7: number | null;
+  players: number;
+  medianSession: number | null;
+  firsthourDone: number | null;
+}
+
+export interface PulseRetentionResponse {
+  tz: string;
+  rows: PulseRetentionRow[];
+}
+
+export interface PulseSettings {
+  enabled: boolean;
+  retentionDays: number;
+  tzOffsetMinutes: number;
+  minCohort: number;
+  updatedAt?: string;
+}
+
+export interface PulseSettingsInput {
+  enabled: boolean;
+  retentionDays: number;
+  tzOffsetMinutes: number;
+  minCohort: number;
+}
+
+export interface PulseEraseResult {
+  events: number;
+  players: number;
+}
+
 function gateBase(guildId: string): string {
   return `/api/v1/guilds/${encodeURIComponent(guildId)}/gate`;
+}
+
+function pulseBase(guildId: string): string {
+  return `/api/v1/guilds/${encodeURIComponent(guildId)}/pulse`;
 }
 
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -271,6 +310,34 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(settings),
     });
+  },
+
+  async getPulseRetention(
+    guildId: string,
+    params: { serverId?: string; days?: number } = {}
+  ): Promise<PulseRetentionResponse> {
+    const query = new URLSearchParams();
+    if (params.serverId) query.set('serverId', params.serverId);
+    query.set('days', String(params.days ?? 30));
+    return request<PulseRetentionResponse>(`${pulseBase(guildId)}/retention?${query.toString()}`);
+  },
+
+  async getPulseSettings(guildId: string): Promise<PulseSettings | null> {
+    return request<PulseSettings | null>(`${pulseBase(guildId)}/settings`);
+  },
+
+  async putPulseSettings(guildId: string, settings: PulseSettingsInput): Promise<PulseSettings> {
+    return request<PulseSettings>(`${pulseBase(guildId)}/settings`, {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    });
+  },
+
+  async deletePulsePlayer(guildId: string, playerHash: string): Promise<PulseEraseResult> {
+    return request<PulseEraseResult>(
+      `${pulseBase(guildId)}/players/${encodeURIComponent(playerHash)}`,
+      { method: 'DELETE' }
+    );
   },
 
   async getSettings(guildId: string): Promise<GuildSettings> {
