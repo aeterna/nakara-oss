@@ -48,6 +48,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T03:25:11Z",
       "expires": "2026-12-05T07:25:11Z"
+    },
+    {
+      "id": "kit03-p1-G-65b2a56f",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-G",
+      "host": "mac",
+      "scope": [
+        "packages/gate/**,tickets/apps/server/src/routes/gate.ts,tickets/apps/server/src/gate/**,tickets/apps/server/test/gate.test.ts,tickets/packages/db/src/queries/gate.ts,tickets/packages/db/src/queries/privacy.ts,tickets/packages/db/src/index.ts,tickets/packages/db/test/gate.test.ts,tickets/apps/web/src/pages/Gate*.tsx,tickets/apps/web/src/App.tsx,tickets/apps/web/src/components/**,tickets/apps/web/src/i18n.ts,tickets/apps/web/src/api.ts"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T03:25:20Z",
+      "expires": "2026-12-05T07:25:20Z"
     }
   ]
 }
