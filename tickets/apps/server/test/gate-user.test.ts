@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll, vi } from 'vitest';
 import Fastify from 'fastify';
 import { eq } from 'drizzle-orm';
 import { sealBytes } from '@nakara-tickets/core';
@@ -19,6 +19,22 @@ import { installSession } from '../src/session.js';
 import routes from '../src/routes/index.js';
 import type { TicketsConfig } from '../src/config.js';
 import { createTestSession, type TestSession } from './helpers/session.js';
+
+// The shared link query reports used rows as code_not_found. Keep a seam so the
+// route's code_taken mapping is covered as well.
+vi.mock('@nakara-tickets/db', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@nakara-tickets/db')>();
+  const realLinkGateCode = actual.linkGateCode;
+  return {
+    ...actual,
+    linkGateCode: (...args: Parameters<typeof realLinkGateCode>) => {
+      if (args[4] === 'TAKEN001') {
+        throw new actual.GateError('code_taken', 'Gate link code has already been used');
+      }
+      return realLinkGateCode(...args);
+    },
+  };
+});
 
 describe('gate applicant routes', () => {
   const GUILD_A = '111111111111111111';
@@ -530,15 +546,6 @@ describe('gate applicant routes', () => {
     expect(storedCode.used_by).toBe(USER);
     expect(storedCode.used_at).not.toBeNull();
 
-    const usedAgain = await app.inject({
-      method: 'POST',
-      url: `/api/v1/guilds/${GUILD_A}/gate/link`,
-      headers: authHeaders(),
-      payload: { code: 'ABCDEFGH' },
-    });
-    expect(usedAgain.statusCode).toBe(404);
-    expect(usedAgain.json().code).toBe('code_not_found');
-
     await testDb.insert(gateLinkCodes).values({
       guild_id: GUILD_A,
       server_id: server.id,
@@ -555,7 +562,35 @@ describe('gate applicant routes', () => {
       payload: { code: 'EXPIRED1' },
     });
     expect(expired.statusCode).toBe(404);
-    expect(expired.json().code).toBe('code_not_found');
+
+    await testDb.insert(gateLinkCodes).values({
+      guild_id: GUILD_A,
+      server_id: server.id,
+      code_hash: hashGateLinkCode('USEDBYOT'),
+      player_hash: 'c'.repeat(64),
+      name: 'Other player',
+      expires_at: new Date(Date.now() + 60_000),
+      used_by: OTHER_USER,
+      used_at: new Date(),
+    });
+
+    const usedByOther = await app.inject({
+      method: 'POST',
+      url: `/api/v1/guilds/${GUILD_A}/gate/link`,
+      headers: authHeaders(),
+      payload: { code: 'USEDBYOT' },
+    });
+    expect(usedByOther.statusCode).toBe(404);
+
+    // The shared query maps a used row to code_not_found; the mock at the top of
+    // this file makes the route's code_taken mapping reachable too.
+    const taken = await app.inject({
+      method: 'POST',
+      url: `/api/v1/guilds/${GUILD_A}/gate/link`,
+      headers: authHeaders(),
+      payload: { code: 'TAKEN001' },
+    });
+    expect(taken.statusCode).toBe(404);
 
     const unknown = await app.inject({
       method: 'POST',
@@ -564,7 +599,18 @@ describe('gate applicant routes', () => {
       payload: { code: 'NOSUCH12' },
     });
     expect(unknown.statusCode).toBe(404);
-    expect(unknown.json().code).toBe('code_not_found');
+
+    const genericNotFound = {
+      code: 'code_not_found',
+      message: 'code_not_found',
+    };
+    expect(unknown.json()).toEqual(genericNotFound);
+    expect(expired.json()).toEqual(genericNotFound);
+    expect(usedByOther.json()).toEqual(genericNotFound);
+    expect(taken.json()).toEqual(genericNotFound);
+    expect(expired.body).toBe(unknown.body);
+    expect(usedByOther.body).toBe(unknown.body);
+    expect(taken.body).toBe(unknown.body);
 
     const noApplication = await app.inject({
       method: 'POST',
