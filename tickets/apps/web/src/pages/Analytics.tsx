@@ -550,13 +550,40 @@ export const Analytics: React.FC<AnalyticsProps> = ({ guildId, locale }) => {
               }}
             >
               <option value="">{t('allActions')}</option>
+              <option value="ticket.open">ticket.open</option>
               <option value="ticket.claim">ticket.claim</option>
+              <option value="ticket.unclaim">ticket.unclaim</option>
+              <option value="ticket.transfer">ticket.transfer</option>
               <option value="ticket.close">ticket.close</option>
               <option value="ticket.reopen">ticket.reopen</option>
-              <option value="ticket.transfer">ticket.transfer</option>
-              <option value="settings.update">settings.update</option>
-              <option value="category.create">category.create</option>
+              <option value="ticket.rate">ticket.rate</option>
               <option value="action.queue">action.queue</option>
+              <option value="action.result">action.result</option>
+              <option value="category.create">category.create</option>
+              <option value="category.update">category.update</option>
+              <option value="category.delete">category.delete</option>
+              <option value="tag.create">tag.create</option>
+              <option value="tag.update">tag.update</option>
+              <option value="tag.delete">tag.delete</option>
+              <option value="tag.use">tag.use</option>
+              <option value="settings.update">settings.update</option>
+              <option value="panel.create">panel.create</option>
+              <option value="panel.update">panel.update</option>
+              <option value="panel.delete">panel.delete</option>
+              <option value="panel.send">panel.send</option>
+              <option value="block.create">block.create</option>
+              <option value="block.delete">block.delete</option>
+              <option value="server.pair">server.pair</option>
+              <option value="server.pair_code">server.pair_code</option>
+              <option value="server.update">server.update</option>
+              <option value="server.revoke">server.revoke</option>
+              <option value="user.data_delete">user.data_delete</option>
+              <option value="guild.export">guild.export</option>
+              <option value="gate.view">gate.view</option>
+              <option value="gate.approve">gate.approve</option>
+              <option value="gate.reject">gate.reject</option>
+              <option value="gate.revoke">gate.revoke</option>
+              <option value="pulse.erase">pulse.erase</option>
             </select>
           </div>
         </div>
