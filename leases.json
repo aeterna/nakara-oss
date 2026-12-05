@@ -26,18 +26,6 @@
       "expires": "2026-12-05T07:44:14Z"
     },
     {
-      "id": "kit03-p1-G4-692ef185",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-G4",
-      "host": "mac",
-      "scope": [
-        "tickets/apps/web/src/pages/Gate*.tsx,tickets/apps/web/src/App.tsx,tickets/apps/web/src/components/**,tickets/apps/web/src/i18n.ts,tickets/apps/web/src/api.ts"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T03:44:35Z",
-      "expires": "2026-12-05T07:44:35Z"
-    },
-    {
       "id": "kit03-p1-F2-a7196816",
       "repo": "nakara-oss",
       "lane": "kit03-p1-F2",
