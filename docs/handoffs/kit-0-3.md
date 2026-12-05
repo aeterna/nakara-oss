@@ -11,7 +11,7 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 |---|---|---|
 | P0 | ADR 0006 · ADR 0007 · event contract · specs · kit graph rows | docs in progress (branch `docs/kit03-p0-contracts`) |
 | P0 code (W0) | Tickets schema + migration `0002_kit03` + route mounts + i18n keys + openapi; bridge `POST /bridge/v1/events` + `sendEvents`; `AeternaCore.fw` interface + conformance spec; devkit `doctor`/`scan` registration | not started (engineer runs) |
-| P0 infra | ESX Legacy 1.16.x test server on pik-windows next to kit-test :30150 | not started (needs the owner's license key) |
+| P0 infra | ESX Legacy 1.16.x test server on pik-windows next to kit-test :30150 | in progress; uses the shared AETERNA test license key (owner, 2026-12-05) |
 | P1 | lanes A B D1 D2 E F G H H′ I J K N L | waits for P0 |
 | P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | waits |
 | P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | waits |
@@ -30,7 +30,6 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 ## Waiting on the owner
 
 - Merge ADR 0006 and ADR 0007 (proposed until merged).
-- A license key for the ESX test server (typed by the owner).
 
 ## Rollback
 
@@ -42,3 +41,5 @@ until the P0 pull request merges.
 - 2026-12-05 — Plan, scrutiny (S1–S14) and pilot decision in the owner's plan doc. G0 passed; D1 ESX, D2 Discussions
   first, D3 rewrite onboarding from ideas, D4 Safe Scan CLI first, D5 all lanes at once, D6 publish Guard per
   ADR 0007, D7 no release batches (pilot), D8 targets as proposed. ADR 0006, ADR 0007 and the event contract drafted.
+- 2026-12-05 — Supported Qbox pin set to `qbx_core` 1.23.x (the kit-test record shows 1.24.1 failing on FXServer
+  Enhanced). The owner allowed the rongroi FiveM license key as the shared AETERNA test key for every test server.

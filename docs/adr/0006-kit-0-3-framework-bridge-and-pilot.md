@@ -57,7 +57,7 @@ Facts from this repo (`origin/dev` `73d9e468`) that shape the decisions:
 2. **Rule 5, extended for the bridge.** Only `aeterna_core` may call `es_extended` and `qbx_core` exports beyond read
    access, only inside `packages/core/**/fw/**`, only when `GetResourceState` says the resource is started, and never
    as a dependency. Other packages stop calling `qbx_core` and go through `AeternaCore.fw`. `AGENTS.md` rule 5
-   changes with this ADR. Supported targets are **ESX Legacy 1.16.x** and **qbx_core 1.24.x**; older ESX 1.x,
+   changes with this ADR. Supported targets are **ESX Legacy 1.16.x** and **qbx_core 1.23.x** (the set the kit is tested on; the kit-test record shows `qbx_core` 1.24.1 with `ox_lib` 3.4x and `cfxlua-require` 1.0.x failing on FXServer Enhanced, so 1.24.x waits for its own test); older ESX 1.x,
    QBCore and private forks are not supported (stated in each README's support scope).
 
 3. **Adapters call; they never copy.** Adapters call public exports at runtime. No code from `qbx_core`,
