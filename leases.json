@@ -96,6 +96,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T03:44:35Z",
       "expires": "2026-12-05T07:44:35Z"
+    },
+    {
+      "id": "kit03-p1-A2-11bee7ef",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-A2",
+      "host": "mac",
+      "scope": [
+        "recipes/**"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T03:47:13Z",
+      "expires": "2026-12-05T07:47:13Z"
     }
   ]
 }
