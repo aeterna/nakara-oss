@@ -91,10 +91,14 @@ local function targetDistance(target)
     if not tx or not ty or not tz then return nil end
     if type(PlayerPedId) ~= 'function' or type(GetEntityCoords) ~= 'function' then return nil end
     local coords = GetEntityCoords(PlayerPedId())
-    if type(coords) ~= 'table' then return nil end
-    local dx = (tonumber(coords.x) or 0.0) - tx
-    local dy = (tonumber(coords.y) or 0.0) - ty
-    local dz = (tonumber(coords.z) or 0.0) - tz
+    -- GetEntityCoords returns a vector3 on FiveM (type 'vector3', not 'table'), so read its fields behind
+    -- pcall: a table, a vector3 or any other indexable value works, and an error or non-number is nil.
+    local ok, dx, dy, dz = pcall(function()
+        local cx, cy, cz = coords.x, coords.y, coords.z
+        if type(cx) ~= 'number' or type(cy) ~= 'number' or type(cz) ~= 'number' then return nil end
+        return cx - tx, cy - ty, cz - tz
+    end)
+    if not ok or type(dx) ~= 'number' or type(dy) ~= 'number' or type(dz) ~= 'number' then return nil end
     return math.sqrt(dx * dx + dy * dy + dz * dz)
 end
 
