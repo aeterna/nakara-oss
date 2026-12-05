@@ -1,6 +1,6 @@
 # Starter Kit 0.3 handoff (pilot)
 
-Status 2026-12-05: **P0 done on the branch, waiting for the owner** (merge ADR 0006/0007 and PR #115). The owner passed G0 and chose a pilot release. Written by
+Status 2026-12-05: **P0 waits for the owner** (merge ADR 0006/0007 and PR #115) · **P1 lanes nearly all in on `feat/kit03-p1`** (on top of P0). The owner passed G0 and chose a pilot release. Written by
 Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the owner's plan doc "Nakara OSS — next"
 (sections "ตรวจแผน" and "Pilot release"). ADRs: [0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md),
 [0007](../adr/0007-nakara-guard.md). Event contract: [`docs/contracts/events.md`](../contracts/events.md).
@@ -12,7 +12,7 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 | P0 | ADR 0006 · ADR 0007 · event contract · specs · kit graph rows | done on branch `docs/kit03-p0-contracts` (PR #115) |
 | P0 code (W0) | Tickets schema + migration `0002_kit03` + route mounts + i18n sections + openapi; bridge `POST /bridge/v1/events` + `sendEvents`; `AeternaCore.fw` interface + conformance spec; devkit `doctor`/`scan` registration | done (W0a–W0d engineer runs, PR #115); local CI on `dece62fd` all pass |
 | P0 infra | ESX Legacy 1.16.x test server on pik-windows next to kit-test :30150 | up 2026-12-05: `aeterna-esx-test` :30160, ESX Legacy 1.16.4 on image b177 (ESX fails on b180, Lua 5.5), `[fatal]` 0; shared AETERNA test key |
-| P1 | lanes A B D1 D2 E F G H H′ I J K N L | waits for P0 |
+| P1 | lanes A B D1 D2 E F G H H′ I J K N L | on branch `feat/kit03-p1` (engineer runs, one commit per run with `Delegated-Run`). Still running: N2f guard self-tests · F4c2 firsthour self-tests · KC2 SLA routes · KB2 test fix. Waits on the owner: H3 Thai word list (ICU download) |
 | P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | waits |
 | P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | waits |
 | P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | waits |
@@ -29,8 +29,24 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 
 ## Waiting on the owner
 
-- Merge ADR 0006 and ADR 0007 (proposed until merged).
+- Merge ADR 0006 and ADR 0007 (proposed until merged) and PR #115 (P0). P2 opens one PR from `feat/kit03-p1` after it.
+- Yes or no to downloading the ICU `thaidict.txt` word list (lane H3 builds the dictionary of `aeterna_thai` from it).
 - `aeterna_thai`: a second Thai font family or not; IBM Plex font name question; which ICU word list release (spec items marked "owner decides").
+
+## Not yet tested on a real FXServer (P3 must measure)
+
+Every item passes its spec on plain Lua or Node only. Method: [`docs/maintainers/live-test.md`](../maintainers/live-test.md).
+
+- `sendEvents` of `nakara_tickets` is an async JS export. Whether a Lua caller (gate, pulse) gets a table back or a
+  promise-like value is not measured.
+- `aeterna_guard` entity limits: `NetworkGetEntityOwner` inside `entityCreating`, and how `sv_entityLockdown relaxed`
+  changes what reaches the handler.
+- `aeterna_guard` `near` with a real `vector3` from `GetEntityCoords` (the spec fakes `type()`).
+- The red-team client script in `tools/guard-redteam/` runs a server command through client `ExecuteCommand`; whether
+  the server sees the source as the player is not measured.
+- `aeterna_firsthour` checklist panel through `aeterna_uikit` (menu entry, skip confirm, refresh on state change).
+- `nakara_tickets` SLA resolve time uses the ticket's current `closed_at`; time a reopened ticket spent closed is not
+  subtracted in 0.1 (by design, written in `queries/sla.ts`).
 
 ## Rollback
 
@@ -62,3 +78,10 @@ until the P0 pull request merges.
   W0b devkit commands, W0c bridge events, W0d schema (migration files regenerated with drizzle-kit: the run's snapshot
   was a 49-line stub). Local CI on `dece62fd` passes. Fixed a real CI bug in `tickets.yml` (a `grep -q` pipe under
   pipefail could skip the tickets job). Next: owner merges; then P1 lanes.
+- 2026-12-05 — P1 started on `feat/kit03-p1` (the owner said "Start P1 now" before PR #115 merged, so P1 stacks on
+  P0). Lanes ran in parallel through `aeterna-delegate` (OpenCode, `deepseek-v4.1-flash` mostly); each run's diff was
+  read line by line before apply, and a run whose tests left a red commit says so in the commit ("Known red") with a
+  fix lane right after. The Orchestrator wrote only docs: openapi paths for each new route group (the route test
+  requires them), the Guard README and changelog, and this file. Two runs (N2f, F4c2) ended with no patch after two
+  900 s attempt timeouts and an HTTP 404 from the provider; both relaunched unchanged (an engine error, not a test
+  failure).
