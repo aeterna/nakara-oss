@@ -60,6 +60,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T03:25:20Z",
       "expires": "2026-12-05T07:25:20Z"
+    },
+    {
+      "id": "kit03-p1-L-a017e895",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-L",
+      "host": "mac",
+      "scope": [
+        "kits/starter/**,packages/hudkit/**"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T03:25:29Z",
+      "expires": "2026-12-05T07:25:29Z"
     }
   ]
 }
