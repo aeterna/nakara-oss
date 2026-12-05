@@ -1,5 +1,5 @@
--- server_selftest_spec.lua -- aeterna_guard's headless self-tests: registration with aeterna_core, the four
--- slice-1 rows, and the rule that server_cfg never reports convar values (docs/specs/aeterna_guard.md § Self-tests).
+-- server_selftest_spec.lua -- aeterna_guard's group self-tests: registration with aeterna_core, the
+-- headless and mock rows, and the rule that server_cfg never reports convar values (docs/specs/aeterna_guard.md § Self-tests).
 
 local natives = require('helpers.natives')
 
@@ -27,6 +27,9 @@ local function boot(opts)
     rawset(_G, 'Locales', nil)
     rawset(_G, 'AeternaGuard', nil)
     rawset(_G, 'GuardAudit', nil)
+    rawset(_G, 'GuardMoney', opts.money)
+    rawset(_G, 'GuardLimits', opts.limits)
+    rawset(_G, 'Config', opts.config)
     rawset(_G, 'exports', nil)
     assert(loadfile(CORE))()
     local clock = { seconds = opts.now or 1000 }
@@ -59,6 +62,9 @@ local function boot(opts)
     natives.track_global('Locales')
     natives.track_global('AeternaGuard')
     natives.track_global('GuardAudit')
+    natives.track_global('GuardMoney')
+    natives.track_global('GuardLimits')
+    natives.track_global('Config')
     natives.track_global('exports')
     natives.track_global('GetInvokingResource')
     natives.track_global('GetConvar')
@@ -76,15 +82,91 @@ local function report(env, short)
     return nil
 end
 
+local function guardConfig()
+    return {
+        money = {
+            perCall = { cash = 100, bank = 100 },
+            perWindow = { cash = 500, bank = 500, windowSec = 600 },
+        },
+        explosion = { perPlayer = { max = 2, windowMs = 10000 } },
+        entity = { perPlayer = { max = 3, windowMs = 10000 } },
+    }
+end
+
+local function moneyStub(opts)
+    opts = opts or {}
+    local calls = {}
+    local stub = {
+        hookRegistered = opts.hookRegistered ~= false,
+        capCheck = function(key, entries, amount)
+            calls[#calls + 1] = { key = key, entries = entries, amount = amount }
+            if opts.allowAll then
+                return true
+            end
+            if amount > 100 then
+                return false, 'cap_call'
+            end
+            local total = 0
+            if type(entries) == 'table' then
+                for i = 1, #entries do
+                    local entry = entries[i]
+                    if type(entry) == 'table' and entry.account == 'cash' then
+                        total = total + (tonumber(entry.delta) or 0)
+                    end
+                end
+            end
+            if total + amount > 500 then
+                return false, 'cap_window'
+            end
+            return true
+        end,
+    }
+    return stub, calls
+end
+
+local function limitsStub(config, opts)
+    opts = opts or {}
+    local counts = { explosion = 0, entity = 0 }
+    local stub = {
+        feedExplosion = function(sender)
+            assert.are.equal('test', sender)
+            counts.explosion = counts.explosion + 1
+            local recorded = counts.explosion > config.explosion.perPlayer.max
+            return {
+                recorded = recorded and opts.record ~= false,
+                cancel = recorded and opts.cancelExplosion == true,
+            }
+        end,
+        feedEntity = function(owner)
+            assert.are.equal('test', owner)
+            counts.entity = counts.entity + 1
+            local recorded = counts.entity > config.entity.perPlayer.max
+            return {
+                recorded = recorded and opts.record ~= false,
+                cancel = recorded and opts.cancelEntity == true,
+            }
+        end,
+    }
+    return stub, counts
+end
+
 describe('aeterna_guard self-test registration', function()
-    it('registers the four slice-1 headless rows with core', function()
+    it('registers the headless and mock rows with core', function()
         local env = boot()
 
-        assert.are.equal(4, #env.registered)
-        local expected = { 'event_pipeline', 'modes_default', 'audit_record', 'server_cfg' }
+        local expected = {
+            { 'event_pipeline', 'headless' },
+            { 'modes_default', 'headless' },
+            { 'audit_record', 'headless' },
+            { 'server_cfg', 'headless' },
+            { 'money_caps', 'mock' },
+            { 'world_limits', 'headless' },
+            { 'command_tiers', 'headless' },
+        }
+        assert.are.equal(#expected, #env.registered)
         for i = 1, #expected do
-            assert.are.equal(expected[i], env.registered[i].name)
-            assert.are.equal('headless', env.registered[i].meta.kind)
+            assert.are.equal(expected[i][1], env.registered[i].name)
+            assert.are.equal(expected[i][2], env.registered[i].meta.kind)
             assert.are.equal(1, env.registered[i].meta.players)
             assert.are.equal(false, env.registered[i].meta.destructive)
         end
@@ -181,5 +263,112 @@ describe('aeterna_guard headless rows', function()
 
         natives.fire('aeterna_core:selftest', 'run-x', PREFIX .. 'server_cfg')
         assert.are.equal(0, #env.reports)
+    end)
+end)
+
+describe('aeterna_guard money_caps row', function()
+    it('passes when the cap hook is registered and each cap refuses', function()
+        local money, calls = moneyStub()
+        local env = boot({ config = guardConfig(), money = money })
+
+        local result = report(env, 'money_caps')
+        assert.is_not_nil(result)
+        assert.is_true(result.ok)
+        assert.is_truthy(result.detail:find('restored=true', 1, true))
+        assert.are.equal(3, #calls)
+        assert.is_true(calls[1].amount > 100)
+        assert.are.equal(1, calls[2].amount)
+        assert.are.equal('test:a', calls[2].key)
+    end)
+
+    it('fails when the cap check lets an over-cap move through', function()
+        local money = moneyStub({ allowAll = true })
+        local env = boot({ config = guardConfig(), money = money })
+
+        local result = report(env, 'money_caps')
+        assert.is_not_nil(result)
+        assert.is_false(result.ok)
+        assert.is_truthy(result.detail:find('perCall', 1, true))
+    end)
+
+    it('fails when the money hook is not registered', function()
+        local money = moneyStub({ hookRegistered = false })
+        local env = boot({ config = guardConfig(), money = money })
+
+        local result = report(env, 'money_caps')
+        assert.is_not_nil(result)
+        assert.is_false(result.ok)
+        assert.is_truthy(result.detail:find('hook', 1, true))
+    end)
+end)
+
+describe('aeterna_guard world_limits row', function()
+    it('passes when the over-limit call is recorded and cancels follow observe', function()
+        local config = guardConfig()
+        local limits, counts = limitsStub(config)
+        local env = boot({ config = config, limits = limits })
+
+        local result = report(env, 'world_limits')
+        assert.is_not_nil(result)
+        assert.is_true(result.ok)
+        assert.are.equal(config.explosion.perPlayer.max + 1, counts.explosion)
+        assert.are.equal(config.entity.perPlayer.max + 1, counts.entity)
+        assert.is_truthy(result.detail:find('explosion=observe', 1, true))
+        assert.is_truthy(result.detail:find('entity=observe', 1, true))
+    end)
+
+    it('passes in enforce when both feeds cancel', function()
+        local config = guardConfig()
+        local limits = limitsStub(config, { cancelExplosion = true, cancelEntity = true })
+        local env = boot({
+            config = config,
+            limits = limits,
+            convars = {
+                aeterna_guard_mode_explosion = 'enforce',
+                aeterna_guard_mode_entity = 'enforce',
+            },
+        })
+
+        local result = report(env, 'world_limits')
+        assert.is_not_nil(result)
+        assert.is_true(result.ok)
+        assert.is_truthy(result.detail:find('explosion=enforce', 1, true))
+        assert.is_truthy(result.detail:find('entity=enforce', 1, true))
+    end)
+
+    it('fails when an over-limit feed is not recorded', function()
+        local config = guardConfig()
+        local limits = limitsStub(config, { record = false })
+        local env = boot({ config = config, limits = limits })
+
+        local result = report(env, 'world_limits')
+        assert.is_not_nil(result)
+        assert.is_false(result.ok)
+        assert.is_truthy(result.detail:find('explosion', 1, true))
+    end)
+end)
+
+describe('aeterna_guard command_tiers row', function()
+    it('passes when the fake source is blocked and the console runs', function()
+        local env = boot()
+        natives.stub('IsPlayerAceAllowed', function() return false end)
+
+        local result = report(env, 'command_tiers')
+        assert.is_not_nil(result)
+        assert.is_true(result.ok)
+        assert.are.equal('ace blocked; console ran', result.detail)
+    end)
+
+    it('fails when the built command does not check the tier', function()
+        local env = boot()
+        local original = AeternaGuard._selftestCommand
+        AeternaGuard._selftestCommand = function(_, _, handler)
+            return function(src, args) handler(tonumber(src) or 0, args) end
+        end
+
+        local result = report(env, 'command_tiers')
+        AeternaGuard._selftestCommand = original
+        assert.is_not_nil(result)
+        assert.is_false(result.ok)
     end)
 end)

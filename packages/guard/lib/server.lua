@@ -605,26 +605,28 @@ local function commandRate(opts)
     return rate
 end
 
-function AeternaGuard.command(name, tier, handler, opts)
+local function validateCommand(name, tier, handler, opts)
     if type(name) ~= 'string' or name == '' then
-        return false, 'name'
+        return nil, 'name'
     end
     if tier ~= 'mod' and tier ~= 'admin' and tier ~= 'console' then
-        return false, 'tier'
+        return nil, 'tier'
     end
     if type(handler) ~= 'function' then
-        return false, 'handler'
+        return nil, 'handler'
     end
     if opts ~= nil and type(opts) ~= 'table' then
-        return false, 'opts'
+        return nil, 'opts'
     end
     local rate = commandRate(opts)
     if not rate then
-        return false, 'opts'
+        return nil, 'opts'
     end
+    return { rate = rate, ace = 'aeterna.guard.' .. tier }
+end
 
-    local ace = 'aeterna.guard.' .. tier
-    RegisterCommand(name, function(src, args)
+local function buildCommand(name, tier, handler, rate, ace)
+    return function(src, args)
         local numeric = tonumber(src) or 0
         local mode = modes.command or defaultMode
 
@@ -650,8 +652,27 @@ function AeternaGuard.command(name, tier, handler, opts)
         end
 
         handler(numeric, args)
-    end, false)
+    end
+end
+
+function AeternaGuard.command(name, tier, handler, opts)
+    local config, err = validateCommand(name, tier, handler, opts)
+    if not config then
+        return false, err
+    end
+
+    RegisterCommand(name, buildCommand(name, tier, handler, config.rate, config.ace), false)
     return true
+end
+
+-- Internal: only for aeterna_guard's own self-test. Validates like AeternaGuard.command and returns the
+-- built callback without registering a command, so a test never has to replace a live server's natives.
+function AeternaGuard._selftestCommand(name, tier, handler, opts)
+    local config, err = validateCommand(name, tier, handler, opts)
+    if not config then
+        return false, err
+    end
+    return buildCommand(name, tier, handler, config.rate, config.ace)
 end
 
 return AeternaGuard
