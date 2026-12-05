@@ -30,6 +30,7 @@ tags:
   - name: discord
   - name: gate
   - name: pulse
+  - name: sla
 
 security:
   - session: []
@@ -1007,6 +1008,56 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/sla/settings:
+    parameters: [{ $ref: '#/components/parameters/guildId' }]
+    get:
+      operationId: getSlaSettings
+      summary: SLA targets of the guild (first response in minutes, resolve in hours); JSON null before the first save
+      tags: [sla]
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: putSlaSettings
+      summary: Create or update SLA targets; null clears a target; audited as sla.update with field names only
+      tags: [sla]
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstResponseMinutes: { type: [integer, 'null'], minimum: 1, maximum: 10080 }
+                resolveHours: { type: [integer, 'null'], minimum: 1, maximum: 2160 }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/sla/report:
+    parameters: [{ $ref: '#/components/parameters/guildId' }]
+    get:
+      operationId: getSlaReport
+      summary: Met, breached and open-breaching tickets per SLA target for tickets created in the range (default last 30 days, at most 92)
+      tags: [sla]
+      security: [{ session: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: categoryId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
   /bridge/v1/pair:
     post:
