@@ -1,6 +1,6 @@
--- aeterna_pulse server main: record anonymised session, first-hour, Gate and Guard events, expose the
+-- aeterna_pulse server main: record anonymised session, first-hour, Gate and Guard events, show the
 -- queue state, and answer the console's status and hash commands
--- (docs/specs/aeterna_pulse.md § Events recorded, § Sources, § Exports (server), § Commands).
+-- (docs/specs/aeterna_pulse.md § Events recorded, § Sources, § Commands).
 --
 -- server/*.lua load alphabetically, so PulseIdentity and PulseSender are nil while this file runs.
 -- They are only touched inside the functions and handlers below, never at file top level.
@@ -214,16 +214,6 @@ CreateThread(function()
             guardCounts = {}
         end
     end
-end)
-
-exports('queued', function()
-    local out = sender()
-    return out and type(out.queued) == 'function' and out.queued() or 0
-end)
-
-exports('lastSend', function()
-    local out = sender()
-    return out and type(out.lastSend) == 'function' and out.lastSend() or nil
 end)
 
 local function can(src, action)
