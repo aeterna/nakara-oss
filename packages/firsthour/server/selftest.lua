@@ -37,11 +37,15 @@ end
 
 local SERVER_TESTS = {
     config = function()
-        local ok, err = FirsthourLogic.validateConfig(Config, Config.maxRewardMoney)
+        local source = type(Config) == 'table' and Config or {}
+        local ok, err = FirsthourLogic.validateConfig({
+            steps = source.steps,
+            reward = source.reward,
+        }, tonumber(source.maxRewardMoney) or 0)
         if not ok then
             return false, 'config: ' .. tostring(err)
         end
-        return true, ('steps=%d'):format(#Config.steps)
+        return true, ('steps=%d'):format(#source.steps)
     end,
 
     step_logic = function()
