@@ -14,18 +14,6 @@
       "expires": "2026-12-05T09:05:29Z"
     },
     {
-      "id": "kit03-p1-F4c1-c64a9fe8",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-F4c1",
-      "host": "mac",
-      "scope": [
-        "packages/firsthour/server/panel.lua,packages/firsthour/server/main.lua,packages/firsthour/client/main.lua,packages/firsthour/oss.json,packages/firsthour/locales/en.lua,packages/firsthour/locales/th.lua,packages/firsthour/spec/server_panel_spec.lua"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T05:08:40Z",
-      "expires": "2026-12-05T09:08:40Z"
-    },
-    {
       "id": "kit03-p1-F4c2-3412f13a",
       "repo": "nakara-oss",
       "lane": "kit03-p1-F4c2",
