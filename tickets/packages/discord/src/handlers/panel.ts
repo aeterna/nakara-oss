@@ -1,6 +1,6 @@
 import type { DiscordPort } from '../types.js';
 import type { TicketsDb } from '@nakara-tickets/db';
-import { panels, getCategory, getSettings } from '@nakara-tickets/db';
+import { panels, getCategory, getSettings, writeAudit } from '@nakara-tickets/db';
 import { isStaff, MANAGE_GUILD, ADMINISTRATOR } from '@nakara-tickets/core';
 import { t } from '../i18n.js';
 
@@ -115,13 +115,27 @@ export async function handlePanelSend(
     allowed_mentions: { parse: [] },
   });
 
-  await db.insert(panels).values({
-    guild_id: guildId,
-    channel_id: targetChannelId,
-    message_id: msg.id,
-    embed,
-    kind: 'category',
-    buttons: buttonComponents,
+  const [panel] = await db
+    .insert(panels)
+    .values({
+      guild_id: guildId,
+      channel_id: targetChannelId,
+      message_id: msg.id,
+      embed,
+      kind: 'category',
+      buttons: buttonComponents,
+    })
+    .returning();
+
+  const invokerId =
+    interaction.user?.id ?? interaction.member?.user?.id ?? interaction.member?.id;
+
+  await writeAudit(db, {
+    guildId,
+    actorId: invokerId,
+    kind: 'panel.send',
+    target: panel.id,
+    detail: { channelId: targetChannelId },
   });
 
   await port.editReply(interaction, { content: t(locale, 'panel_sent') });

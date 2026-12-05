@@ -7,6 +7,7 @@ import {
   tags,
   guilds,
   inGuild,
+  writeAudit,
 } from '@nakara-tickets/db';
 import { and, eq, asc } from 'drizzle-orm';
 import { isStaff } from '@nakara-tickets/core';
@@ -141,7 +142,7 @@ export async function handleTagCommand(
       if (g) guildName = g.name;
     } catch {}
   }
-  guildName = guildName ?? 'Server';
+  guildName = guildName ?? t(locale, 'server_fallback');
 
   const vars: Record<string, string> = {
     user: `<@${ticket.opener_id}>`,
@@ -166,6 +167,14 @@ export async function handleTagCommand(
   if (typeof port?.sendMessage === 'function') {
     await port.sendMessage(ticket.channel_id, payload);
   }
+
+  await writeAudit(db, {
+    guildId,
+    actorId: invokerId,
+    kind: 'tag.use',
+    target: tag.id,
+    detail: { ticketId: ticket.id },
+  });
 
   const successMsg = t(locale, 'tag_sent');
   if (typeof interaction?.editReply === 'function') {
