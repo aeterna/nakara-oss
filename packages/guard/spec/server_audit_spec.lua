@@ -18,11 +18,13 @@ local function boot(opts)
         now = opts.now or 0,
     })
     -- Specs run in one Lua state: start every test with a fresh core and audit.
-    AeternaCore = nil
-    AeternaCoreLogic = nil
-    Locales = nil
-    AeternaGuard = opts.guard
-    GuardAudit = nil
+    -- busted gives each spec file its own environment table, so plain assignments stay local to it;
+    -- the loadfile() scripts read the real _G, so write (and clear) the globals there.
+    rawset(_G, 'AeternaCore', nil)
+    rawset(_G, 'AeternaCoreLogic', nil)
+    rawset(_G, 'Locales', nil)
+    rawset(_G, 'AeternaGuard', opts.guard)
+    rawset(_G, 'GuardAudit', nil)
     assert(loadfile(CORE))()
     local clock = { seconds = opts.now or 0 }
     AeternaCore.time.now = function() return clock.seconds end
