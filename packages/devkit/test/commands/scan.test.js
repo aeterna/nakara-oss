@@ -8,11 +8,6 @@ import { fileURLToPath } from 'node:url';
 import { run } from '../../src/commands/scan.js';
 
 const BIN = fileURLToPath(new URL('../../bin/fivem-devkit.js', import.meta.url));
-const FINDING = {
-  id: 'not-implemented',
-  severity: 'info',
-  message: 'scan: checks arrive in Kit 0.3 lane I',
-};
 
 function cli(args, options = {}) {
   return spawnSync(process.execPath, [BIN, ...args], {
@@ -28,12 +23,12 @@ function tempFolder(t) {
   return dir;
 }
 
-test('scan run defaults to cwd and returns the not-implemented info contract', async (t) => {
+test('scan run defaults to cwd and returns the finding contract', async (t) => {
   const dir = tempFolder(t);
   const result = await run({ cwd: dir, args: [], format: 'text' });
   assert.equal(result.exitCode, 0);
   assert.equal(result.notScanned, 0);
-  assert.deepEqual(result.findings, [FINDING]);
+  assert.deepEqual(result.findings, []);
 });
 
 test('scan CLI takes a folder and counts an .fxap fixture as not scanned', (t) => {
@@ -42,8 +37,9 @@ test('scan CLI takes a folder and counts an .fxap fixture as not scanned', (t) =
   writeFileSync(path.join(dir, 'escrow', 'asset.fxap'), 'escrowed');
   const out = cli(['scan', dir, '--format', 'text']);
   assert.equal(out.status, 0);
-  assert.match(out.stdout, /scan: checks arrive in Kit 0\.3 lane I/);
+  assert.match(out.stdout, /not scanned \(escrowed\)/);
   assert.match(out.stdout, /1 file not scanned/);
+  assert.doesNotMatch(out.stdout, /clean/i);
 });
 
 test('scan CLI defaults to cwd when no folder is given', (t) => {
@@ -61,8 +57,8 @@ test('scan --format json keeps stdout parseable and reports not scanned on stder
   assert.equal(out.status, 0);
   const findings = JSON.parse(out.stdout);
   assert.equal(findings.length, 1);
-  assert.equal(findings[0].id, 'not-implemented');
+  assert.equal(findings[0].id, 'not-scanned');
   assert.equal(findings[0].severity, 'info');
-  assert.equal(findings[0].message, 'scan: checks arrive in Kit 0.3 lane I');
+  assert.equal(findings[0].message, 'not scanned (escrowed)');
   assert.match(out.stderr, /1 file not scanned/);
 });
