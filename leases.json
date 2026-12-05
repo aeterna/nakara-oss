@@ -84,6 +84,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T04:48:07Z",
       "expires": "2026-12-05T08:48:07Z"
+    },
+    {
+      "id": "kit03-p1-J2a2-4ac25cdd",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-J2a2",
+      "host": "mac",
+      "scope": [
+        "packages/pulse/spec/server_identity_spec.lua"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T04:53:06Z",
+      "expires": "2026-12-05T08:53:06Z"
     }
   ]
 }
