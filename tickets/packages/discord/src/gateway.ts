@@ -410,6 +410,7 @@ export async function startGateway(deps: StartGatewayDeps): Promise<GatewayHandl
         db: deps.db,
         dataKey: deps.dataKey,
         storage: deps.storage,
+        publicOrigin: deps.publicOrigin,
         ticket,
         category,
         guildSettings: settings,
