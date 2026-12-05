@@ -14,6 +14,7 @@ import {
   gateApplications,
   gateConsents,
   gateLinkCodes,
+  gateSettings,
   gameActions,
   getGateSettings,
   putGateSettings,
@@ -179,6 +180,105 @@ describe('Gate settings', () => {
       code: 'invalid_transition',
     });
   });
+
+  it('refuses a server_id that is missing or belongs to another guild', async () => {
+    await expect(
+      putGateSettings(db, GUILD, {
+        consentText: 'Cross guild',
+        serverId: SERVER_2,
+      }),
+    ).rejects.toMatchObject({ code: 'not_found' });
+
+    await expect(
+      putGateSettings(db, GUILD, {
+        consentText: 'Missing server',
+        serverId: '00000000-0000-0000-0000-000000000000',
+      }),
+    ).rejects.toMatchObject({ code: 'not_found' });
+
+    expect(await getGateSettings(db, GUILD)).toBeNull();
+
+    await enableGate();
+    await expect(
+      putGateSettings(db, GUILD, {
+        consentText: 'Still cross guild',
+        serverId: SERVER_2,
+      }),
+    ).rejects.toMatchObject({ code: 'not_found' });
+
+    const settings = await getGateSettings(db, GUILD);
+    expect(settings?.server_id).toBe(SERVER);
+    expect(settings?.consent_text).toBe('Consent v1');
+  });
+
+  it('never lowers consent_version', async () => {
+    await enableGate();
+    const before = await getGateSettings(db, GUILD);
+
+    await expect(
+      putGateSettings(db, GUILD, { consentVersion: 0 }),
+    ).rejects.toMatchObject({ code: 'invalid_transition' });
+    await expect(
+      putGateSettings(db, GUILD, { consentVersion: 0, consentText: 'Text v0' }),
+    ).rejects.toMatchObject({ code: 'invalid_transition' });
+
+    const after = await getGateSettings(db, GUILD);
+    expect(after?.consent_version).toBe(before?.consent_version);
+    expect(after?.consent_text).toBe(before?.consent_text);
+  });
+
+  it('creates settings safely when two writers race on the same guild', async () => {
+    const seeded = await enableGate();
+    let firstGateSettingsSelect = true;
+
+    // Pretend the first SELECT saw no row even though another writer committed one.
+    const tx = new Proxy(db, {
+      get(target, prop) {
+        if (prop === 'select') {
+          return (...args: any[]) => {
+            const query = (target.select as any).call(target, ...args);
+            return new Proxy(query, {
+              get(builder, key) {
+                if (key === 'from') {
+                  return (table: unknown) => {
+                    if (table === gateSettings && firstGateSettingsSelect) {
+                      firstGateSettingsSelect = false;
+                      return {
+                        where: () => ({
+                          limit: async () => [],
+                        }),
+                      };
+                    }
+                    return (builder.from as any).call(builder, table);
+                  };
+                }
+                const value = Reflect.get(builder, key, builder);
+                return typeof value === 'function' ? value.bind(builder) : value;
+              },
+            });
+          };
+        }
+        const value = Reflect.get(target, prop, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    const racingDb = {
+      transaction: async (callback: any) => await callback(tx),
+    } as unknown as TicketsDb;
+
+    const updated = await putGateSettings(racingDb, GUILD, {
+      consentText: 'Raced win',
+      serverId: SERVER,
+    });
+
+    expect(updated.consent_text).toBe('Raced win');
+    expect(updated.consent_version).toBe(seeded.consent_version + 1);
+    const rows = await db
+      .select()
+      .from(gateSettings)
+      .where(eq(gateSettings.guild_id, GUILD));
+    expect(rows).toHaveLength(1);
+  });
 });
 
 describe('Gate applications', () => {
@@ -252,6 +352,62 @@ describe('Gate applications', () => {
     });
   });
 
+  it('refuses creation as closed when settings are missing, disabled or not accepting applications', async () => {
+    await expect(
+      createApplication({ guildId: GUILD_2, userId: USER }),
+    ).rejects.toMatchObject({ code: 'closed' });
+
+    await putGateSettings(db, GUILD, { enabled: false });
+    await expect(createApplication({ userId: USER })).rejects.toMatchObject({
+      code: 'closed',
+    });
+
+    await putGateSettings(db, GUILD, { enabled: true, applyOpen: false });
+    await expect(createApplication({ userId: USER })).rejects.toMatchObject({
+      code: 'closed',
+    });
+  });
+
+  it('maps a pending-unique-index race to already_pending', async () => {
+    const duplicate = Object.assign(new Error('duplicate key value violates unique constraint'), {
+      code: '23505',
+    });
+    const tx = new Proxy(db, {
+      get(target, prop) {
+        if (prop === 'insert') {
+          return (table: unknown) => {
+            if (table === gateApplications) {
+              return {
+                values: () => ({
+                  returning: async () => {
+                    throw duplicate;
+                  },
+                }),
+              };
+            }
+            return (target.insert as any).call(target, table);
+          };
+        }
+        const value = Reflect.get(target, prop, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    const racingDb = {
+      transaction: async (callback: any) => await callback(tx),
+    } as unknown as TicketsDb;
+
+    await expect(
+      createGateApplication(racingDb, KEY, {
+        guildId: GUILD,
+        userId: USER,
+        answers: { q1: 'race' },
+        consent: true,
+        consentVersion: 1,
+        under20: false,
+      }),
+    ).rejects.toMatchObject({ code: 'already_pending' });
+  });
+
   it('lists applications for staff without answers and for one user', async () => {
     await createApplication({ userId: USER, answers: { q1: 'first' } });
     await createApplication({ userId: USER_2, answers: { q1: 'second' } });
@@ -312,6 +468,9 @@ describe('Gate applications', () => {
       status: 'queued',
     });
     expect(actions[0].params).toEqual({ identifier: `discord:${USER}` });
+    expect(actions[0].expires_at.getTime()).toBe(
+      now.getTime() + 7 * 24 * 60 * 60 * 1000,
+    );
 
     await expect(
       approveGateApplication(db, KEY, GUILD, application.id, STAFF),
@@ -387,8 +546,10 @@ describe('Gate applications', () => {
       .set({ approved_identifiers: identifiers })
       .where(eq(gateApplications.id, application.id));
 
+    const now = new Date('2026-12-05T12:00:00Z');
     const revoked = await revokeGateApplication(db, KEY, GUILD, application.id, STAFF, {
       note: 'rules changed',
+      now,
     });
     expect(revoked.status).toBe('revoked');
 
@@ -398,10 +559,35 @@ describe('Gate applications', () => {
     expect(actions.map((a) => (a.params as any).identifier).sort()).toEqual(
       [...identifiers].sort(),
     );
+    expect(
+      actions.every(
+        (a) => a.expires_at.getTime() === now.getTime() + 7 * 24 * 60 * 60 * 1000,
+      ),
+    ).toBe(true);
 
     await expect(
       revokeGateApplication(db, KEY, GUILD, application.id, STAFF),
     ).rejects.toMatchObject({ code: 'invalid_transition' });
+  });
+
+  it('expires queued approvals on revoke even with no identifiers and no server', async () => {
+    const application = await createApplication();
+    await approveGateApplication(db, KEY, GUILD, application.id, STAFF, {
+      now: new Date('2026-12-05T10:00:00Z'),
+    });
+
+    const [queued] = await actionsFor(application.id);
+    expect(queued).toMatchObject({ action: 'gate.approve', status: 'queued' });
+
+    await enableGate(GUILD, null);
+    const revoked = await revokeGateApplication(db, KEY, GUILD, application.id, STAFF, {
+      now: new Date('2026-12-05T11:00:00Z'),
+    });
+    expect(revoked.status).toBe('revoked');
+
+    const actions = await actionsFor(application.id);
+    expect(actions).toHaveLength(1);
+    expect(actions[0]).toMatchObject({ action: 'gate.approve', status: 'expired' });
   });
 
   it('records a re-consent and keeps the earlier consent record', async () => {
@@ -414,9 +600,10 @@ describe('Gate applications', () => {
 
     await putGateSettings(db, GUILD, { consentText: 'Consent v2' });
 
+    // The caller says "guardian", but the stored application is not under 20.
     const consent = await recordGateConsent(db, GUILD, application.id, 2, true, now);
     expect(consent.consent_version).toBe(2);
-    expect(consent.guardian).toBe(true);
+    expect(consent.guardian).toBe(false);
     expect(consent.consented_at?.toISOString()).toBe(now.toISOString());
 
     const [updated] = await db
@@ -439,6 +626,24 @@ describe('Gate applications', () => {
     await expect(
       recordGateConsent(db, GUILD, '00000000-0000-0000-0000-000000000000', 3),
     ).rejects.toMatchObject({ code: 'not_found' });
+  });
+
+  it('takes the guardian flag from a stored under-20 application, not the caller', async () => {
+    const application = await createApplication({
+      userId: USER_2,
+      under20: true,
+      guardian: { name: 'Guardian', relation: 'parent', consent: true },
+    });
+    await putGateSettings(db, GUILD, { consentText: 'Consent v2' });
+
+    const consent = await recordGateConsent(db, GUILD, application.id, 2, false);
+    expect(consent.guardian).toBe(true);
+
+    const [stored] = await db
+      .select()
+      .from(gateApplications)
+      .where(eq(gateApplications.id, application.id));
+    expect(stored.under_20).toBe(true);
   });
 });
 
@@ -964,6 +1169,100 @@ describe('Gate privacy', () => {
     expect(
       allRevokes.map((row) => (row.params as any).identifier).sort(),
     ).toEqual([`discord:${USER}`, `discord:${USER}`, 'license:abc123'].sort());
+  });
+
+  it('scrubs the personal payload of a deleted user link code', async () => {
+    await enableGate();
+    const link = await createGateLinkCode(db, {
+      guildId: GUILD,
+      serverId: SERVER,
+      code: 'SCRUB234',
+      playerHash: 'a'.repeat(64),
+      name: 'Scrubbable',
+    });
+    await db
+      .update(gateLinkCodes)
+      .set({
+        used_by: USER,
+        used_at: new Date(),
+        code_enc: Buffer.from([1, 2, 3]),
+      })
+      .where(eq(gateLinkCodes.id, link.id));
+
+    await deleteUserData(db, GUILD, USER);
+
+    const [scrubbed] = await db
+      .select()
+      .from(gateLinkCodes)
+      .where(eq(gateLinkCodes.id, link.id));
+    expect(scrubbed.used_by).toBeNull();
+    expect(scrubbed.code_enc).toBeNull();
+    expect(scrubbed.name).toBe('');
+    expect(scrubbed.player_hash).toBe('');
+  });
+
+  it('marks approved applications revoked when deleting a user without a Gate server', async () => {
+    await enableGate(GUILD, null);
+    const approved = await createApplication();
+    await db
+      .update(gateApplications)
+      .set({
+        status: 'approved',
+        approved_identifiers: [`discord:${USER}`],
+        reviewed_by: STAFF,
+        reviewed_at: new Date(),
+      })
+      .where(eq(gateApplications.id, approved.id));
+    const pending = await createApplication({ userId: USER_2 });
+
+    // Keep the application rows so the revoked status can be asserted after the call.
+    const tx = new Proxy(db, {
+      get(target, prop) {
+        if (prop === 'delete') {
+          return (table: unknown) => {
+            if (table === gateApplications) {
+              return {
+                where: () => ({
+                  returning: async () => [{ id: approved.id }],
+                }),
+              };
+            }
+            return (target.delete as any).call(target, table);
+          };
+        }
+        const value = Reflect.get(target, prop, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    const keepingDb = new Proxy(db, {
+      get(target, prop) {
+        if (prop === 'transaction') {
+          return async (callback: any) => await callback(tx);
+        }
+        const value = Reflect.get(target, prop, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    }) as TicketsDb;
+
+    const counts = await deleteUserData(keepingDb, GUILD, USER);
+    expect(counts.gateApplications).toBe(1);
+
+    const [storedApproved] = await db
+      .select()
+      .from(gateApplications)
+      .where(eq(gateApplications.id, approved.id));
+    const [storedPending] = await db
+      .select()
+      .from(gateApplications)
+      .where(eq(gateApplications.id, pending.id));
+    expect(storedApproved.status).toBe('revoked');
+    expect(storedPending.status).toBe('pending');
+
+    const revokes = await db
+      .select()
+      .from(gameActions)
+      .where(eq(gameActions.action, 'gate.revoke'));
+    expect(revokes).toHaveLength(0);
   });
 
   it('purges expired link codes and rejected applications by retention', async () => {

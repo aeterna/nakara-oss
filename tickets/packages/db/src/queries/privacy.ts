@@ -250,7 +250,7 @@ export async function deleteUserData(
     }
 
     // 2g. Gate: queue a revoke for every approved identifier, delete the applications,
-    // and clear the user from link codes without deleting the codes.
+    // and scrub the user out of link codes without deleting the codes.
     const gateAppConditions = [eq(gateApplications.user_id, userId)];
     if (guildId) {
       gateAppConditions.push(eq(gateApplications.guild_id, guildId));
@@ -262,15 +262,25 @@ export async function deleteUserData(
 
     for (const application of userGateApplications) {
       const identifiers = application.approved_identifiers ?? [];
-      if (identifiers.length === 0) continue;
 
       const [gateConfig] = await tx
         .select({ server_id: gateSettings.server_id })
         .from(gateSettings)
         .where(eq(gateSettings.guild_id, application.guild_id))
         .limit(1);
-      if (!gateConfig?.server_id) continue;
-      const serverId = gateConfig.server_id;
+      const serverId = gateConfig?.server_id ?? null;
+
+      if (!serverId) {
+        // Without a server there is nowhere to send a revoke, so at least mark
+        // the approved application revoked before it is deleted below.
+        if (application.status === 'approved') {
+          await tx
+            .update(gateApplications)
+            .set({ status: 'revoked' })
+            .where(eq(gateApplications.id, application.id));
+        }
+        continue;
+      }
 
       for (const identifier of identifiers) {
         await tx.insert(gameActions).values({
@@ -282,7 +292,7 @@ export async function deleteUserData(
           params: { identifier },
           status: 'queued',
           requested_by: 'system',
-          expires_at: new Date(Date.now() + 60_000),
+          expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
         });
       }
     }
@@ -302,7 +312,12 @@ export async function deleteUserData(
     }
     await tx
       .update(gateLinkCodes)
-      .set({ used_by: null })
+      .set({
+        used_by: null,
+        code_enc: null,
+        name: '',
+        player_hash: '',
+      })
       .where(and(...gateLinkConditions));
 
     // 2h. Store data_requests.user_id as sha256(userId)
