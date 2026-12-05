@@ -96,18 +96,6 @@
       "plan": "kit03",
       "acquired": "2026-12-05T04:48:07Z",
       "expires": "2026-12-05T08:48:07Z"
-    },
-    {
-      "id": "kit03-p1-S1b-7d843d11",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-S1b",
-      "host": "mac",
-      "scope": [
-        "packages/devkit/src/safety/rules/util.js,packages/devkit/src/safety/rules/undeclared-net-event.js,packages/devkit/test/safety/guard-lib.test.js"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T04:48:54Z",
-      "expires": "2026-12-05T08:48:54Z"
     }
   ]
 }
