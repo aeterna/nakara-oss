@@ -4,6 +4,16 @@
 local DEFAULT_LIST = 20
 local MAX_LIST = 50
 
+-- Checks with their own mode convar (lib/server.lua § Modes); watchdog and owner checks have none.
+local MODE_CHECKS = {
+    event = true,
+    explosion = true,
+    entity = true,
+    money = true,
+    command = true,
+}
+local STATUS_CHECKS = { 'event', 'explosion', 'entity', 'money', 'command', 'watchdog' }
+
 -- The library's denied line reaches a player through chat:addMessage and the console through print;
 -- commands reply the same way without registering a net event.
 local function tell(src, message)
@@ -36,27 +46,41 @@ local function listArgs(args)
     return n, check
 end
 
-local function status(src)
-    local summary = GuardAudit.summary()
+local function statusChecks(summary)
+    local seen = {}
     local checks = {}
+    for i = 1, #STATUS_CHECKS do
+        seen[STATUS_CHECKS[i]] = true
+        checks[#checks + 1] = STATUS_CHECKS[i]
+    end
     for check in pairs(summary) do
-        checks[#checks + 1] = check
+        if not seen[check] then
+            seen[check] = true
+            checks[#checks + 1] = check
+        end
     end
     table.sort(checks)
+    return checks
+end
 
-    if #checks == 0 then
-        tell(src, AeternaCore.t('guard.audit.empty'))
-        return
-    end
+local function status(src)
+    local summary = GuardAudit.summary()
+    local checks = statusChecks(summary)
 
     for i = 1, #checks do
         local check = checks[i]
         local entry = summary[check]
+        local mode
+        if MODE_CHECKS[check] then
+            mode = AeternaGuard.mode(check)
+        else
+            mode = (entry and entry.mode) or 'observe'
+        end
         tell(src, AeternaCore.t('guard.status.line', {
             check = check,
-            mode = entry.mode,
-            records = entry.lastHour or 0,
-            last = entry.lastAt or 0,
+            mode = mode,
+            records = (entry and entry.lastHour) or 0,
+            last = (entry and entry.lastAt) or '-',
         }))
     end
 end
@@ -64,6 +88,11 @@ end
 local function audit(src, args)
     local n, check = listArgs(args)
     local list = GuardAudit.list(n, check)
+
+    if #list == 0 then
+        tell(src, AeternaCore.t('guard.audit.empty'))
+        return
+    end
 
     for i = 1, #list do
         local record = list[i]
