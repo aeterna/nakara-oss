@@ -9,7 +9,9 @@ export default {
   check(f, rctx, emit) {
     if (!f.isServer) return;
     const fns = rctx.opts.rateLimitFns;
-    const handlers = netRegistrations(f).filter((r) => r.handler);
+    // AeternaGuard.event rate-limits every call inside the library, so a registration through it
+    // is already limited and never warns here.
+    const handlers = netRegistrations(f).filter((r) => r.handler && r.api !== 'AeternaGuard.event');
     for (const h of eventHandlers(f)) {
       const name = literal(h.name);
       if (name !== null && rctx.netServerNames.has(name)) handlers.push(h);
