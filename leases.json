@@ -2,18 +2,6 @@
   "version": 1,
   "leases": [
     {
-      "id": "kit03-p1-J2b-4e440451",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-J2b",
-      "host": "mac",
-      "scope": [
-        "packages/pulse/server/sender.lua,packages/pulse/spec/server_sender_spec.lua"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T04:41:52Z",
-      "expires": "2026-12-05T08:41:52Z"
-    },
-    {
       "id": "kit03-p1-J2c-9e91cd98",
       "repo": "nakara-oss",
       "lane": "kit03-p1-J2c",
