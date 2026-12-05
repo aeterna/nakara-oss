@@ -49,6 +49,11 @@ local function capture_warns(core)
     return warns
 end
 
+-- Simulate the resource FiveM reports as calling the export.
+local function as(who)
+    natives.stub('GetInvokingResource', function() return who end)
+end
+
 describe('aeterna_core fw money hooks', function()
     it('fires moneyChanged after an add and a remove with the balance after the move', function()
         local core = load_fw()
@@ -116,6 +121,7 @@ describe('aeterna_core fw money hooks', function()
             calls = calls + 1
             return false, 'cap'
         end)
+        as('aeterna_guard')
         assert.is_true(exports.aeterna_core:fw_set_money_check('aeterna_guard'))
 
         local ok, err = core.fw.money.add(1, 'cash', 5, 'test')
@@ -128,6 +134,106 @@ describe('aeterna_core fw money hooks', function()
         assert.is_true(core.fw.money.add(1, 'cash', 5, 'test'))
         assert.are.equal(1, calls)
         assert.are.equal(15, adapter.balance)
+        assert.is_true(exports.aeterna_core:fw_set_money_check(nil))
+    end)
+
+    it('refuses a hook name that is not the invoking resource and installs nothing', function()
+        local core = load_fw()
+        local adapter = use_fake(core, 10)
+        local warns = capture_warns(core)
+        local calls = 0
+        natives.stub_export('aeterna_guard', 'aeterna_money_check', function()
+            calls = calls + 1
+            return false, 'cap'
+        end)
+        as('aeterna_evil')
+
+        local ok, err = exports.aeterna_core:fw_set_money_check('aeterna_guard')
+        assert.is_false(ok)
+        assert.are.equal('not_owner', err)
+        assert.are.equal(1, #warns)
+
+        assert.is_true(core.fw.money.add(1, 'cash', 5, 'test'))
+        assert.are.equal(15, adapter.balance)
+        assert.are.equal(0, calls)
+    end)
+
+    it('refuses another resource taking over the hook by registering its own name', function()
+        local core = load_fw()
+        use_fake(core, 10)
+        local warns = capture_warns(core)
+        local calls = 0
+        natives.stub_export('aeterna_guard', 'aeterna_money_check', function()
+            calls = calls + 1
+            return false, 'cap'
+        end)
+        as('aeterna_guard')
+        assert.is_true(exports.aeterna_core:fw_set_money_check('aeterna_guard'))
+
+        as('aeterna_evil')
+        local ok, err = exports.aeterna_core:fw_set_money_check('aeterna_evil')
+        assert.is_false(ok)
+        assert.are.equal('taken', err)
+        assert.are.equal(1, #warns)
+
+        local moved, reason = core.fw.money.add(1, 'cash', 5, 'test')
+        assert.is_false(moved)
+        assert.are.equal('refused', reason)
+        assert.are.equal(1, calls)
+    end)
+
+    it('refuses another resource clearing the hook and keeps it active', function()
+        local core = load_fw()
+        local adapter = use_fake(core, 10)
+        local calls = 0
+        natives.stub_export('aeterna_guard', 'aeterna_money_check', function()
+            calls = calls + 1
+            return false, 'cap'
+        end)
+        as('aeterna_guard')
+        assert.is_true(exports.aeterna_core:fw_set_money_check('aeterna_guard'))
+
+        as('aeterna_evil')
+        local ok, err = exports.aeterna_core:fw_set_money_check(nil)
+        assert.is_false(ok)
+        assert.are.equal('not_owner', err)
+
+        local moved, reason = core.fw.money.add(1, 'cash', 5, 'test')
+        assert.is_false(moved)
+        assert.are.equal('refused', reason)
+        assert.are.equal(10, adapter.balance)
+        assert.are.equal(1, calls)
+    end)
+
+    it('lets the owning resource clear its hook', function()
+        local core = load_fw()
+        local adapter = use_fake(core, 10)
+        local calls = 0
+        natives.stub_export('aeterna_guard', 'aeterna_money_check', function()
+            calls = calls + 1
+            return false, 'cap'
+        end)
+        as('aeterna_guard')
+        assert.is_true(exports.aeterna_core:fw_set_money_check('aeterna_guard'))
+
+        assert.is_true(exports.aeterna_core:fw_set_money_check(nil))
+        assert.is_true(core.fw.money.add(1, 'cash', 5, 'test'))
+        assert.are.equal(15, adapter.balance)
+        assert.are.equal(0, calls)
+    end)
+
+    it('treats a nil invoker as aeterna_core, which can own its own hook but not another name', function()
+        local core = load_fw()
+        use_fake(core, 10)
+        local warns = capture_warns(core)
+        natives.stub('GetInvokingResource', function() return nil end)
+
+        local ok, err = exports.aeterna_core:fw_set_money_check('aeterna_guard')
+        assert.is_false(ok)
+        assert.are.equal('not_owner', err)
+        assert.are.equal(1, #warns)
+
+        assert.is_true(exports.aeterna_core:fw_set_money_check('aeterna_core'))
         assert.is_true(exports.aeterna_core:fw_set_money_check(nil))
     end)
 

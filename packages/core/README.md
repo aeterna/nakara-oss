@@ -129,11 +129,13 @@ Prints `[aeterna_<res>] LEVEL msg key=value …`. Values in `fields` are stringi
 | `balance` | The account balance read back after the move |
 
 `AeternaCore.fw.setMoneyCheck(fn)` registers the one pre-check hook inside core. Another resource registers through
-`exports.aeterna_core:fw_set_money_check(resourceName)`; core then calls
-`exports[resourceName]:aeterna_money_check(src, account, delta, reason)`. A hook returns `false` to refuse the move,
-which comes back as `false, 'refused'`. A hook that raises an error lets the move go ahead and logs one `warn` for
-that resource (fail open). A second registration returns `false, 'taken'`; `fw_set_money_check(nil)` clears the hook,
-and it is cleared automatically when the hook's resource stops.
+`exports.aeterna_core:fw_set_money_check(resourceName)`; `resourceName` must equal `GetInvokingResource()` (a call made
+from inside `aeterna_core` is treated as `aeterna_core`), otherwise the call returns `false, 'not_owner'` and logs one
+`warn`. Core then calls `exports[resourceName]:aeterna_money_check(src, account, delta, reason)`. A hook returns
+`false` to refuse the move, which comes back as `false, 'refused'`. A hook that raises an error lets the move go
+ahead and logs one `warn` for that resource (fail open). A second registration returns `false, 'taken'`;
+`fw_set_money_check(nil)` clears the hook only for the resource that owns it (otherwise `false, 'not_owner'`), and it
+is cleared automatically when the hook's resource stops.
 
 ### Self-test hooks for package authors (server, 0.2)
 
