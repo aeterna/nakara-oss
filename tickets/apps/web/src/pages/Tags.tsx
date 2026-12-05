@@ -126,7 +126,7 @@ export const Tags: React.FC<TagsProps> = ({ guildId, locale }) => {
               className="form-control"
               value={formName}
               onChange={(e) => setFormName(e.target.value)}
-              placeholder="e.g. faq-rules"
+              placeholder={t('tagNamePlaceholder', locale)}
               pattern="^[a-z0-9-]{1,32}$"
               required
               style={{ width: '100%', padding: '0.5rem' }}
@@ -143,7 +143,7 @@ export const Tags: React.FC<TagsProps> = ({ guildId, locale }) => {
               rows={4}
               value={formContent}
               onChange={(e) => setFormContent(e.target.value)}
-              placeholder="Tag response text..."
+              placeholder={t('tagContentPlaceholder', locale)}
               maxLength={2000}
               required
               style={{ width: '100%', padding: '0.5rem' }}
@@ -174,7 +174,7 @@ export const Tags: React.FC<TagsProps> = ({ guildId, locale }) => {
             <tr>
               <th style={{ textAlign: 'left', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('tagName', locale)}</th>
               <th style={{ textAlign: 'left', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('tagContent', locale)}</th>
-              <th style={{ textAlign: 'right', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>Actions</th>
+              <th style={{ textAlign: 'right', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('actions', locale)}</th>
             </tr>
           </thead>
           <tbody>
