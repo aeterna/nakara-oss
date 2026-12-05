@@ -75,12 +75,6 @@ export async function putGateSettings(
   patch: GateSettingsPatch,
 ) {
   return await db.transaction(async (tx) => {
-    const [existing] = await tx
-      .select()
-      .from(gateSettings)
-      .where(eq(gateSettings.guild_id, guildId))
-      .limit(1);
-
     const has = <K extends keyof GateSettingsPatch>(key: K) => patch[key] !== undefined;
 
     const consentText = has('consent_text')
@@ -105,11 +99,35 @@ export async function putGateSettings(
         : undefined;
     const now = new Date();
 
+    if (serverId !== undefined && serverId !== null) {
+      const [server] = await tx
+        .select({ id: gameServers.id })
+        .from(gameServers)
+        .where(and(inGuild(gameServers, guildId), eq(gameServers.id, serverId)))
+        .limit(1);
+
+      if (!server) {
+        throw new GateError(
+          'not_found',
+          `Game server ${serverId} not found in guild ${guildId}`,
+        );
+      }
+    }
+
+    const selected = await tx
+      .select()
+      .from(gateSettings)
+      .where(eq(gateSettings.guild_id, guildId))
+      .limit(1);
+    let existing: typeof gateSettings.$inferSelect | undefined = selected[0];
+
     if (!existing) {
       if (consentText === undefined) {
         throw new GateError('invalid_transition', 'consent_text is required to create Gate settings');
       }
 
+      // Two concurrent creators both see no row. The unique guild_id makes the
+      // loser insert nothing; it then re-selects the winner's row and updates it.
       const [inserted] = await tx
         .insert(gateSettings)
         .values({
@@ -122,9 +140,31 @@ export async function putGateSettings(
           apply_open: applyOpen ?? true,
           updated_at: now,
         })
+        .onConflictDoNothing({ target: gateSettings.guild_id })
         .returning();
 
-      return inserted;
+      if (inserted) {
+        return inserted;
+      }
+
+      const [reloaded] = await tx
+        .select()
+        .from(gateSettings)
+        .where(eq(gateSettings.guild_id, guildId))
+        .limit(1);
+
+      if (!reloaded) {
+        throw new GateError('invalid_transition', 'Gate settings could not be created');
+      }
+
+      existing = reloaded;
+    }
+
+    if (requestedVersion !== undefined && requestedVersion < existing.consent_version) {
+      throw new GateError(
+        'invalid_transition',
+        `consent_version cannot go down from ${existing.consent_version} to ${requestedVersion}`,
+      );
     }
 
     const updateData: Partial<typeof gateSettings.$inferInsert> = { updated_at: now };
@@ -193,7 +233,10 @@ export async function createGateApplication(
       .limit(1);
 
     if (!settings) {
-      throw new GateError('not_found', `Gate settings not found for guild ${guildId}`);
+      throw new GateError('closed', `Gate is not configured for guild ${guildId}`);
+    }
+    if (!settings.enabled) {
+      throw new GateError('closed', `Gate is disabled for guild ${guildId}`);
     }
     if (!settings.apply_open) {
       throw new GateError('closed', `Gate applications are closed for guild ${guildId}`);
@@ -260,21 +303,34 @@ export async function createGateApplication(
       );
     }
 
-    const [application] = await tx
-      .insert(gateApplications)
-      .values({
-        guild_id: guildId,
-        user_id: userId,
-        status: 'pending',
-        answers_enc,
-        consent_version: input.consentVersion,
-        consent_at: now,
-        under_20: input.under20,
-        guardian_enc,
-        guardian_consent_at: input.under20 && input.guardian?.consent === true ? now : null,
-        updated_at: now,
-      })
-      .returning();
+    let application: typeof gateApplications.$inferSelect | null = null;
+    try {
+      [application] = await tx
+        .insert(gateApplications)
+        .values({
+          guild_id: guildId,
+          user_id: userId,
+          status: 'pending',
+          answers_enc,
+          consent_version: input.consentVersion,
+          consent_at: now,
+          under_20: input.under20,
+          guardian_enc,
+          guardian_consent_at: input.under20 && input.guardian?.consent === true ? now : null,
+          updated_at: now,
+        })
+        .returning();
+    } catch (err: any) {
+      // A concurrent application won the unique partial index race.
+      if (err?.code === '23505' || err?.cause?.code === '23505') {
+        throw new GateError('already_pending');
+      }
+      throw err;
+    }
+
+    if (!application) {
+      throw new GateError('already_pending');
+    }
 
     await tx.insert(gateConsents).values({
       guild_id: guildId,
@@ -485,8 +541,12 @@ export async function withdrawGateApplication(
   });
 }
 
+type GateTransaction = Parameters<Parameters<TicketsDb['transaction']>[0]>[0];
+
+const GATE_ACTION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 async function queueGateAction(
-  tx: any,
+  tx: GateTransaction,
   values: {
     guildId: string;
     applicationId: string;
@@ -506,7 +566,7 @@ async function queueGateAction(
     params: { identifier: values.identifier },
     status: 'queued',
     requested_by: values.requestedBy,
-    expires_at: new Date(values.now.getTime() + 60_000),
+    expires_at: new Date(values.now.getTime() + GATE_ACTION_TTL_MS),
   });
 }
 
@@ -721,6 +781,18 @@ export async function revokeGateApplication(
       .where(eq(gateApplications.id, id))
       .returning();
 
+    // An approve queued just before this revoke must not run after it.
+    await tx
+      .update(gameActions)
+      .set({ status: 'expired' })
+      .where(
+        and(
+          eq(gameActions.application_id, application.id),
+          eq(gameActions.action, 'gate.approve'),
+          eq(gameActions.status, 'queued'),
+        ),
+      );
+
     if (serverId) {
       for (const identifier of identifiers) {
         await queueGateAction(tx, {
@@ -744,7 +816,7 @@ export async function recordGateConsent(
   guildId: string,
   applicationId: string,
   consentVersion: number,
-  guardian: boolean = false,
+  _guardian: boolean = false,
   now: Date = new Date(),
 ) {
   return await db.transaction(async (tx) => {
@@ -789,6 +861,10 @@ export async function recordGateConsent(
       })
       .where(eq(gateApplications.id, applicationId));
 
+    // Guardian status is a property of the stored application, never of this call.
+    const storedGuardian =
+      application.under_20 && application.guardian_consent_at !== null;
+
     const [consent] = await tx
       .insert(gateConsents)
       .values({
@@ -796,7 +872,7 @@ export async function recordGateConsent(
         application_id: applicationId,
         consent_version: consentVersion,
         consented_at: now,
-        guardian,
+        guardian: storedGuardian,
       })
       .returning();
 
