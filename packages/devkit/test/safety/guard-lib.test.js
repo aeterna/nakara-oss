@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import undeclaredNetEvent from '../../src/safety/rules/undeclared-net-event.js';
 import { lua, of, oss, scan } from './helpers.js';
 
 const count = async (p, id) => of(await p, id).length;
@@ -64,4 +65,33 @@ test('guard library: runtime names are exempt only in aeterna_guard lib/server.l
   const other = await scan({ 'lib/server.lua': LIBRARY }, { ossJson: oss() });
   assert.equal(runtime(other, 'undeclared-net-event'), 1);
   assert.equal(runtime(other, 'undeclared-registered-command'), 1);
+});
+
+test('guard library: undeclared-net-event alone exempts runtime-built net names', () => {
+  // Run only this rule, with no registered-command rule marking the file first: the exemption must be
+  // intrinsic to the rule, not an artefact of rule order.
+  const f = {
+    rel: 'lib/server.lua',
+    side: 'server',
+    isServer: true,
+    isClient: false,
+    isNui: false,
+    refs: [{
+      path: 'RegisterNetEvent',
+      line: 6,
+      call: { args: [{ parts: [null], line: 6, kind: 'dynamic' }, { parts: ['guarded'], line: 6, kind: 'name', name: 'guarded', fn: null }] },
+    }],
+  };
+  const rctx = (resource) => ({
+    oss: { data: { resource } },
+    caps: { netEvents: { server: [], client: [] } },
+    used: { netServer: new Set(), netClient: new Set() },
+  });
+  const runtime = (ctx) => {
+    const found = [];
+    undeclaredNetEvent.check(f, ctx, (line, message) => found.push({ line, message }));
+    return found.filter((x) => /built at runtime/.test(x.message)).length;
+  };
+  assert.equal(runtime(rctx('aeterna_guard')), 0);
+  assert.equal(runtime(rctx('nakara_test')), 1);
 });
