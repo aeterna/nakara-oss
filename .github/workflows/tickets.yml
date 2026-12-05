@@ -37,7 +37,8 @@ jobs:
           if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             echo "run=true" >> "$GITHUB_OUTPUT"; echo "no usable base; running"; exit 0
           fi
-          if git diff --name-only "$base" HEAD | grep -qE '^(tickets/|packages/tickets/|\.github/workflows/tickets\.yml$)'; then
+          changed="$(git diff --name-only "$base" HEAD)"
+          if grep -qE '^(tickets/|packages/tickets/|\.github/workflows/tickets\.yml$)' <<< "$changed"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"; echo "no tickets changes; nothing to check"
