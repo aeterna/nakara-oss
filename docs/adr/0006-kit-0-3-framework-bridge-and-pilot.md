@@ -119,6 +119,10 @@ Facts from this repo (`origin/dev` `73d9e468`) that shape the decisions:
     - Before release: full CI on one commit (busted, vitest, `fivem-devkit check` and `safety`, the kit graph check,
       Trivy), the attestation, and a smoke test on the kit-test Qbox server and an ESX Legacy server, both installed
       with the recipe: clean start, F9 "Run all" with no FAIL, one player joins.
+    - **Lua 5.5.** FXServer Enhanced b180 (2026-12-03) runs Lua 5.5, where a `for` loop variable is constant. Kit code
+      must never assign to a loop variable, and runs on b177 and b180. ESX Legacy 1.16.4 itself fails on b180
+      (`es_extended` and `esx_lib` assign to loop variables; measured on the ESX test server 2026-12-05), so the ESX
+      smoke runs on b177 and the ESX README says so; `fivem-devkit doctor` warns on ESX with a Lua 5.5 server.
     - Version tags carry `-pilot.N` (`aeterna_core@0.3.0-pilot.1`, new packages `0.1.0-pilot.1`, Tickets
       `0.2.0-pilot.1`, devkit `0.2.0-pilot.1`). GitHub releases are marked pre-release; npm uses dist-tag `pilot`.
     - Every README and the site show a "Pilot" notice and a per-package table of what was tested and what was not.
