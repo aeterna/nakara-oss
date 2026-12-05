@@ -6,6 +6,12 @@ All notable changes to `nakara_tickets` are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+
+- `player.info` reads character data through `aeterna_core`'s `fw_player` export instead of calling a framework
+  directly. When `aeterna_core` is started, the result adds `citizenid` and the full `job` table (`name`, `label`,
+  `grade`, `gradeLabel`, `onDuty`); without it the result is unchanged.
+
 ## 0.1.1 - 2026-11-22
 
 ### Fixed
