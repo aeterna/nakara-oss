@@ -99,13 +99,16 @@ local router = Router.new({
 })
 
 --------------------------------------------------------------------------------
--- Identity: cid:<citizenid> from AeternaCore.fw, else lic:<license>. Server only.
+-- Identity: cid:<citizenid> from AeternaCore.fw, else lic:<license> only in standalone. Server only.
+-- A framework that has not loaded a character yet (character select) gets no key.
 --------------------------------------------------------------------------------
 
 local function whoOf(src)
     local ok, player = pcall(function() return AeternaCore.fw.player(src) end)
     local cid = ok and type(player) == 'table' and player.citizenid or nil
     if type(cid) == 'string' and cid ~= '' then return 'cid:' .. cid end
+    local okName, fwName = pcall(function() return AeternaCore.fw.name() end)
+    if not okName or fwName ~= 'standalone' then return nil end
     local okLicense, license = pcall(GetPlayerIdentifierByType, src, 'license')
     if okLicense and type(license) == 'string' and license ~= '' then return 'lic:' .. license end
     return nil

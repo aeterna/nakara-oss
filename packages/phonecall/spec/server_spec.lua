@@ -8,7 +8,8 @@ local resource = require('helpers.resource')
 local HERE = debug.getinfo(1, 'S').source:match('^@(.*)/[^/]*$') or '.'
 local DIR = HERE .. '/..'
 
--- opts = { fw = true, createResult = n, ringError = 'busy', mayWrite = boolean, noLicense = { [src] = true } }
+-- opts = { fw = true, fwName = 'qbx'|'standalone', createResult = n, ringError = 'busy', mayWrite = boolean,
+--          noLicense = { [src] = true } }
 local function boot(gamename, pmaStarted, opts)
     local o = opts or {}
     natives.reset({
@@ -47,6 +48,10 @@ local function boot(gamename, pmaStarted, opts)
     natives.stub_export('aeterna_core', 'fw_player', function(src)
         if not o.fw then return nil end
         return { src = src, citizenid = 'CID' .. tostring(src) }
+    end)
+    natives.stub_export('aeterna_core', 'fw_name', function()
+        if o.fwNameError then error('fw_name failed') end
+        return o.fwName or (o.fw and 'qbx' or 'standalone')
     end)
     natives.stub_export('aeterna_phonekit', 'addTile', function(app) kit.tiles[app.id] = app return true end)
     natives.stub_export('aeterna_phonekit', 'showApp', function(src, id, spec)
@@ -348,6 +353,38 @@ describe('aeterna_phonecall server', function()
             act(2, 'ring_1', '__answer')
             natives.fire('aeterna_core:fw:playerUnloaded', 2)
             assert.are.equal('dropped', stateTo(1).reason)
+        end)
+
+        it('a framework player with no character has no key and stores nothing', function()
+            local w = boot('gta5enhanced', false, { fwName = 'qbx' })
+            natives.fire('aeterna_phonekit:app', 1, { owner = 'aeterna_phonecall', id = 'phone' })
+            assert.is_nil(w.res.exports.getNumber(1))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC1))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:cid:CID1'))
+            assert.are.equal(0, #w.kit.shown)
+        end)
+
+        it('a failing framework name check is not standalone', function()
+            local w = boot('gta5enhanced', false, { fwNameError = true })
+            natives.fire('aeterna_phonekit:app', 1, { owner = 'aeterna_phonecall', id = 'phone' })
+            assert.is_nil(w.res.exports.getNumber(1))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC1))
+            assert.are.equal(0, #w.kit.shown)
+        end)
+
+        it('standalone falls back to the license key', function()
+            local w = boot('gta5enhanced', false, { fwName = 'standalone' })
+            natives.fire('aeterna_phonekit:app', 1, { owner = 'aeterna_phonecall', id = 'phone' })
+            assert.is_truthy(w.res.exports.getNumber(1))
+            assert.is_truthy(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC1))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:cid:CID1'))
+        end)
+
+        it('a loaded framework character keys by citizenid, not the license', function()
+            local w = boot('gta5enhanced', false, { fw = true, fwName = 'qbx' })
+            natives.fire('aeterna_phonekit:app', 1, { owner = 'aeterna_phonecall', id = 'phone' })
+            assert.is_truthy(natives.get_kvp('aeterna_phonecall:number:v1:cid:CID1'))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC1))
         end)
 
         it('sms_ab: A and B come from selftestStarted; the write waits for mayWrite', function()

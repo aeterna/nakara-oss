@@ -123,11 +123,14 @@ local sessions = {}
 local whoOnline = {}
 local gone = {}
 
--- `cid:<citizenid>` from AeternaCore.fw, else `lic:<license>`. The key shape stays the same so existing data loads.
+-- `cid:<citizenid>` from AeternaCore.fw, else `lic:<license>` only in standalone. The key shape stays the same so
+-- existing data loads. A framework that has not loaded a character yet (character select) gets no key.
 local function whoOf(src)
     local ok, player = pcall(function() return AeternaCore.fw.player(src) end)
     local cid = ok and type(player) == 'table' and player.citizenid or nil
     if type(cid) == 'string' and cid ~= '' then return 'cid:' .. cid end
+    local okName, fwName = pcall(function() return AeternaCore.fw.name() end)
+    if not okName or fwName ~= 'standalone' then return nil end
     local okLicense, license = pcall(GetPlayerIdentifierByType, src, 'license')
     if not okLicense or type(license) ~= 'string' or license == '' then return nil end
     return 'lic:' .. license
