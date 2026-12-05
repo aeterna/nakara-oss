@@ -198,7 +198,8 @@ describe('aeterna_pulse identity', function()
     it('never writes the salt to any log call', function()
         local h = boot({
             license = function(src)
-                return tonumber(src) == 42 and nil or 'license:p' .. tostring(src)
+                if tonumber(src) == 42 then return nil end
+                return 'license:p' .. tostring(src)
             end,
         })
         local salt = PulseIdentity.salt()
