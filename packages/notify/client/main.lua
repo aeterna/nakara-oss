@@ -11,6 +11,7 @@ local history = nil
 local motdController = nil
 local motdOpen = false
 local motdPaused = false
+local serverStandalone = nil -- from the server hello / playerLoaded relay
 local focusToken = nil
 local localeReady = false
 local selftest = nil -- 0.2: the client self-test in flight (Self-tests section at the end)
@@ -600,8 +601,14 @@ RegisterNetEvent('aeterna_notify:cl:countdown', function(msg)
     showCountdown(clean)
 end)
 
--- 0.3: the framework bridge's player-loaded signal, relayed by this resource's server.
-RegisterNetEvent('aeterna_notify:cl:playerLoaded', function()
+-- 0.3: the server's hello reply only teaches the standalone flag; the bridge's player-loaded relay shows the MOTD.
+RegisterNetEvent('aeterna_notify:cl:playerLoaded', function(payload)
+    if type(payload) == 'table' then
+        if type(payload.standalone) == 'boolean' then
+            serverStandalone = payload.standalone
+        end
+        if payload.hello == true then return end
+    end
     tryShowMotd()
 end)
 
@@ -644,6 +651,8 @@ end
 --------------------------------------------------------------------------------
 
 AddEventHandler('playerSpawned', function()
+    -- On qbx/esx the MOTD waits for the character through aeterna_notify:cl:playerLoaded.
+    if serverStandalone == false then return end
     tryShowMotd()
 end)
 
@@ -974,3 +983,8 @@ AddEventHandler('onResourceStop', function(resName)
 end)
 
 registerLayoutElements()
+
+-- Ask the server whether playerSpawned may show the MOTD (standalone only; qbx/esx wait for the character).
+CreateThread(function()
+    TriggerServerEvent('aeterna_notify:sv:hello')
+end)

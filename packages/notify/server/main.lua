@@ -68,6 +68,15 @@ local function getPlayerNameSafe(s)
     return nil
 end
 
+-- The bridge is server-only; the client cannot tell a framework from standalone by itself.
+local function isStandalone()
+    if not AeternaCore or type(AeternaCore.fw) ~= 'table' or type(AeternaCore.fw.name) ~= 'function' then
+        return false
+    end
+    local ok, name = pcall(AeternaCore.fw.name)
+    return ok and name == 'standalone'
+end
+
 local function getAnnounceQueue()
     if announceQueue then
         return announceQueue
@@ -213,13 +222,21 @@ AddEventHandler('playerDropped', function()
     actionTracker:drop(source)
 end)
 
+-- 0.3: a client hello tells the client whether playerSpawned may show the MOTD (standalone only), without showing it.
+RegisterNetEvent('aeterna_notify:sv:hello', function()
+    local src = source
+    if not AeternaCore or type(AeternaCore.rateLimit) ~= 'function' then return end
+    if not AeternaCore.rateLimit(src, 'aeterna_notify:sv:hello', 2, 5000) then return end
+    TriggerClientEvent('aeterna_notify:cl:playerLoaded', src, { standalone = isStandalone(), hello = true })
+end)
+
 -- 0.3: relay the framework bridge's player-loaded signal to that client, which shows the MOTD after loaded.
 AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
     local target = tonumber(src)
     if not target then return end
     if not AeternaCore or type(AeternaCore.rateLimit) ~= 'function' then return end
     if not AeternaCore.rateLimit(target, 'aeterna_notify:fw:playerLoaded', 5, 1000) then return end
-    TriggerClientEvent('aeterna_notify:cl:playerLoaded', target)
+    TriggerClientEvent('aeterna_notify:cl:playerLoaded', target, { standalone = isStandalone() })
 end)
 
 -- A countdown ends as cancelled when its owner resource stops, or when notify itself stops.
