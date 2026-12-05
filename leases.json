@@ -96,6 +96,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T04:03:22Z",
       "expires": "2026-12-05T08:03:22Z"
+    },
+    {
+      "id": "kit03-p1-D2d-dcf5734c",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-D2d",
+      "host": "mac",
+      "scope": [
+        "packages/tickets/**"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T04:03:43Z",
+      "expires": "2026-12-05T08:03:43Z"
     }
   ]
 }
