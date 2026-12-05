@@ -127,6 +127,26 @@ can hold the player's license; do not show it to players.
 Every record also fires the server-local event `aeterna_guard:violation` (`src`, `check`, `mode`, `action`, `detail`,
 `at`).
 
+## Self-tests / การทดสอบตัวเอง
+
+Eight rows in `aeterna_core`'s self-test runner ([spec § Self-tests](../../docs/specs/aeterna_guard.md#self-tests-03)).
+None of them touches a real player's money, kicks anyone, registers a real net event or command, or changes a mode.
+
+| Name | Kind | What it checks |
+| --- | --- | --- |
+| `event_pipeline` | headless | A guarded handler built with a fake source rejects a bad payload and the 11th call in the window |
+| `modes_default` | headless | Every check reports the mode its convars give (names only) |
+| `audit_record` | headless | One record written and read back with every field within its length |
+| `money_caps` | mock | The per-call and per-window caps refuse on a fake ledger and allow a small move |
+| `world_limits` | headless | The fake sender `test` over the explosion and entity limits is recorded; cancelled only in `enforce` |
+| `command_tiers` | headless | A guarded admin command refuses a source without the ACE and runs for the console |
+| `channel_targeted` | ped | `guard.channel.send` reaches only you once and refuses a broadcast |
+| `server_cfg` | headless | Compares `sv_scriptHookAllowed` / `sv_entityLockdown` with the recommended block; always PASS, names only |
+
+`AeternaGuard._selftestEvent` and `AeternaGuard._selftestCommand` exist only for these self-tests: they build the
+same guarded handler as `guard.event` / `guard.command` without registering anything. Do not use them in your
+resource.
+
 ## Capabilities
 
 What this resource is allowed to do to your server, from [`oss.json`](oss.json). Keep this table in sync with
@@ -140,7 +160,7 @@ What this resource is allowed to do to your server, from [`oss.json`](oss.json).
 | Convars read | `aeterna_guard_*`, `sv_scriptHookAllowed`, `sv_entityLockdown` |
 | Convars written | none |
 | Server net events (accepted from clients) | none |
-| Client net events (accepted from the server) | none |
+| Client net events (accepted from the server) | `aeterna_guard:cl:selftestPing` (self-test `channel_targeted` only) |
 | NUI | no |
 | Database tables | none (no DDL) |
 | Files written | none (audit and watchdog state in resource KVP) |
