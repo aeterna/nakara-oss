@@ -154,7 +154,8 @@ describe('aeterna_firsthour server storage', function()
     local warns, kv
 
     local function stubCore(player)
-        AeternaCore = {
+        -- server/store.lua and server/reward.lua read the real _G, so the stub must live there too.
+        _G.AeternaCore = {
             fw = {
                 player = player or function() return nil end,
                 money = { add = function() return true end },
@@ -162,7 +163,8 @@ describe('aeterna_firsthour server storage', function()
             },
             log = { warn = function(msg, fields) warns[#warns + 1] = { msg = msg, fields = fields } end },
         }
-        return AeternaCore
+        natives.track_global('AeternaCore')
+        return _G.AeternaCore
     end
 
     before_each(function()
@@ -178,17 +180,17 @@ describe('aeterna_firsthour server storage', function()
 
     describe('who()', function()
         it('uses the citizen id, then the license, then nil', function()
-            AeternaCore.fw.player = function() return { citizenid = 'ABC123' } end
+            _G.AeternaCore.fw.player = function() return { citizenid = 'ABC123' } end
             natives.stub('GetPlayerIdentifierByType', function() return 'license:xyz' end)
             assert.are.equal('cid:ABC123', FirsthourStore.who(1))
 
-            AeternaCore.fw.player = function() return nil end
+            _G.AeternaCore.fw.player = function() return nil end
             assert.are.equal('lic:license:xyz', FirsthourStore.who(1))
 
-            AeternaCore.fw.player = function() error('framework down') end
+            _G.AeternaCore.fw.player = function() error('framework down') end
             assert.are.equal('lic:license:xyz', FirsthourStore.who(1))
 
-            AeternaCore.fw.player = function() return { citizenid = '' } end
+            _G.AeternaCore.fw.player = function() return { citizenid = '' } end
             natives.stub('GetPlayerIdentifierByType', function() return nil end)
             assert.is_nil(FirsthourStore.who(1))
         end)
@@ -252,13 +254,13 @@ describe('aeterna_firsthour server storage', function()
             end
 
             local moneyCalls, itemCalls = {}, {}
-            AeternaCore.fw.money.add = function(src, account, amount, reason)
+            _G.AeternaCore.fw.money.add = function(src, account, amount, reason)
                 order[#order + 1] = 'money'
                 during = record.rewarded.s1
                 moneyCalls[#moneyCalls + 1] = { src, account, amount, reason }
                 return true
             end
-            AeternaCore.fw.item.add = function(src, name, count)
+            _G.AeternaCore.fw.item.add = function(src, name, count)
                 order[#order + 1] = 'item'
                 itemCalls[#itemCalls + 1] = { src, name, count }
                 return true
@@ -289,8 +291,8 @@ describe('aeterna_firsthour server storage', function()
             local record = freshRecord()
             record.rewarded.s1 = 'giving'
             local bridgeCalls = 0
-            AeternaCore.fw.money.add = function() bridgeCalls = bridgeCalls + 1 return true end
-            AeternaCore.fw.item.add = function() bridgeCalls = bridgeCalls + 1 return true end
+            _G.AeternaCore.fw.money.add = function() bridgeCalls = bridgeCalls + 1 return true end
+            _G.AeternaCore.fw.item.add = function() bridgeCalls = bridgeCalls + 1 return true end
 
             local status = FirsthourReward.give(7, 'cid:ABC123', record, 's1',
                 { money = { account = 'cash', amount = 1 } }, function() end)
@@ -303,11 +305,11 @@ describe('aeterna_firsthour server storage', function()
         it('stores the first bridge error as failed:<err> and tries every bridge call', function()
             local record = freshRecord()
             local itemCalls, moneyCalls = 0, 0
-            AeternaCore.fw.money.add = function()
+            _G.AeternaCore.fw.money.add = function()
                 moneyCalls = moneyCalls + 1
                 return false, 'unsupported'
             end
-            AeternaCore.fw.item.add = function()
+            _G.AeternaCore.fw.item.add = function()
                 itemCalls = itemCalls + 1
                 error('item boom')
             end
@@ -324,8 +326,8 @@ describe('aeterna_firsthour server storage', function()
             local record = freshRecord()
             local saveCalls, bridgeCalls = 0, 0
             local function save() saveCalls = saveCalls + 1 end
-            AeternaCore.fw.money.add = function() bridgeCalls = bridgeCalls + 1 return true end
-            AeternaCore.fw.item.add = function() bridgeCalls = bridgeCalls + 1 return true end
+            _G.AeternaCore.fw.money.add = function() bridgeCalls = bridgeCalls + 1 return true end
+            _G.AeternaCore.fw.item.add = function() bridgeCalls = bridgeCalls + 1 return true end
 
             assert.is_nil(FirsthourReward.give(7, 'cid:ABC123', record, 's1', nil, save))
             assert.is_nil(FirsthourReward.give(7, 'cid:ABC123', record, 's1', { items = {} }, save))
