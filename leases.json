@@ -2,18 +2,6 @@
   "version": 1,
   "leases": [
     {
-      "id": "kit03-p1-G3c-aec2a8b0",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-G3c",
-      "host": "mac",
-      "scope": [
-        "tickets/apps/server/src/routes/gate-staff.ts,tickets/apps/server/test/gate-staff.test.ts"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T04:45:46Z",
-      "expires": "2026-12-05T08:45:46Z"
-    },
-    {
       "id": "kit03-p1-N2b-07da35c5",
       "repo": "nakara-oss",
       "lane": "kit03-p1-N2b",
