@@ -15,13 +15,19 @@ local REGISTRATIONS = {
         expect = 'A small card in the corner shows "Self-test step 1 of 2" with a hint line; '
             .. 'after 2 s it changes to "2 of 2", then shows "Finished"',
     },
+    {
+        name = 'reward_give',
+        kind = 'ped',
+        destructive = true,
+        timeout = 15000,
+    },
 }
 
 for _, row in ipairs(REGISTRATIONS) do
     exports.aeterna_core:addSelftest(row.name, {
         kind = row.kind,
         players = 1,
-        destructive = false,
+        destructive = row.destructive or false,
         expect = row.expect,
         timeout = row.timeout,
     })
@@ -127,4 +133,48 @@ AddEventHandler('aeterna_core:selftest', function(runId, name)
     if not test then return end
     local ok, detail = test()
     exports.aeterna_core:reportSelftest(runId, name, ok == true, detail)
+end)
+
+-- reward_give is a ped row: core fires selftestStarted before sending the ped test to the presser.
+-- Only the presser's client report counts, so the result is sent to that client.
+local REWARD_NAME = PREFIX .. 'reward_give'
+
+local function sendReward(src, runId, name, state, detail)
+    TriggerClientEvent('aeterna_firsthour:cl:selftestReward', src, runId, name, state, detail)
+end
+
+AddEventHandler('aeterna_core:selftestStarted', function(runId, name, ctx)
+    if GetInvokingResource() ~= 'aeterna_core' then return end -- only core runs tests
+    if name ~= REWARD_NAME then return end
+    local src = tonumber(ctx and ctx.a)
+    if not src then return end
+
+    local core = AeternaCore
+    local fw = type(core) == 'table' and core.fw or nil
+    if type(fw) ~= 'table' or type(fw.name) ~= 'function'
+        or type(core.selftest) ~= 'table' or type(core.selftest.mayWrite) ~= 'function' then
+        sendReward(src, runId, name, 'fail', 'framework bridge missing')
+        return
+    end
+
+    if fw.name() == 'standalone' then
+        sendReward(src, runId, name, 'skip', 'unsupported')
+        return
+    end
+    if not core.selftest.mayWrite(runId, name) then
+        sendReward(src, runId, name, 'skip', 'writes not allowed')
+        return
+    end
+
+    local okAdd, errAdd = fw.money.add(src, 'cash', 1, 'aeterna_firsthour:selftest')
+    if not okAdd then
+        sendReward(src, runId, name, 'fail', 'add failed: ' .. tostring(errAdd))
+        return
+    end
+    local okRemove, errRemove = fw.money.remove(src, 'cash', 1, 'aeterna_firsthour:selftest')
+    if not okRemove then
+        sendReward(src, runId, name, 'fail', 'add ok; remove failed: ' .. tostring(errRemove))
+        return
+    end
+    sendReward(src, runId, name, 'pass', 'add+remove cash=1')
 end)

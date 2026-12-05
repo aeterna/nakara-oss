@@ -268,4 +268,36 @@ describe('aeterna_firsthour client', function()
         assert.are.equal('skip', selftestReports[1].status)
         assert.are.equal('tracker off', selftestReports[1].detail)
     end)
+
+    it('reports the reward_give result exactly as it is sent', function()
+        boot()
+        natives.advance(0)
+
+        natives.fire_net('aeterna_firsthour:cl:selftestReward', 0, 'r3-abcd',
+            'aeterna_firsthour.reward_give', 'pass', 'add+remove cash=1')
+
+        assert.are.equal(1, #selftestReports)
+        assert.are.equal('r3-abcd', selftestReports[1].runId)
+        assert.are.equal('aeterna_firsthour.reward_give', selftestReports[1].name)
+        assert.are.equal('pass', selftestReports[1].status)
+        assert.are.equal('add+remove cash=1', selftestReports[1].detail)
+    end)
+
+    it('ignores reward_give reports for another name or an unknown state', function()
+        boot()
+        natives.advance(0)
+
+        natives.fire_net('aeterna_firsthour:cl:selftestReward', 0, 'r4-abcd',
+            'aeterna_firsthour.reward_give', 'skip', 'valid baseline')
+        assert.are.equal(1, #selftestReports)
+
+        natives.fire_net('aeterna_firsthour:cl:selftestReward', 0, 'r4-abcd',
+            'aeterna_firsthour.tracker', 'pass', 'wrong name')
+        natives.fire_net('aeterna_firsthour:cl:selftestReward', 0, 'r4-abcd',
+            'aeterna_firsthour.reward_give', 'ready', 'wrong state')
+
+        assert.are.equal(1, #selftestReports)
+        assert.are.equal('aeterna_firsthour.reward_give', selftestReports[1].name)
+        assert.are.equal('skip', selftestReports[1].status)
+    end)
 end)
