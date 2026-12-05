@@ -66,17 +66,47 @@ export function allWords(parts) {
 }
 
 // net event registrations in a file → [{ api, name: parts, line, handler: Arg | null }]
-export const NET_REGISTER = new Set(['RegisterNetEvent', 'RegisterServerEvent', 'onNet', 'lib.callback.register']);
+export const NET_REGISTER = new Set(['RegisterNetEvent', 'RegisterServerEvent', 'onNet', 'lib.callback.register', 'AeternaGuard.event']);
 export const EVENT_HANDLER = new Set(['AddEventHandler', 'on']);
+
+// command registrations in a file → [{ api, arg: Arg, line }]
+export const COMMAND_REGISTER = new Set(['RegisterCommand', 'lib.addCommand', 'AeternaGuard.command']);
+
+// The guard library (aeterna_guard's lib/server.lua) registers the caller's event and command with a
+// name it receives as an argument, so the literal check cannot see it. That one file is exempt from
+// the "built at runtime" reports; no other file or resource is.
+const GUARD_LIBRARY = 'lib/server.lua';
+const guardLibraryModels = new WeakSet();
+
+export function isGuardLibrary(f, rctx) {
+  return f.rel === GUARD_LIBRARY && rctx?.oss?.data?.resource === 'aeterna_guard';
+}
 
 export function netRegistrations(f) {
   if (f.isNui) return [];
+  const guardLibrary = guardLibraryModels.has(f);
   const out = [];
   for (const r of f.refs) {
     if (!r.call || !NET_REGISTER.has(r.path)) continue;
-    const [name, handler] = r.call.args;
+    const [name] = r.call.args;
     if (!name) continue;
-    out.push({ api: r.path, name: name.parts, line: r.line, handler: handler ?? null });
+    // AeternaGuard.event(name, schema, opts, handler) — the handler is the fourth argument.
+    const handler = r.path === 'AeternaGuard.event' ? (r.call.args[3] ?? null) : (r.call.args[1] ?? null);
+    if (guardLibrary && literal(name.parts) === null) continue;
+    out.push({ api: r.path, name: name.parts, line: r.line, handler });
+  }
+  return out;
+}
+
+export function commandRegistrations(f, rctx) {
+  if (f.isNui) return [];
+  // Remember the guard library model: netRegistrations runs without rctx, but the registered-command
+  // rule sees the resource context first and marks the file (rules/index.js order).
+  if (isGuardLibrary(f, rctx)) guardLibraryModels.add(f);
+  const out = [];
+  for (const r of f.refs) {
+    if (!r.call || !COMMAND_REGISTER.has(r.path) || !r.call.args[0]) continue;
+    out.push({ api: r.path, arg: r.call.args[0], line: r.line });
   }
   return out;
 }
