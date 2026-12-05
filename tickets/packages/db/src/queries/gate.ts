@@ -25,7 +25,8 @@ export type GateErrorCode =
   | 'closed'
   | 'invalid_transition'
   | 'no_application'
-  | 'code_not_found';
+  | 'code_not_found'
+  | 'code_taken';
 
 export class GateError extends Error {
   readonly code: GateErrorCode;
@@ -511,7 +512,6 @@ async function queueGateAction(
 
 export interface ReviewGateApplicationOptions {
   note?: string | null;
-  linkCode?: string | null;
   now?: Date;
 }
 
@@ -598,22 +598,25 @@ export async function approveGateApplication(
         )
         .limit(1);
 
-      // The raw code is never stored, so a link action is queued only when the
-      // caller supplies the exact code that produced link_code_id.
-      if (
-        linked &&
-        opts.linkCode &&
-        hashGateLinkCode(opts.linkCode) === linked.code_hash
-      ) {
+      // The code was sealed while the application was pending. Open it now,
+      // queue the link action, and clear the sealed copy in the same transaction.
+      if (linked?.code_enc) {
+        const code = openBytes(key, linked.code_enc).toString('utf8');
+
         await queueGateAction(tx, {
           guildId,
           applicationId: application.id,
           serverId,
           action: 'gate.approve',
-          identifier: `link:${opts.linkCode}`,
+          identifier: `link:${code}`,
           requestedBy: reviewerId,
           now,
         });
+
+        await tx
+          .update(gateLinkCodes)
+          .set({ code_enc: null })
+          .where(eq(gateLinkCodes.id, linked.id));
       }
     }
 
@@ -807,6 +810,7 @@ export function hashGateLinkCode(code: string): string {
 
 export async function linkGateCode(
   db: TicketsDb,
+  key: Buffer,
   guildId: string,
   userId: string,
   code: string,
@@ -837,9 +841,16 @@ export async function linkGateCode(
       );
     }
 
+    // A pending application keeps the raw code sealed until staff approve it.
+    // An already-approved application queues the link action immediately.
+    const code_enc =
+      application.status === 'pending'
+        ? sealBytes(key, Buffer.from(code, 'utf8'))
+        : null;
+
     const [consumed] = await tx
       .update(gateLinkCodes)
-      .set({ used_by: userId, used_at: now })
+      .set({ used_by: userId, used_at: now, code_enc })
       .where(
         and(
           eq(gateLinkCodes.guild_id, guildId),
@@ -960,8 +971,28 @@ export async function createGateLinkCode(
 
   if (existing) return existing;
 
-  // The fallback row is expired or already used: replace its payload instead of
-  // handing a dead row back to the caller.
+  // A used row may be referenced by an application through link_code_id, so it
+  // must never be revived or overwritten.
+  const [conflict] = await db
+    .select()
+    .from(gateLinkCodes)
+    .where(
+      and(
+        eq(gateLinkCodes.guild_id, input.guildId),
+        eq(gateLinkCodes.server_id, input.serverId),
+        eq(gateLinkCodes.code_hash, codeHash),
+      ),
+    )
+    .limit(1);
+
+  if (conflict?.used_at) {
+    throw new GateError(
+      'code_taken',
+      `Gate link code ${codeHash} for server ${input.serverId} has already been used`,
+    );
+  }
+
+  // Only an expired, never-used fallback row may be revived.
   const [replaced] = await db
     .update(gateLinkCodes)
     .set({
@@ -971,12 +1002,14 @@ export async function createGateLinkCode(
       expires_at: expiresAt,
       used_by: null,
       used_at: null,
+      code_enc: null,
     })
     .where(
       and(
         eq(gateLinkCodes.guild_id, input.guildId),
         eq(gateLinkCodes.server_id, input.serverId),
         eq(gateLinkCodes.code_hash, codeHash),
+        isNull(gateLinkCodes.used_at),
       ),
     )
     .returning();

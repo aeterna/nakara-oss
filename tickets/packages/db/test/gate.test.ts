@@ -447,7 +447,7 @@ describe('Gate link codes', () => {
     await enableGate();
   });
 
-  it('stores only the hash, links a pending application and consumes the code once', async () => {
+  it('stores the hash plus a sealed code, links a pending application and consumes the code once', async () => {
     const now = new Date('2026-12-05T00:00:00Z');
     const created = await createGateLinkCode(db, {
       guildId: GUILD,
@@ -466,7 +466,7 @@ describe('Gate link codes', () => {
     expect(created.expires_at.getTime()).toBe(now.getTime() + 30 * 60 * 1000);
 
     const application = await createApplication();
-    const linked = await linkGateCode(db, GUILD, USER, 'ABCD2345', now);
+    const linked = await linkGateCode(db, KEY, GUILD, USER, 'ABCD2345', now);
     expect(linked.id).toBe(application.id);
     expect(linked.link_code_id).toBe(created.id);
 
@@ -478,10 +478,10 @@ describe('Gate link codes', () => {
     expect(consumed.used_at?.toISOString()).toBe(now.toISOString());
 
     await expect(
-      linkGateCode(db, GUILD, USER, 'ABCD2345', now),
+      linkGateCode(db, KEY, GUILD, USER, 'ABCD2345', now),
     ).rejects.toMatchObject({ code: 'code_not_found' });
     await expect(
-      linkGateCode(db, GUILD, USER, 'WRONG234', now),
+      linkGateCode(db, KEY, GUILD, USER, 'WRONG234', now),
     ).rejects.toMatchObject({ code: 'code_not_found' });
   });
 
@@ -497,7 +497,7 @@ describe('Gate link codes', () => {
     });
 
     await expect(
-      linkGateCode(db, GUILD, USER, 'NOLINK23', now),
+      linkGateCode(db, KEY, GUILD, USER, 'NOLINK23', now),
     ).rejects.toMatchObject({ code: 'no_application' });
 
     const [unused] = await db
@@ -508,7 +508,7 @@ describe('Gate link codes', () => {
     expect(unused.used_by).toBeNull();
 
     const application = await createApplication();
-    const linked = await linkGateCode(db, GUILD, USER, 'NOLINK23', now);
+    const linked = await linkGateCode(db, KEY, GUILD, USER, 'NOLINK23', now);
     expect(linked.id).toBe(application.id);
     expect(linked.link_code_id).toBe(created.id);
   });
@@ -528,7 +528,7 @@ describe('Gate link codes', () => {
       now,
     });
 
-    const linked = await linkGateCode(db, GUILD, USER, 'APPROVED', now);
+    const linked = await linkGateCode(db, KEY, GUILD, USER, 'APPROVED', now);
     expect(linked.link_code_id).toBe(created.id);
 
     const actions = await actionsFor(application.id);
@@ -539,12 +539,18 @@ describe('Gate link codes', () => {
       server_id: SERVER,
     });
     expect(actions[0].params).toEqual({ identifier: 'link:APPROVED' });
+
+    const [stored] = await db
+      .select()
+      .from(gateLinkCodes)
+      .where(eq(gateLinkCodes.id, created.id));
+    expect(stored.code_enc).toBeNull();
   });
 
-  it('derives the approve link action from link_code_id and checks the raw code hash', async () => {
+  it('queues exactly one link action at approval time and clears the sealed code', async () => {
     const now = new Date('2026-12-05T00:00:00Z');
     const application = await createApplication();
-    await createGateLinkCode(db, {
+    const created = await createGateLinkCode(db, {
       guildId: GUILD,
       serverId: SERVER,
       code: 'LINKED23',
@@ -552,47 +558,67 @@ describe('Gate link codes', () => {
       name: 'Linked',
       now,
     });
-    await linkGateCode(db, GUILD, USER, 'LINKED23', now);
+    await linkGateCode(db, KEY, GUILD, USER, 'LINKED23', now);
 
-    await approveGateApplication(db, KEY, GUILD, application.id, STAFF, {
-      now,
-      linkCode: 'LINKED23',
-    });
+    expect(await actionsFor(application.id)).toHaveLength(0);
+
+    const [sealed] = await db
+      .select()
+      .from(gateLinkCodes)
+      .where(eq(gateLinkCodes.id, created.id));
+    expect(sealed.code_enc).not.toBeNull();
+
+    await approveGateApplication(db, KEY, GUILD, application.id, STAFF, { now });
+
     const actions = await actionsFor(application.id);
+    const linkActions = actions.filter((action) =>
+      ((action.params as any).identifier as string).startsWith('link:'),
+    );
+    expect(linkActions).toHaveLength(1);
+    expect(linkActions[0].params).toEqual({ identifier: 'link:LINKED23' });
     expect(actions.map((a) => (a.params as any).identifier).sort()).toEqual(
       [`discord:${USER}`, 'link:LINKED23'].sort(),
     );
 
-    // A caller-supplied link code is ignored when the application has no link.
-    const unlinked = await createApplication({ userId: USER_2 });
-    await approveGateApplication(db, KEY, GUILD, unlinked.id, STAFF, {
-      now,
-      linkCode: 'RANDOM23',
-    });
-    const unlinkedActions = await actionsFor(unlinked.id);
-    expect(unlinkedActions).toHaveLength(1);
-    expect(unlinkedActions[0].params).toEqual({ identifier: `discord:${USER_2}` });
+    const [cleared] = await db
+      .select()
+      .from(gateLinkCodes)
+      .where(eq(gateLinkCodes.id, created.id));
+    expect(cleared.code_enc).toBeNull();
+  });
 
-    // A raw code whose hash does not match the linked row is not accepted.
-    const mismatched = await createApplication({ userId: 'user-gate-3' });
-    await createGateLinkCode(db, {
+  it('stores a pending link code sealed, never as the plain code bytes', async () => {
+    const now = new Date('2026-12-05T00:00:00Z');
+    await createApplication();
+    const created = await createGateLinkCode(db, {
       guildId: GUILD,
       serverId: SERVER,
-      code: 'LINKED34',
-      playerHash: 'e'.repeat(64),
-      name: 'Mismatched',
+      code: 'SECRET23',
+      playerHash: 'd'.repeat(64),
+      name: 'Sealed',
       now,
     });
-    await linkGateCode(db, GUILD, 'user-gate-3', 'LINKED34', now);
-    await approveGateApplication(db, KEY, GUILD, mismatched.id, STAFF, {
-      now,
-      linkCode: 'LINKED23',
-    });
-    const mismatchedActions = await actionsFor(mismatched.id);
-    expect(mismatchedActions).toHaveLength(1);
-    expect(mismatchedActions[0].params).toEqual({
-      identifier: 'discord:user-gate-3',
-    });
+
+    await linkGateCode(db, KEY, GUILD, USER, 'SECRET23', now);
+
+    const [row] = await db
+      .select()
+      .from(gateLinkCodes)
+      .where(eq(gateLinkCodes.id, created.id));
+    expect(row.code_enc).not.toBeNull();
+    expect(row.code_enc?.equals(Buffer.from('SECRET23', 'utf8'))).toBe(false);
+    expect(row.code_enc?.toString('utf8')).not.toContain('SECRET23');
+  });
+
+  it('approves an application without a link and queues no link action', async () => {
+    const now = new Date('2026-12-05T00:00:00Z');
+    const application = await createApplication();
+
+    await approveGateApplication(db, KEY, GUILD, application.id, STAFF, { now });
+
+    const actions = await actionsFor(application.id);
+    expect(actions).toHaveLength(1);
+    expect(actions[0].params).toEqual({ identifier: `discord:${USER}` });
   });
 
   it('refuses a server that does not belong to the guild', async () => {
@@ -617,7 +643,7 @@ describe('Gate link codes', () => {
     ).rejects.toMatchObject({ code: 'not_found' });
   });
 
-  it('returns a live fallback row and replaces an expired or used one', async () => {
+  it('returns a live fallback row and revives only an expired unused one', async () => {
     const now = new Date('2026-12-05T00:00:00Z');
     const first = await createGateLinkCode(db, {
       guildId: GUILD,
@@ -642,7 +668,10 @@ describe('Gate link codes', () => {
 
     await db
       .update(gateLinkCodes)
-      .set({ expires_at: new Date(now.getTime() - 1000) })
+      .set({
+        expires_at: new Date(now.getTime() - 1000),
+        code_enc: Buffer.from([1, 2, 3]),
+      })
       .where(eq(gateLinkCodes.id, first.id));
 
     const revived = await createGateLinkCode(db, {
@@ -659,26 +688,46 @@ describe('Gate link codes', () => {
     expect(revived.name).toBe('Revived');
     expect(revived.expires_at.getTime()).toBe(now.getTime() + 60_000);
     expect(revived.used_at).toBeNull();
+    expect(revived.code_enc).toBeNull();
+  });
 
+  it('refuses a used row with code_taken and leaves it unchanged', async () => {
+    const now = new Date('2026-12-05T00:00:00Z');
+    const used = await createGateLinkCode(db, {
+      guildId: GUILD,
+      serverId: SERVER,
+      code: 'TAKEN234',
+      playerHash: '4'.repeat(64),
+      name: 'Used',
+      now,
+    });
     await db
       .update(gateLinkCodes)
       .set({ used_by: USER, used_at: now })
-      .where(eq(gateLinkCodes.id, first.id));
+      .where(eq(gateLinkCodes.id, used.id));
 
-    const reused = await createGateLinkCode(db, {
-      guildId: GUILD,
-      serverId: SERVER,
-      code: 'RENEW234',
-      playerHash: '4'.repeat(64),
-      name: 'Reused',
-      now,
-      expiresAt: new Date(now.getTime() + 120_000),
-    });
-    expect(reused.id).toBe(first.id);
-    expect(reused.player_hash).toBe('4'.repeat(64));
-    expect(reused.name).toBe('Reused');
-    expect(reused.used_at).toBeNull();
-    expect(reused.used_by).toBeNull();
+    const [before] = await db
+      .select()
+      .from(gateLinkCodes)
+      .where(eq(gateLinkCodes.id, used.id));
+
+    await expect(
+      createGateLinkCode(db, {
+        guildId: GUILD,
+        serverId: SERVER,
+        code: 'TAKEN234',
+        playerHash: '5'.repeat(64),
+        name: 'Replacement',
+        now,
+        expiresAt: new Date(now.getTime() + 120_000),
+      }),
+    ).rejects.toMatchObject({ code: 'code_taken' });
+
+    const [after] = await db
+      .select()
+      .from(gateLinkCodes)
+      .where(eq(gateLinkCodes.id, used.id));
+    expect(after).toEqual(before);
   });
 
   it('does not link an expired code or a code from another guild', async () => {
@@ -695,7 +744,7 @@ describe('Gate link codes', () => {
       expiresAt: new Date(now.getTime() - 1000),
     });
     await expect(
-      linkGateCode(db, GUILD, USER, 'EXPIRED2', now),
+      linkGateCode(db, KEY, GUILD, USER, 'EXPIRED2', now),
     ).rejects.toMatchObject({ code: 'code_not_found' });
 
     await enableGate(GUILD_2, SERVER_2);
@@ -708,7 +757,7 @@ describe('Gate link codes', () => {
       now,
     });
     await expect(
-      linkGateCode(db, GUILD, USER, 'OTHER234', now),
+      linkGateCode(db, KEY, GUILD, USER, 'OTHER234', now),
     ).rejects.toMatchObject({ code: 'code_not_found' });
   });
 

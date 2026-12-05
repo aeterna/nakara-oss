@@ -269,6 +269,7 @@ export const gateLinkCodes = pgTable('gate_link_codes', {
   guild_id: text('guild_id').notNull(),
   server_id: uuid('server_id').notNull().references(() => gameServers.id, { onDelete: 'cascade' }),
   code_hash: text('code_hash').notNull(),
+  code_enc: bytea('code_enc'),
   player_hash: text('player_hash').notNull(),
   name: text('name').notNull(),
   created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
