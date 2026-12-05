@@ -2,18 +2,6 @@
   "version": 1,
   "leases": [
     {
-      "id": "kit03-w0a-60452119",
-      "repo": "nakara-oss",
-      "lane": "kit03-w0a",
-      "host": "mac",
-      "scope": [
-        "packages/core/server/fw/**,packages/core/import.lua,packages/core/fxmanifest.lua,packages/core/oss.json,packages/core/spec/fw_*"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T02:25:30Z",
-      "expires": "2026-12-05T06:25:30Z"
-    },
-    {
       "id": "kit03-w0b-be7a7835",
       "repo": "nakara-oss",
       "lane": "kit03-w0b",
