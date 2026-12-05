@@ -38,18 +38,6 @@
       "expires": "2026-12-05T08:23:12Z"
     },
     {
-      "id": "kit03-p1-H1-db418070",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-H1",
-      "host": "mac",
-      "scope": [
-        "packages/thai/fxmanifest.lua,packages/thai/oss.json,packages/thai/html/thai.css,packages/thai/NOTICE,packages/thai/README.md,packages/thai/CHANGELOG.md,packages/thai/spec/manifest_spec.lua"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T04:23:34Z",
-      "expires": "2026-12-05T08:23:34Z"
-    },
-    {
       "id": "kit03-p1-H2-aeff250f",
       "repo": "nakara-oss",
       "lane": "kit03-p1-H2",
