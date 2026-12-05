@@ -22,11 +22,28 @@ function formatTime(value: unknown): string {
   return date.toISOString();
 }
 
+function absoluteUrl(publicOrigin: string | undefined, path: string): string {
+  if (!publicOrigin) return path;
+  let origin: URL;
+  try {
+    origin = new URL(publicOrigin);
+  } catch {
+    return path;
+  }
+  if (origin.protocol !== 'http:' && origin.protocol !== 'https:') return path;
+  try {
+    return new URL(path, origin.origin).toString();
+  } catch {
+    return path;
+  }
+}
+
 function renderTranscript(
   ticket: any,
   messages: any[],
   attsByMsg: Map<string, any[]>,
-  locale: string
+  locale: string,
+  publicOrigin?: string
 ): string {
   const title = t(locale, 'transcript_title', { number: String(ticket.number) });
   const statusLabel = t(locale, 'transcript_status');
@@ -45,7 +62,10 @@ function renderTranscript(
     if (msgAtts.length > 0) {
       const links = msgAtts
         .map((att) => {
-          const url = `/api/v1/guilds/${encodeURIComponent(ticket.guild_id)}/attachments/${encodeURIComponent(att.id)}`;
+          const url = absoluteUrl(
+            publicOrigin,
+            `/api/v1/guilds/${encodeURIComponent(ticket.guild_id)}/attachments/${encodeURIComponent(att.id)}`
+          );
           return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(att.filename)}</a> (${escapeHtml(att.size)} bytes)`;
         })
         .join(', ');
@@ -149,7 +169,7 @@ export async function postTranscriptOnClose(
       }
     }
 
-    const html = renderTranscript(ticket, msgs, attsByMsg, locale);
+    const html = renderTranscript(ticket, msgs, attsByMsg, locale, ctx.publicOrigin);
     const number = String(ticket.number);
 
     if (Buffer.byteLength(html, 'utf8') > MAX_TRANSCRIPT_BYTES) {

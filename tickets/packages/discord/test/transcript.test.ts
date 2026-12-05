@@ -104,7 +104,12 @@ describe('postTranscriptOnClose (KE)', () => {
     return { ticket, cat };
   }
 
-  function makeCtx(ticket: any, settings: any, sendMessage: any): CloseHookContext {
+  function makeCtx(
+    ticket: any,
+    settings: any,
+    sendMessage: any,
+    publicOrigin?: string
+  ): CloseHookContext {
     return {
       port: { sendMessage } as any,
       db,
@@ -113,6 +118,7 @@ describe('postTranscriptOnClose (KE)', () => {
       category: {},
       guildSettings: settings,
       actorId: '111111111111111111',
+      publicOrigin,
       log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
     };
   }
@@ -142,6 +148,58 @@ describe('postTranscriptOnClose (KE)', () => {
     expect(html).toContain('Hello from the opener');
     expect(html).toContain('screenshot.png');
     expect(html).toContain(`/api/v1/guilds/${GUILD_ID}/attachments/`);
+  });
+
+  it('prefixes attachment links with publicOrigin when it is a valid http(s) origin', async () => {
+    const { ticket } = await seed({ withAttachment: true });
+    const sendMessage = vi.fn().mockResolvedValue({ id: 'sent' });
+    const ctx = makeCtx(
+      ticket,
+      { locale: 'en', log_channel_id: LOG_CHANNEL_ID },
+      sendMessage,
+      'https://tickets.example.com/'
+    );
+
+    await postTranscriptOnClose(ctx, ticket);
+
+    const html = sendMessage.mock.calls[0][1].files[0].attachment.toString('utf8');
+    expect(html).toContain(
+      `href="https://tickets.example.com/api/v1/guilds/${GUILD_ID}/attachments/`
+    );
+    expect(html).not.toContain(`href="/api/v1/guilds/${GUILD_ID}/attachments/`);
+  });
+
+  it('keeps attachment links relative when publicOrigin is not set', async () => {
+    const { ticket } = await seed({ withAttachment: true });
+    const sendMessage = vi.fn().mockResolvedValue({ id: 'sent' });
+    const ctx = makeCtx(
+      ticket,
+      { locale: 'en', log_channel_id: LOG_CHANNEL_ID },
+      sendMessage
+    );
+
+    await postTranscriptOnClose(ctx, ticket);
+
+    const html = sendMessage.mock.calls[0][1].files[0].attachment.toString('utf8');
+    expect(html).toContain(`href="/api/v1/guilds/${GUILD_ID}/attachments/`);
+    expect(html).not.toContain('https://tickets.example.com');
+  });
+
+  it('ignores a non-http(s) publicOrigin and keeps attachment links relative', async () => {
+    const { ticket } = await seed({ withAttachment: true });
+    const sendMessage = vi.fn().mockResolvedValue({ id: 'sent' });
+    const ctx = makeCtx(
+      ticket,
+      { locale: 'en', log_channel_id: LOG_CHANNEL_ID },
+      sendMessage,
+      'ftp://tickets.example.com/'
+    );
+
+    await postTranscriptOnClose(ctx, ticket);
+
+    const html = sendMessage.mock.calls[0][1].files[0].attachment.toString('utf8');
+    expect(html).toContain(`href="/api/v1/guilds/${GUILD_ID}/attachments/`);
+    expect(html).not.toContain('tickets.example.com');
   });
 
   it('does nothing when log_channel_id is unset', async () => {
