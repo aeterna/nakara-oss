@@ -457,6 +457,43 @@ describe('aeterna_invkit', function()
             assert.are.equal(1, #warns)
         end)
 
+        it('6d. server: standalone ignores the bridge citizenid and keys the character stash by license', function()
+            natives.reset({ resource = 'aeterna_invkit', side = 'server', invoker = 'house_res' })
+            natives.stub('GetResourceState', function() return 'missing' end)
+            natives.stub('GetPlayerIdentifierByType', function() return 'license:lic_1' end)
+            natives.stub('AeternaCore', {
+                log = {
+                    debug = function() end,
+                    info = function() end,
+                    warn = function() end,
+                    error = function() end,
+                },
+                t = function(k) return k end,
+                lang = function() return 'en' end,
+                rateLimit = function() return true end,
+                fw = {
+                    name = function() return 'standalone' end,
+                    player = function() return { citizenid = 'CIT_STANDALONE' } end,
+                },
+            })
+            natives.spy('RegisterCommand')
+            natives.stub_export('aeterna_core', 'addSelftest', function() return true end)
+            local res = resource.load_resource(DIR, 'server')
+            local core = AeternaCore
+
+            -- standalone: citizenid is nil and qbxStarted is false, so both scopes keep the license key
+            assert.are.equal('aeterna_stash:c:lic_1', res.exports.stashId(1, 'character'))
+            assert.are.equal('aeterna_stash:a:lic_1', res.exports.stashId(1, 'account'))
+
+            -- a framework with a loaded player keys the character stash by citizenid
+            core.fw.name = function() return 'qbx' end
+            assert.are.equal('aeterna_stash:c:CIT_STANDALONE', res.exports.stashId(1, 'character'))
+
+            -- a framework with no loaded player falls back to the license
+            core.fw.player = function() return nil end
+            assert.are.equal('aeterna_stash:c:lic_1', res.exports.stashId(1, 'character'))
+        end)
+
         it('6b. server: opens stashes, checks distance, and runs usable item flow with ox_inventory', function()
             natives.reset({
                 resource = 'aeterna_invkit',

@@ -623,6 +623,7 @@ describe('aeterna_phonekit 0.2 server under the harness', function()
             can = function() return true end,
             rateLimit = function() return true end,
             fw = {
+                name = function() return 'qbx' end,
                 player = function(src)
                     if tonumber(src) == 1 then return { citizenid = 'CID1' } end
                     return nil
@@ -690,6 +691,7 @@ describe('aeterna_phonekit 0.2 server under the harness', function()
             can = function() return true end,
             rateLimit = function() return true end,
             fw = {
+                name = function() return 'qbx' end,
                 player = function(src)
                     if tonumber(src) == 1 then return { citizenid = 'CID1' } end
                     return nil
@@ -807,12 +809,30 @@ describe('aeterna_phonekit 0.2 server under the harness', function()
         natives.fire_net('aeterna_phonekit:sv:battery', 2)
         assert.is_nil(api.battery(2))
 
-        -- a loaded player without a citizenid keeps the license key
+        -- a framework player without a citizenid has no character: no key, never the license
         AeternaCore.fw.player = function() return {} end
         natives.fire_net('aeterna_phonekit:sv:battery', 2)
-        assert.are.equal(100, api.battery(2))
-        api.setBattery(2, 50)
+        assert.is_nil(api.battery(2))
+        assert.is_nil(natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'))
+    end)
+
+    it('standalone ignores the bridge citizenid and keys by the license', function()
+        local api = boot()
+        AeternaCore.fw.name = function() return 'standalone' end
+        AeternaCore.fw.player = function(src) return { src = src, citizenid = 'license:abc' } end
+        natives.fire_net('aeterna_phonekit:sv:battery', 3)
+        assert.are.equal(100, api.battery(3))
+        api.setBattery(3, 50)
         assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'))
+        assert.is_nil(natives.get_kvp('aeterna_phonekit:device:v1:cid:license:abc'))
+    end)
+
+    it('a qbx character keys by citizenid, not the license', function()
+        local api = boot()
+        natives.fire_net('aeterna_phonekit:sv:battery', 1)
+        api.setBattery(1, 50)
+        assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1'))
+        assert.is_nil(natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'))
     end)
 end)
 

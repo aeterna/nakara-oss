@@ -135,16 +135,28 @@ local function fwPlayer(src)
     return nil
 end
 
--- `<who>`: nil while the framework bridge has no loaded character for this player.
+local function fwName()
+    local fw = AeternaCore and AeternaCore.fw
+    if not fw or type(fw.name) ~= 'function' then return nil end
+    local ok, name = pcall(fw.name)
+    if ok and type(name) == 'string' then return name end
+    return nil
+end
+
+-- `<who>`: in standalone the bridge's citizenid is the license, so ignore it and keep the 0.2 `lic:` key.
+-- Otherwise a framework character keys by citizenid; nil while no character is loaded (never the license).
 local function whoOf(src)
+    if fwName() == 'standalone' then
+        local license
+        if type(GetPlayerIdentifierByType) == 'function' then
+            local ok, id = pcall(GetPlayerIdentifierByType, src, 'license')
+            if ok then license = id end
+        end
+        return D.whoKey(nil, license)
+    end
     local player = fwPlayer(src)
     if not player then return nil end
-    local license
-    if type(GetPlayerIdentifierByType) == 'function' then
-        local ok, id = pcall(GetPlayerIdentifierByType, src, 'license')
-        if ok then license = id end
-    end
-    return D.whoKey(player.citizenid, license)
+    return D.whoKey(player.citizenid, nil)
 end
 
 local function activeOf(p)

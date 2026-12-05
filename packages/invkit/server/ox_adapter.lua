@@ -62,9 +62,16 @@ function A.getPlayerIdentifiers(src)
     local citizenid = nil
     local license = nil
     local player = fwPlayer(src)
+    local fw = AeternaCore and AeternaCore.fw
+    local standalone = false
+    if fw and type(fw.name) == 'function' then
+        local okName, name = pcall(fw.name)
+        standalone = okName and name == 'standalone'
+    end
 
     if player then
-        if type(player.citizenid) == 'string' and player.citizenid ~= '' then
+        -- Standalone's bridge citizenid is the license: leave it nil so stashId keeps the license account key.
+        if not standalone and type(player.citizenid) == 'string' and player.citizenid ~= '' then
             citizenid = player.citizenid
         end
         if type(player.license) == 'string' and player.license ~= '' then
@@ -87,7 +94,7 @@ function A.getPlayerIdentifiers(src)
     end
 
     return {
-        qbxStarted = player ~= nil,
+        qbxStarted = not standalone and player ~= nil,
         citizenid = citizenid,
         license = license,
     }

@@ -163,6 +163,21 @@ describe('aeterna_camera server under the harness', function()
         assert.are.equal('lic:license:p1', saved[1].args[2].who)
     end)
 
+    it('standalone ignores the bridge citizenid, qbx uses it, and no character has no key', function()
+        boot({ fw = true, fwName = 'standalone' })
+        assert.is_true(shootAndUpload(1).ok)
+        assert.are.equal('lic:license:p1', natives.emitted('local', 'aeterna_camera:saved')[1].args[2].who)
+
+        boot({ fw = true, fwName = 'qbx' })
+        assert.is_true(shootAndUpload(1).ok)
+        assert.are.equal('cid:CID1', natives.emitted('local', 'aeterna_camera:saved')[1].args[2].who)
+
+        boot({ fwName = 'qbx' })
+        open(1)
+        assert.is_nil(last('aeterna_camera:cl:viewfinder'))
+        assert.is_nil(next(files))
+    end)
+
     it('a loaded framework character keys photos by citizenid, not the license', function()
         boot({ fw = true, fwName = 'qbx' })
         local shot = shootAndUpload(1)
