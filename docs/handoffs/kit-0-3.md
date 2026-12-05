@@ -30,8 +30,7 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 ## Waiting on the owner
 
 - Merge ADR 0006 and ADR 0007 (proposed until merged) and PR #115 (P0). P2 opens one PR from `feat/kit03-p1` after it.
-- `aeterna_thai` word list size: the full ICU 79.1 list is 26,383 words, 625 KB (`words.js`); keep it or ask for a smaller list.
-- `aeterna_thai`: a second Thai font family or not; IBM Plex font name question; which ICU word list release (spec items marked "owner decides").
+- `aeterna_thai`: a second Thai font family or not; IBM Plex font name question; (spec items marked "owner decides").
 
 ## Not yet tested on a real FXServer (P3 must measure)
 
@@ -100,3 +99,4 @@ until the P0 pull request merges.
   entry over 40 characters removed, sorted) with `LICENSE-words.txt` and a NOTICE entry (Exempt: generated data).
   Tests with the real list from engineer run 20261205-135410-94d7b0 (`spec/words.test.js`, in `test:nui`). Full local
   CI again on `028b689e`: every command exit 0 (busted 1591/0 · nui 85/0 · tickets vitest 452/452 · safety 0 errors).
+- 2026-12-05 — The owner chose to keep the full ICU 79.1 word list (26,383 words, 625 KB). Spec § Dictionary updated.
