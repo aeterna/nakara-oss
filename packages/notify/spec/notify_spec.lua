@@ -469,10 +469,6 @@ describe('aeterna_notify', function()
                 end
                 return nil
             end)
-            natives.spy('GetResourceState', function(resName)
-                if resName == 'qbx_core' then return 'missing' end
-                return 'started'
-            end)
             natives.stub('AeternaCore', {
                 log = { debug = function() end, info = function() end, warn = function() end, error = function() end },
                 t = function(k) return (Locales and Locales.en and Locales.en[k]) or k end,
@@ -567,10 +563,6 @@ describe('aeterna_notify', function()
                     })
                 end
                 return nil
-            end)
-            natives.spy('GetResourceState', function(resName)
-                if resName == 'qbx_core' then return 'missing' end
-                return 'started'
             end)
             natives.stub('AeternaCore', {
                 log = { debug = function() end, info = function() end, warn = function() end, error = function() end },

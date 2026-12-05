@@ -33,6 +33,7 @@ CREATE TABLE "gate_link_codes" (
 	"guild_id" text NOT NULL,
 	"server_id" uuid NOT NULL,
 	"code_hash" text NOT NULL,
+	"code_enc" "bytea",
 	"player_hash" text NOT NULL,
 	"name" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,

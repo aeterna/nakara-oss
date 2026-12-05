@@ -5,6 +5,8 @@ AeternaCore = AeternaCore or {}
 local VALID = { qbx = true, esx = true, standalone = true }
 local current
 local loaded = {}
+local moneyCheck
+local moneyCheckWarned = {}
 
 local function warn(msg, fields)
     if AeternaCore.log and AeternaCore.log.warn then AeternaCore.log.warn(msg, fields) end
@@ -65,7 +67,71 @@ local function badAmount(amount)
         or math.floor(amount) ~= amount or amount <= 0 or amount > 1000000000
 end
 
+local function currentResource()
+    if type(GetCurrentResourceName) ~= 'function' then return 'aeterna_core' end
+    return GetCurrentResourceName() or 'aeterna_core'
+end
+
+-- The caller of an export: FiveM leaves GetInvokingResource() nil for a call from inside this resource.
+local function invokingResource()
+    local name = type(GetInvokingResource) == 'function' and GetInvokingResource() or nil
+    if type(name) == 'string' and name ~= '' then return name end
+    return currentResource()
+end
+
+local function storeMoneyCheck(check, caller)
+    if check.resource ~= caller then
+        warn('money check refused: resource name is not the caller', { resource = check.resource, caller = caller })
+        return false, 'not_owner'
+    end
+    if moneyCheck ~= nil then
+        warn('money check already registered', { resource = moneyCheck.resource })
+        return false, 'taken'
+    end
+    moneyCheckWarned[check.resource] = nil
+    moneyCheck = check
+    return true
+end
+
+local function clearMoneyCheck(caller)
+    if moneyCheck == nil then return true end
+    if moneyCheck.resource ~= caller then
+        warn('money check clear refused: caller does not own the hook', { resource = moneyCheck.resource, caller = caller })
+        return false, 'not_owner'
+    end
+    moneyCheck = nil
+    return true
+end
+
+local function moneyAllowed(src, account, delta, reason)
+    local check = moneyCheck
+    if not check then return true end
+    local ok, answer
+    if check.fn then
+        ok, answer = pcall(check.fn, src, account, delta, reason)
+    else
+        ok, answer = pcall(function()
+            return exports[check.resource]:aeterna_money_check(src, account, delta, reason)
+        end)
+    end
+    if not ok then
+        if not moneyCheckWarned[check.resource] then
+            moneyCheckWarned[check.resource] = true
+            warn('money check failed; allowing the move', { resource = check.resource, err = tostring(answer) })
+        end
+        return true
+    end
+    return answer ~= false
+end
+
 AeternaCore.fw = { money = {}, item = {} }
+
+function AeternaCore.fw.setMoneyCheck(fn)
+    local caller = currentResource()
+    if fn == nil then return clearMoneyCheck(caller) end
+    if type(fn) ~= 'function' then return false, 'type' end
+    return storeMoneyCheck({ resource = caller, fn = fn }, caller)
+end
 
 function AeternaCore.fw.name()
     return adapterName()
@@ -83,13 +149,28 @@ end
 function AeternaCore.fw.money.add(src, account, amount, reason)
     if badAccount(account) then return false, 'bad_account' end
     if badAmount(amount) then return false, 'bad_amount' end
-    return call('moneyAdd', false, src, account, amount, reason)
+    if not moneyAllowed(src, account, amount, reason) then return false, 'refused' end
+    local ok, err = call('moneyAdd', false, src, account, amount, reason)
+    if ok then
+        local balance = call('moneyGet', nil, src, account)
+        TriggerEvent('aeterna_core:fw:moneyChanged',
+            { src = src, account = account, delta = amount, reason = reason, balance = balance })
+    end
+    return ok, err
 end
 
 function AeternaCore.fw.money.remove(src, account, amount, reason)
     if badAccount(account) then return false, 'bad_account' end
     if badAmount(amount) then return false, 'bad_amount' end
-    return call('moneyRemove', false, src, account, amount, reason)
+    local delta = -amount
+    if not moneyAllowed(src, account, delta, reason) then return false, 'refused' end
+    local ok, err = call('moneyRemove', false, src, account, amount, reason)
+    if ok then
+        local balance = call('moneyGet', nil, src, account)
+        TriggerEvent('aeterna_core:fw:moneyChanged',
+            { src = src, account = account, delta = delta, reason = reason, balance = balance })
+    end
+    return ok, err
 end
 
 function AeternaCore.fw.item.count(src, name)
@@ -109,6 +190,12 @@ exports('fw_player', function(src) return AeternaCore.fw.player(src) end)
 exports('fw_money_get', function(src, account) return AeternaCore.fw.money.get(src, account) end)
 exports('fw_money_add', function(src, account, amount, reason) return AeternaCore.fw.money.add(src, account, amount, reason) end)
 exports('fw_money_remove', function(src, account, amount, reason) return AeternaCore.fw.money.remove(src, account, amount, reason) end)
+exports('fw_set_money_check', function(resourceName)
+    local caller = invokingResource()
+    if resourceName == nil then return clearMoneyCheck(caller) end
+    if type(resourceName) ~= 'string' or resourceName == '' then return false, 'type' end
+    return storeMoneyCheck({ resource = resourceName }, caller)
+end)
 exports('fw_item_count', function(src, name) return AeternaCore.fw.item.count(src, name) end)
 exports('fw_item_add', function(src, name, count, metadata) return AeternaCore.fw.item.add(src, name, count, metadata) end)
 exports('fw_item_remove', function(src, name, count) return AeternaCore.fw.item.remove(src, name, count) end)
@@ -155,6 +242,14 @@ AddEventHandler('esx:playerLoaded', function(src, player)
 end)
 AddEventHandler('esx:playerLogout', function(src, player)
     if adapterName() == 'esx' then fireUnloaded(eventSrc(src) or eventSrc(player)) end
+end)
+
+-- A hook is owned by the resource that registered it and goes away with that resource.
+AddEventHandler('onResourceStop', function(name)
+    if moneyCheck and moneyCheck.resource == name then
+        moneyCheck = nil
+        moneyCheckWarned[name] = nil
+    end
 end)
 
 -- A framework that starts after core re-runs detection on the next fw call.

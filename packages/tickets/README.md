@@ -17,7 +17,7 @@ See [ADR 0003](../../docs/adr/0003-nakara-tickets.md) for architecture and proto
 
 | Action | Required Resource | Exact Framework Call | Description |
 |---|---|---|---|
-| `player.info` | Standalone (`qbx_core` optional) | `exports.qbx_core.GetPlayer(playerId)` (optional) | Retrieves online player info (name, ping, coords, job). |
+| `player.info` | Standalone (`aeterna_core` optional) | `exports.aeterna_core.fw_player(playerId)` (optional) | Retrieves online player info (name, ping, coords, job). With `aeterna_core` started, adds character `citizenid` and the full `job` table (`name`, `label`, `grade`, `gradeLabel`, `onDuty`). |
 | `player.teleport` | Standalone | `SetEntityCoords(ped, x, y, z, ...)` | Teleports player to configured spot from `teleportSpots`. |
 | `player.revive` | `qbx_medical` | `exports.qbx_medical.Revive(playerSrc)` | Revives player when downed or dead. Off by default. |
 | `player.give_item` | `ox_inventory` | `exports.ox_inventory.CanCarryItem` then `exports.ox_inventory.AddItem` | Gives an allowed item up to configured max count. Off by default. |

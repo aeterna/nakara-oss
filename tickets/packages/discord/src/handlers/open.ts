@@ -56,7 +56,7 @@ export async function handleOpenButton(
           type: 4, // TextInput
           custom_id: f.id ?? f.customId ?? f.name,
           customId: f.id ?? f.customId ?? f.name,
-          label: f.label ?? f.name ?? 'Input',
+          label: f.label ?? f.name ?? t(locale, 'modal_input_fallback'),
           style: f.paragraph ? 2 : 1, // Paragraph vs Short
           required: Boolean(f.required),
           placeholder: f.placeholder ?? undefined,

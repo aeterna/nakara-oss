@@ -1,5 +1,5 @@
--- fw_conformance_spec.lua -- one suite for the three aeterna_core fw adapters. The qbx and esx
--- adapters are stubs until lanes D1 and D2; their real framework cases are marked pending below.
+-- fw_conformance_spec.lua -- one suite for the three aeterna_core fw adapters. The qbx and esx real
+-- framework cases live in fw_qbx_spec.lua and fw_esx_spec.lua; the stub cases below cover the placeholders.
 
 local natives = require('helpers.natives')
 local resource = require('helpers.resource')
@@ -104,8 +104,6 @@ describe('aeterna_core fw conformance', function()
             assert.are.same({ false, 'unsupported' }, { fw.money.add(1, 'cash', 1) })
             assert.are.same({ false, 'unsupported' }, { fw.item.add(1, 'water', 1) })
         end)
-        it('qbx real player, money and items', function() pending('lane D1') end)
-        it('esx real player, money, inventory and string grade', function() pending('lane D2') end)
     end)
 
     describe('server exports and events', function()

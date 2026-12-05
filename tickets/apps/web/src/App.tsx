@@ -13,6 +13,9 @@ import { Analytics } from './pages/Analytics.js';
 import { GameServers } from './pages/GameServers.js';
 import { Settings } from './pages/Settings.js';
 import { Privacy } from './pages/Privacy.js';
+import { GateApply } from './pages/GateApply.js';
+import { GateReview } from './pages/GateReview.js';
+import { Retention } from './pages/Retention.js';
 
 export type Page =
   | 'guilds'
@@ -23,8 +26,20 @@ export type Page =
   | 'blocks'
   | 'analytics'
   | 'servers'
+  | 'gate'
+  | 'retention'
   | 'settings'
   | 'privacy';
+
+function readApplyGuildId(): string | null {
+  const match = window.location.pathname.match(/^\/apply\/([^/]+)\/?$/);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
+}
 
 export const App: React.FC = () => {
   const [locale, setLocale] = useState<Locale>('th');
@@ -32,6 +47,8 @@ export const App: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState<Page>('guilds');
+  const [applyGuildId] = useState<string | null>(() => readApplyGuildId());
+  const [gateEnabled, setGateEnabled] = useState<boolean>(false);
 
   useEffect(() => {
     let mounted = true;
@@ -63,6 +80,27 @@ export const App: React.FC = () => {
       mounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!selectedGuildId) {
+      setGateEnabled(false);
+      return;
+    }
+
+    let mounted = true;
+    api
+      .getGateSettings(selectedGuildId)
+      .then(() => {
+        if (mounted) setGateEnabled(true);
+      })
+      .catch(() => {
+        if (mounted) setGateEnabled(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [selectedGuildId]);
 
   const handleLogout = async () => {
     try {
@@ -131,6 +169,22 @@ export const App: React.FC = () => {
                 onClick={() => setCurrentPage('analytics')}
               >
                 {t('analytics', locale)}
+              </button>
+              {gateEnabled && (
+                <button
+                  type="button"
+                  className={`nav-link ${currentPage === 'gate' ? 'active' : ''}`}
+                  onClick={() => setCurrentPage('gate')}
+                >
+                  {t('gate', locale)}
+                </button>
+              )}
+              <button
+                type="button"
+                className={`nav-link ${currentPage === 'retention' ? 'active' : ''}`}
+                onClick={() => setCurrentPage('retention')}
+              >
+                {t('pulseRetentionNav', locale)}
               </button>
               <button
                 type="button"
@@ -204,6 +258,8 @@ export const App: React.FC = () => {
           </div>
         ) : !me ? (
           <Login locale={locale} />
+        ) : applyGuildId ? (
+          <GateApply guildId={applyGuildId} locale={locale} />
         ) : currentPage === 'guilds' || !selectedGuildId ? (
           <GuildPicker
             guilds={me.guilds || []}
@@ -229,6 +285,10 @@ export const App: React.FC = () => {
           <GameServers guildId={selectedGuildId} locale={locale} />
         ) : currentPage === 'privacy' ? (
           <Privacy guildId={selectedGuildId} locale={locale} />
+        ) : currentPage === 'gate' ? (
+          <GateReview guildId={selectedGuildId} locale={locale} />
+        ) : currentPage === 'retention' ? (
+          <Retention guildId={selectedGuildId} locale={locale} />
         ) : (
           <Settings guildId={selectedGuildId} locale={locale} />
         )}

@@ -249,18 +249,19 @@ describe('aeterna_radial', function()
             assert.is_false(L.evalCondition({ vehicle = 'driver' }, { inVehicle = true, isDriver = false }))
         end)
 
-        it('evaluates jobs and grade conditions with qbx_core', function()
-            local ctx = { hasQbx = true, job = 'police', grade = 3 }
+        it('evaluates jobs and grade conditions with a framework', function()
+            local ctx = { hasFramework = true, job = 'police', grade = 3 }
             assert.is_true(L.evalCondition({ jobs = { 'police', 'sheriff' }, grade = 2 }, ctx))
             assert.is_false(L.evalCondition({ jobs = { 'police', 'sheriff' }, grade = 4 }, ctx))
             assert.is_false(L.evalCondition({ jobs = { 'ambulance' } }, ctx))
         end)
 
-        it('evaluates jobs as false when qbx_core is missing', function()
+        it('evaluates jobs as false when no framework is present, with the reworded warning', function()
             local warnings = {}
-            local ctx = { hasQbx = false, warn = function(m) warnings[#warnings + 1] = m end }
+            local ctx = { hasFramework = false, warn = function(m) warnings[#warnings + 1] = m end }
             assert.is_false(L.evalCondition({ jobs = { 'police' } }, ctx))
             assert.are.equal(1, #warnings)
+            assert.is_truthy(warnings[1]:find('needs a framework', 1, true))
         end)
 
         it('fails closed when ace is set and no can function is given', function()
@@ -340,7 +341,7 @@ describe('aeterna_radial', function()
             local ctxValid = {
                 inVehicle = true,
                 isDriver = true,
-                hasQbx = true,
+                hasFramework = true,
                 job = 'mechanic',
                 can = function(_, a) return a == 'aeterna.mechanic.repair' end,
             }
@@ -348,15 +349,15 @@ describe('aeterna_radial', function()
             local okUnknown = L.handleServerPick(1, 'res_a', 'nonexistent', reg, ctxValid)
             assert.is_false(okUnknown)
 
-            local ctxBadVeh = { inVehicle = true, isDriver = false, hasQbx = true, job = 'mechanic', can = function() return true end }
+            local ctxBadVeh = { inVehicle = true, isDriver = false, hasFramework = true, job = 'mechanic', can = function() return true end }
             local okVeh = L.handleServerPick(1, 'res_a', 'repair', reg, ctxBadVeh)
             assert.is_false(okVeh)
 
-            local ctxBadJob = { inVehicle = true, isDriver = true, hasQbx = true, job = 'taxi', can = function() return true end }
+            local ctxBadJob = { inVehicle = true, isDriver = true, hasFramework = true, job = 'taxi', can = function() return true end }
             local okJob = L.handleServerPick(1, 'res_a', 'repair', reg, ctxBadJob)
             assert.is_false(okJob)
 
-            local ctxBadAce = { inVehicle = true, isDriver = true, hasQbx = true, job = 'mechanic', can = function() return false end }
+            local ctxBadAce = { inVehicle = true, isDriver = true, hasFramework = true, job = 'mechanic', can = function() return false end }
             local okAce = L.handleServerPick(1, 'res_a', 'repair', reg, ctxBadAce)
             assert.is_false(okAce)
         end)
@@ -374,10 +375,10 @@ describe('aeterna_radial', function()
             reg:addSlot('res_a', { id = 'kick', label = 'Kick', parent = 'admin' }, 'server')
             reg:addSlot('res_a', { id = 'cops', label = 'Cops', when = { jobs = { 'police' } } }, 'server')
             reg:addSlot('res_a', { id = 'cuff', label = 'Cuff', parent = 'cops' }, 'server')
-            local deny = { hasQbx = true, job = 'taxi', can = function() return false end }
+            local deny = { hasFramework = true, job = 'taxi', can = function() return false end }
             assert.is_false(L.handleServerPick(1, 'res_a', 'kick', reg, deny))
             assert.is_false(L.handleServerPick(1, 'res_a', 'cuff', reg, deny))
-            local allow = { hasQbx = true, job = 'police', can = function() return true end }
+            local allow = { hasFramework = true, job = 'police', can = function() return true end }
             assert.is_true(L.handleServerPick(1, 'res_a', 'kick', reg, allow))
             assert.is_true(L.handleServerPick(1, 'res_a', 'cuff', reg, allow))
         end)
@@ -393,7 +394,7 @@ describe('aeterna_radial', function()
             local ctxValid = {
                 inVehicle = true,
                 isDriver = true,
-                hasQbx = true,
+                hasFramework = true,
                 job = 'mechanic',
                 can = function(_, a) return a == 'aeterna.mechanic.repair' end,
             }
@@ -448,10 +449,10 @@ describe('aeterna_radial', function()
             assert.are.equal('k1', child.slots[2].id)
         end)
 
-        it('warns once per slot when jobs are used without qbx_core', function()
+        it('warns once per slot when jobs are used without a framework', function()
             clientReg:addSlot('res_a', { id = 'cop', label = 'Cop', when = { jobs = { 'police' } } }, 'client')
             local warnings = {}
-            local ctx = { hasQbx = false, warn = function(m) warnings[#warnings + 1] = m end }
+            local ctx = { hasFramework = false, warn = function(m) warnings[#warnings + 1] = m end }
             L.ringFor({ clientReg }, nil, ctx)
             L.ringFor({ clientReg }, nil, ctx)
             assert.are.equal(1, #warnings)
@@ -561,7 +562,11 @@ describe('aeterna_radial', function()
             natives.stub('IsPlayerAceAllowed', function(src, ace) return tonumber(src) == 1 and ace == 'aeterna.radial.test' end)
             natives.stub('GetPlayerPed', function(src) return 100 + tonumber(src) end)
             natives.stub('GetVehiclePedIsIn', function() return inVehicle and 500 or 0 end)
-            natives.stub('GetResourceState', function() return 'missing' end)
+            natives.stub_export('aeterna_core', 'fw_name', function() return 'framework' end)
+            natives.stub_export('aeterna_core', 'fw_player', function(src)
+                return { src = tonumber(src), citizenid = 'c' .. tostring(src), name = 'P' .. tostring(src),
+                    job = { name = 'mechanic', label = 'Mechanic', grade = 3, gradeLabel = '3', onDuty = true } }
+            end)
             -- 0.2: server/selftest.lua registers the self-tests with aeterna_core on start.
             natives.stub_export('aeterna_core', 'addSelftest', function() return true end)
             local api = resource.load_resource(DIR, 'server', { externals = CORE }).exports
@@ -599,6 +604,24 @@ describe('aeterna_radial', function()
             assert.are.equal(1, picks[1].args[1])
             assert.are.same({ owner = 'res_a', id = 'car' }, picks[1].args[2])
 
+            -- 0.3: the job for the re-check comes from the server-only framework bridge.
+            natives.advance(1000)
+            assert.is_true(api.addSlot({ id = 'job', label = 'Job', when = { jobs = { 'mechanic' }, grade = 2 } }))
+            natives.fire_net('aeterna_radial:sv:select', 1, { owner = 'res_a', id = 'job' })
+            picks = natives.emitted('local', 'aeterna_radial:select')
+            assert.are.equal(2, #picks)
+            assert.are.same({ owner = 'res_a', id = 'job' }, picks[2].args[2])
+
+            natives.fire_net('aeterna_radial:sv:player', 1)
+            local info = natives.last_emitted('client', 'aeterna_radial:cl:player').args[1]
+            assert.is_true(info.hasFramework)
+            assert.are.equal('mechanic', info.job)
+            assert.are.equal(3, info.grade)
+            assert.is_true(info.onDuty)
+
+            fireAsCore('aeterna_core:fw:playerLoaded', 2)
+            assert.are.equal(2, natives.last_emitted('client', 'aeterna_radial:cl:loaded').target)
+
             -- A parent's group mark follows its children: re-sent when the first arrives and the last leaves.
             assert.is_true(api.addSlot({ id = 'kid', label = 'Kid', parent = 'open' }))
             local marks = natives.emitted('client', 'aeterna_radial:cl:slot')
@@ -615,7 +638,8 @@ describe('aeterna_radial', function()
             local before = #natives.emitted('client', 'aeterna_radial:cl:slot')
             natives.fire('onResourceStop', 'res_a')
             local after = natives.emitted('client', 'aeterna_radial:cl:slot')
-            assert.are.equal(before + 3, #after)
+            -- 0.3 adds a fourth root (the job slot) before the stop; each root is one broadcast removal.
+            assert.are.equal(before + 4, #after)
             assert.are.equal('remove', after[#after].args[1].op)
             natives.fire_net('aeterna_radial:sv:hello', 1)
             assert.are.equal(0, #natives.last_emitted('client', 'aeterna_radial:cl:slots').args[1].slots)
@@ -631,7 +655,6 @@ describe('aeterna_radial', function()
             natives.spy('SetNuiFocus')
             natives.spy('SetNuiFocusKeepInput')
             natives.stub('GetVehiclePedIsIn', function() return 0 end)
-            natives.stub('GetResourceState', function() return 'missing' end)
             natives.stub('IsEntityDead', function() return false end)
             natives.stub('IsPedRagdoll', function() return false end)
             natives.stub_export('aeterna_core', 'requestFocus', function() return 'tok_1' end)
@@ -705,7 +728,6 @@ describe('aeterna_radial', function()
             natives.stub('IsDisabledControlJustReleased', function() return false end)
             natives.stub('IsUsingKeyboard', function() return true end)
             natives.stub('GetVehiclePedIsIn', function() return 0 end)
-            natives.stub('GetResourceState', function() return 'missing' end)
             natives.stub('IsEntityDead', function() return env.dead end)
             natives.stub('IsPedRagdoll', function() return false end)
             natives.stub_export('aeterna_core', 'requestFocus', function() return 'tok_1' end)
@@ -773,6 +795,51 @@ describe('aeterna_radial', function()
             assert.is_true(env.api.isOpen())
             natives.advance(1)
             assert.is_true(natives.advance(100) > 10) -- not paused: the frame loop still runs every frame
+        end)
+
+        it('client: asks for the job, caches it, and refreshes on the loaded signal', function()
+            local env = loadClient()
+            assert.are.equal(1, #natives.emitted('server', 'aeterna_radial:sv:player'))
+            assert.is_true(env.api.addSlot({ id = 'cop', label = 'Cop', when = { jobs = { 'police' } } }))
+
+            local function opened()
+                local found
+                for _, call in ipairs(env.nui) do
+                    if type(call[1]) == 'table' and call[1].type == 'ring:open' then found = call[1] end
+                end
+                return found
+            end
+
+            env.commands['aeterna_radial_open']()
+            assert.are.equal(0, #opened().slots)
+            env.api.close()
+
+            natives.fire_net('aeterna_radial:cl:player', 1, { hasFramework = true, job = 'police', grade = 3, onDuty = true })
+            env.commands['aeterna_radial_open']()
+            assert.are.equal(1, #opened().slots)
+            env.api.close()
+
+            local before = #natives.emitted('server', 'aeterna_radial:sv:player')
+            natives.fire_net('aeterna_radial:cl:loaded', 1)
+            assert.are.equal(before + 1, #natives.emitted('server', 'aeterna_radial:sv:player'))
+
+            natives.fire_net('aeterna_radial:cl:player', 1, { hasFramework = false })
+            env.commands['aeterna_radial_open']()
+            assert.are.equal(0, #opened().slots)
+        end)
+
+        it('client: asks the server for the job once each time the menu opens', function()
+            local env = loadClient()
+            local function requests()
+                return #natives.emitted('server', 'aeterna_radial:sv:player')
+            end
+            assert.are.equal(1, requests())
+            env.commands['aeterna_radial_open']()
+            assert.are.equal(2, requests())
+            env.api.close()
+            env.commands['aeterna_radial_open']()
+            assert.are.equal(3, requests())
+            env.api.close()
         end)
 
         it('client: retries sv:hello once when no slots arrive', function()

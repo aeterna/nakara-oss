@@ -108,10 +108,7 @@ default advice in the README.
   `opaque-file` rule (average line length over 300).
 - Source: ICU's Thai break-iterator dictionary word list (`thaidict.txt` in the ICU source tree), under the Unicode
   License v3, a permissive licence compatible with MIT redistribution. The licence text goes into
-  `html/thai/LICENSE-words.txt` and the source and version into `NOTICE`. **ICU pin and list size:** owner decides
-  (owner decides; interim set 2026-12-05 by the Orchestrator). Interim: the latest ICU release at the time lane H runs; lane H measures the size of `words.js` (the full
-  list is in the order of 24,000 words, estimated 400–500 KB as UTF-8 JavaScript) and reports it so the owner can ask
-  for a smaller list. A list derived from LGPL or GPL sources (for example libthai's dictionary) is not
+  `html/thai/LICENSE-words.txt` and the source and version into `NOTICE`. **ICU pin and list size:** ICU 79.1, the full list (26,383 words, 625 KB as `words.js`); owner decided 2026-12-05. A list derived from LGPL or GPL sources (for example libthai's dictionary) is not
   accepted: the package is MIT and bundles no copyleft data (ADR 0006 decision 3 applies in spirit).
 - Words added by the owner: `AeternaThai.addWords(list)` at runtime (≤ 2,000 words, each 1–40 characters, Thai and
   Latin letters only), for names of places, jobs and brands in their city.

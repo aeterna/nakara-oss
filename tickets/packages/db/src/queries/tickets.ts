@@ -3,6 +3,7 @@ import type { TicketsDb } from '../index.js';
 import { tickets, ticketMembers, blocks, categories, auditLog } from '../schema.js';
 import { inGuild } from '../index.js';
 import { TicketError } from './errors.js';
+import { writeAudit } from './audit.js';
 import { nextState, type Transition, type TicketStatus } from '@nakara-tickets/core';
 
 export interface OpenTicketInput {
@@ -93,6 +94,14 @@ export async function openTicket(db: TicketsDb, input: OpenTicketInput) {
           answers: answers ?? null,
         })
         .returning();
+
+      await writeAudit(tx, {
+        guildId,
+        actorId: openerId,
+        kind: 'ticket.open',
+        target: ticket.id,
+        detail: { categoryId },
+      });
 
       // 4. Inserts the opener into ticket_members (role opener)
       await tx.insert(ticketMembers).values({

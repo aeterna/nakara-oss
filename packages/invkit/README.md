@@ -32,7 +32,7 @@ Personal stashes and a server-validated item-use progress registry around `ox_in
 
 | Key | Default | Meaning / ความหมาย |
 |---|---|---|
-| `Config.stash.scope` | `'character'` | `'character'` (one stash per character; uses `qbx_core` `citizenid` when started, else `license:`) or `'account'` (shared across characters of the same `license:`) / ขอบเขตตู้เก็บของ (`character` แยกตามตัวละคร หรือ `account` ใช้ร่วมกันทั้งบัญชี) |
+| `Config.stash.scope` | `'character'` | `'character'` (one stash per character; uses `AeternaCore.fw`'s `citizenid` when a player is loaded, else `license:`) or `'account'` (shared across characters of the same `license:`) / ขอบเขตตู้เก็บของ (`character` แยกตามตัวละคร หรือ `account` ใช้ร่วมกันทั้งบัญชี) |
 | `Config.stash.slots` | `40` | Number of stash slots / จำนวนช่องเก็บของ |
 | `Config.stash.maxWeight` | `100000` | Maximum stash weight in grams / น้ำหนักสูงสุด (กรัม) |
 | `Config.stash.label` | `'invkit.stash.label'` | Stash title or locale key / ชื่อตู้เก็บของหรือคีย์ภาษา |
@@ -119,7 +119,7 @@ Self-test events are accepted only from `aeterna_core` (the invoking resource), 
 
 | Test | Kind | Runs | What it checks | SKIP when |
 |---|---|---|---|---|
-| `aeterna_invkit.stash_id` | headless | server | Stash ids for both scopes, with and without qbx; no identifier or an unknown scope gives none | never |
+| `aeterna_invkit.stash_id` | headless | server | Stash ids for both scopes, with and without a loaded character; no identifier or an unknown scope gives none | never |
 | `aeterna_invkit.use_state_machine` | headless | server | A private use manager on a fake clock: done too early refused, busy while pending, done once, cancel, owner stop. No item is touched | never |
 | `aeterna_invkit.phone_item_map` | headless | server | `Config.phone.items` validates with nothing skipped and at least one item mapped | `Config.phone.enabled` not `true` |
 | `aeterna_invkit.stash_open` | ped | presser | Moves the presser to the first configured stash point, then 25 m + radius away from every point, and sends the same request as the bound key at each stop; at a stash point the stash must open (ox_inventory's `invOpen` state, closed again at once), away from every point the `invkit.stash.far` refusal must come. The presser is then put back where they stood. With `Config.stash.anywhere = true` one opening is enough. Timeout 30000 ms | ox_inventory not started, or no stash point configured |
@@ -142,8 +142,8 @@ fold screen and "no phone" toast look right is phonekit's own check; invkit cann
 
 ## Support scope / ขอบเขตการรองรับ
 
-- **Tested on / ทดสอบบน:** FXServer Enhanced & Legacy (cerulean, Lua 5.4, OneSync), `aeterna_core`, `aeterna_uikit`, `ox_inventory` 2.x, and optionally `qbx_core` 1.23+ and `ox_lib` 3.x.
-- **Supported / รองรับ:** Standalone servers with `ox_inventory` and Qbox servers (`qbx_core`), Thai and English locales via `setr aeterna_locale`.
+- **Tested on / ทดสอบบน:** FXServer Enhanced & Legacy (cerulean, Lua 5.4, OneSync), `aeterna_core`, `aeterna_uikit`, `ox_inventory` 2.x, optionally `ox_lib` 3.x, and the framework cases against `AeternaCore.fw` fakes.
+- **Supported / รองรับ:** Standalone servers with `ox_inventory`, Qbox 1.23 and ESX Legacy 1.16 through `aeterna_core` 0.3's `AeternaCore.fw`, Thai and English locales via `setr aeterna_locale`.
 - **Not supported / ไม่รองรับ:** Passing functions across exports in `registerUsable`, running stash/item features without `ox_inventory`, or server-side distance checks without OneSync.
 
 ## Capabilities

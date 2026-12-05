@@ -40,6 +40,7 @@ const gateway = await startGateway({
   db,
   pool,
   dataKey: config.TICKETS_DATA_KEY,
+  publicOrigin: config.PUBLIC_ORIGIN,
   log: console,
   storage,
 } as any);

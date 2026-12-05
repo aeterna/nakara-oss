@@ -123,22 +123,20 @@ local sessions = {}
 local whoOnline = {}
 local gone = {}
 
-local function qbxStarted()
-    return GetResourceState('qbx_core') == 'started'
-end
-
--- `cid:<citizenid>` with qbx_core, else `lic:<license>`; nil while qbx_core has no character loaded.
+-- In standalone the bridge's citizenid is the license, so ignore it and keep the 0.2 `lic:<license>` key. Otherwise
+-- `cid:<citizenid>`, and nil while no character is loaded (never the license). The key shape stays the same so
+-- existing data loads.
 local function whoOf(src)
-    if qbxStarted() then
-        local ok, player = pcall(function() return exports.qbx_core:GetPlayer(src) end)
-        local cid = ok and type(player) == 'table' and type(player.PlayerData) == 'table'
-            and player.PlayerData.citizenid or nil
-        if type(cid) ~= 'string' or cid == '' then return nil end
-        return 'cid:' .. cid
+    local okName, fwName = pcall(function() return AeternaCore.fw.name() end)
+    if okName and fwName == 'standalone' then
+        local okLicense, license = pcall(GetPlayerIdentifierByType, src, 'license')
+        if okLicense and type(license) == 'string' and license ~= '' then return 'lic:' .. license end
+        return nil
     end
-    local ok, license = pcall(GetPlayerIdentifierByType, src, 'license')
-    if not ok or type(license) ~= 'string' or license == '' then return nil end
-    return 'lic:' .. license
+    local ok, player = pcall(function() return AeternaCore.fw.player(src) end)
+    local cid = ok and type(player) == 'table' and player.citizenid or nil
+    if type(cid) == 'string' and cid ~= '' then return 'cid:' .. cid end
+    return nil
 end
 
 local function session(src)
@@ -785,13 +783,14 @@ local function dropSession(src, reason)
     sessions[src] = nil
 end
 
-AddEventHandler('QBCore:Server:OnPlayerUnload', function(src)
-    dropSession(tonumber(src) or source, 'dropped')
+AddEventHandler('aeterna_core:fw:playerUnloaded', function(src)
+    dropSession(tonumber(src), 'dropped')
 end)
 
-AddEventHandler('QBCore:Server:PlayerLoaded', function(player)
-    local src = type(player) == 'table' and type(player.PlayerData) == 'table' and player.PlayerData.source or nil
+AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
+    src = tonumber(src)
     if not src then return end
+    gone[src] = nil
     dropSession(src, 'dropped')
     if session(src) then refreshBadge(src) end
 end)
@@ -800,7 +799,6 @@ AddEventHandler('playerJoining', function()
     local src = tonumber(source)
     if not src then return end
     gone[src] = nil
-    if not qbxStarted() then session(src) end
 end)
 
 AddEventHandler('playerDropped', function()

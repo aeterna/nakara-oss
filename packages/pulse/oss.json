@@ -1,0 +1,15 @@
+{
+  "$schema": "../../oss.schema.json",
+  "name": "pulse",
+  "resource": "aeterna_pulse",
+  "capabilities": {
+    "http": [],
+    "commands": [],
+    "registeredCommands": ["aeterna_pulse_status", "aeterna_pulse_hash"],
+    "convars": { "read": ["aeterna_pulse_enabled"], "write": [] },
+    "netEvents": { "server": [], "client": [] },
+    "nui": false,
+    "db": { "tables": [], "ddl": false },
+    "files": { "write": [] }
+  }
+}

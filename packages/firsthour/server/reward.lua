@@ -1,0 +1,78 @@
+-- aeterna_firsthour reward delivery (docs/specs/aeterna_firsthour.md § Reward).
+-- The record is persisted as 'giving' before the bridge so a crash can never pay twice.
+
+FirsthourReward = {}
+local M = FirsthourReward
+
+local function warn(msg, fields)
+    if type(AeternaCore) == 'table' and type(AeternaCore.log) == 'table'
+        and type(AeternaCore.log.warn) == 'function' then
+        AeternaCore.log.warn(msg, fields)
+    end
+end
+
+local function hasReward(reward)
+    if type(reward) ~= 'table' then return false end
+    if type(reward.money) == 'table' then return true end
+    return type(reward.items) == 'table' and #reward.items > 0
+end
+
+local function errOrUnknown(err)
+    if type(err) == 'string' and err ~= '' then return err end
+    return 'unknown'
+end
+
+local function addMoney(src, money, id)
+    local reason = 'aeterna_firsthour:' .. FirsthourProgress.rewardKey(id)
+    local ok, result, err = pcall(function()
+        return AeternaCore.fw.money.add(src, money.account, money.amount, reason)
+    end)
+    if not ok then return false, tostring(result) end
+    if result == true then return true end
+    return false, errOrUnknown(err)
+end
+
+local function addItem(src, item)
+    local ok, result, err = pcall(function()
+        return AeternaCore.fw.item.add(src, item.name, item.count)
+    end)
+    if not ok then return false, tostring(result) end
+    if result == true then return true end
+    return false, errOrUnknown(err)
+end
+
+-- Returns 'given', 'failed:<err>' or the status already stored for this id (never pays twice).
+function M.give(src, who, record, id, reward, save)
+    if not hasReward(reward) then return nil end
+    local allowed, status, recovered = FirsthourProgress.beginReward(record, id)
+    if not allowed then
+        if recovered then
+            warn('aeterna_firsthour: reward was interrupted; not retrying', { who = who, id = id })
+            if type(save) == 'function' then save(who, record) end
+        end
+        return status
+    end
+
+    if type(save) == 'function' then save(who, record) end
+
+    local firstErr
+    if type(reward.money) == 'table' then
+        local ok, err = addMoney(src, reward.money, id)
+        if not ok then firstErr = err end
+    end
+    if type(reward.items) == 'table' then
+        for i = 1, #reward.items do
+            local item = reward.items[i]
+            if type(item) == 'table' then
+                local ok, err = addItem(src, item)
+                if not ok and firstErr == nil then firstErr = err end
+            end
+        end
+    end
+
+    status = FirsthourProgress.endReward(record, id, firstErr == nil, firstErr)
+    if type(save) == 'function' then save(who, record) end
+    return status
+end
+
+return M

@@ -20,13 +20,14 @@
     },
     "netEvents": {
       "server": [
-        "aeterna_notify:sv:action"
+        "aeterna_notify:sv:action",
+        "aeterna_notify:sv:hello"
       ],
       "client": [
         "aeterna_notify:cl:toast",
         "aeterna_notify:cl:announce",
         "aeterna_notify:cl:countdown",
-        "QBCore:Client:OnPlayerLoaded"
+        "aeterna_notify:cl:playerLoaded"
       ]
     },
     "nui": true,

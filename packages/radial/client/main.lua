@@ -11,7 +11,8 @@ local DEAD_ZONE = L.checkDeadZone(Config.deadZone, AeternaCore.log.warn)
 
 local clientReg = L.createRegistry(LIMITS)
 local serverReg = L.createRegistry(LIMITS)
-local warnedJobs = {}  -- slot key -> true, so a jobs slot without qbx_core warns once
+local warnedJobs = {}  -- slot key -> true, so a jobs slot without a framework warns once
+local playerInfo = { known = false, hasFramework = false, job = nil, grade = 0, onDuty = false }
 local menu = nil       -- { mode, token, session, ring, parent, parentIndex, hover, holding, paused }
 local session = 0
 local slotsReceived = false
@@ -26,25 +27,21 @@ local function vehicleState(ped)
     return GetPedInVehicleSeat(veh, -1) == ped and 'driver' or 'in', veh
 end
 
+-- The bridge is server-only, so the client caches the job its server sends and refreshes it on the loaded signal.
 local function conditionContext()
     local state = vehicleState(PlayerPedId())
-    local ctx = {
+    return {
         inVehicle = state ~= 'out',
         isDriver = state == 'driver',
-        hasQbx = GetResourceState('qbx_core') == 'started',
+        frameworkKnown = playerInfo.known,
+        hasFramework = playerInfo.hasFramework,
+        job = playerInfo.job,
+        grade = playerInfo.grade,
+        onDuty = playerInfo.onDuty,
         flags = clientReg.flags,
         warned = warnedJobs,
         warn = function(msg) AeternaCore.log.warn(msg) end,
     }
-    if ctx.hasQbx then
-        local ok, data = pcall(function() return exports.qbx_core:GetPlayerData() end)
-        local job = ok and type(data) == 'table' and data.job
-        if type(job) == 'table' then
-            ctx.job = job.name
-            ctx.grade = type(job.grade) == 'table' and tonumber(job.grade.level) or 0
-        end
-    end
-    return ctx
 end
 
 local function buildRing(parent)
@@ -203,6 +200,8 @@ local function open(mode)
     if not token then return end
     session = session + 1
     menu = { mode = mode, token = token, session = session, holding = mode == 'hold' }
+    -- Refresh the cached job once per open, so a job change shows on the next open; the server still re-checks picks.
+    TriggerServerEvent('aeterna_radial:sv:player')
     menu.ring = buildRing(nil)
     local strings = {}
     for i = 1, #LOCALE_KEYS do strings[LOCALE_KEYS[i]] = AeternaCore.t(LOCALE_KEYS[i]) end
@@ -320,6 +319,23 @@ RegisterNetEvent('aeterna_radial:cl:slot', function(msg)
     refresh()
 end)
 
+-- Job cache from this resource's server (the framework bridge lives on the server only).
+RegisterNetEvent('aeterna_radial:cl:player', function(info)
+    if type(info) ~= 'table' then return end
+    playerInfo = {
+        known = true,
+        hasFramework = info.hasFramework == true,
+        job = type(info.job) == 'string' and info.job ~= '' and info.job or nil,
+        grade = tonumber(info.grade) or 0,
+        onDuty = info.onDuty == true,
+    }
+    refresh()
+end)
+
+RegisterNetEvent('aeterna_radial:cl:loaded', function()
+    TriggerServerEvent('aeterna_radial:sv:player')
+end)
+
 AddEventHandler('onClientResourceStop', function(resource)
     if resource == RESOURCE then
         close()
@@ -415,9 +431,11 @@ RadialSelftestHooks = {
     inVehicle = function() return vehicleState(PlayerPedId()) ~= 'out' end,
 }
 
--- Ask for the server slots; ask once more if the first answer is lost (sv:hello allows 2 per 5 s).
+-- Ask for the server slots and the cached job. Ask for the slots once more if the first answer is lost
+-- (sv:hello allows 2 per 5 s).
 CreateThread(function()
     TriggerServerEvent('aeterna_radial:sv:hello')
+    TriggerServerEvent('aeterna_radial:sv:player')
     Wait(HELLO_RETRY_MS)
     if not slotsReceived then TriggerServerEvent('aeterna_radial:sv:hello') end
 end)
