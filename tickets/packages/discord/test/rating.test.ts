@@ -375,14 +375,105 @@ describe('rating handlers (acceptance tests s3, s4)', () => {
 
     vi.clearAllMocks();
 
-    // No guild name available in the context -> fall back to the existing prompt.
+    // No guild name available in the context -> the DM names the guild from the database.
     delete (ctx as any).guildName;
     await ratingOnClose(ctx);
 
     expect(sendDM).toHaveBeenCalledTimes(1);
+    const dbNamedContent = sendDM.mock.calls[0][1].content;
+    expect(dbNamedContent).toBe(
+      t('th', 'rating_dm_prompt', {
+        ticket: String(ticket.number),
+        guild: 'Stored Guild Name',
+      })
+    );
+    expect(dbNamedContent).toContain('Stored Guild Name');
+  });
+
+  it('s4c: rating DM uses the DB guild name, then falls back when the guilds row is missing', async () => {
+    const db = testDb.db;
+    const guildId = 'guild-dm-no-row';
+    const openerId = 'opener-dm-no-row';
+
+    await db.insert(guilds).values({ guild_id: guildId, name: 'DB Only Guild' });
+    const [cat] = await db
+      .insert(categories)
+      .values({
+        guild_id: guildId,
+        name: 'DM No Row',
+        parent_channel_id: 'chan-dm-no-row',
+        mode: 'thread',
+      })
+      .returning();
+
+    const [ticket] = await db
+      .insert(tickets)
+      .values({
+        guild_id: guildId,
+        number: 203,
+        category_id: cat.id,
+        opener_id: openerId,
+        claimer_id: 'staff-dm-no-row',
+        channel_id: 'chan-203',
+        status: 'closed',
+      })
+      .returning();
+
+    const sendMessage = vi.fn().mockResolvedValue({ id: 'msg-channel' });
+    const sendDM = vi.fn().mockResolvedValue({ id: 'msg-dm' });
+    const mockPort: DiscordPort & { sendDM: any } = {
+      createPrivateThread: vi.fn(),
+      addMember: vi.fn(),
+      sendMessage,
+      sendDM,
+      editMessage: vi.fn(),
+      showModal: vi.fn(),
+      replyEphemeral: vi.fn(),
+      deferReply: vi.fn(),
+      editReply: vi.fn(),
+      lockAndArchiveThread: vi.fn(),
+    };
+
+    const ctx: CloseHookContext = {
+      port: mockPort,
+      db,
+      dataKey: Buffer.alloc(32),
+      ticket,
+      category: cat,
+      guildSettings: { rating_dm: true, locale: 'en' },
+      actorId: 'staff-dm-no-row',
+      log: {
+        info: vi.fn(),
+        warn: vi.fn(),
+        error: vi.fn(),
+      },
+    };
+
+    // With a guilds row and no context name, the DM names the guild from the DB.
+    await ratingOnClose(ctx);
+
+    expect(sendDM).toHaveBeenCalledTimes(1);
+    const dbContent = sendDM.mock.calls[0][1].content;
+    expect(dbContent).toBe(
+      t('en', 'rating_dm_prompt', {
+        ticket: String(ticket.number),
+        guild: 'DB Only Guild',
+      })
+    );
+    expect(dbContent).toContain('DB Only Guild');
+
+    vi.clearAllMocks();
+
+    // With no guilds row and no context name, fall back to the generic prompt.
+    await db.delete(guilds).where(eq(guilds.guild_id, guildId));
+    await ratingOnClose(ctx);
+
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage.mock.calls[0][1].content).toBe(t('en', 'rating_prompt'));
+    expect(sendDM).toHaveBeenCalledTimes(1);
     const fallbackContent = sendDM.mock.calls[0][1].content;
-    expect(fallbackContent).toBe(t('th', 'rating_prompt'));
-    expect(fallbackContent).not.toContain('Aeterna Support');
+    expect(fallbackContent).toBe(t('en', 'rating_prompt'));
+    expect(fallbackContent).not.toContain('203');
   });
 
   it('s5: a rating submit writes exactly one ticket.rate audit row with score only; a refused repeat writes none', async () => {

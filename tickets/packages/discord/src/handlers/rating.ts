@@ -1,5 +1,5 @@
 import type { CloseHookContext, DiscordPort } from '../types.js';
-import { tickets, ratings, guildSettings, auditLog, inGuild, type TicketsDb } from '@nakara-tickets/db';
+import { tickets, ratings, guilds, guildSettings, auditLog, inGuild, type TicketsDb } from '@nakara-tickets/db';
 import { and, eq } from 'drizzle-orm';
 import { t } from '../i18n.js';
 
@@ -59,11 +59,32 @@ export async function ratingOnClose(ctx: CloseHookContext): Promise<void> {
   const content = t(locale, 'rating_prompt');
   const payload = { content, components, allowed_mentions: { parse: [] } };
 
+  const sendDm = Boolean(ctx.guildSettings?.rating_dm && ticket.opener_id);
+
   const guildCtx = ctx as CloseHookContext & {
     guildName?: string;
     guild?: { name?: string };
   };
-  const guildName = guildCtx.guildName ?? guildCtx.guild?.name;
+  let guildName = guildCtx.guildName ?? guildCtx.guild?.name;
+
+  // Resolve the server name from the database only when a DM will actually be sent.
+  if (sendDm && !guildName) {
+    try {
+      const [guild] = await db
+        .select({ name: guilds.name })
+        .from(guilds)
+        .where(eq(guilds.guild_id, guildId))
+        .limit(1);
+      if (guild?.name) {
+        guildName = guild.name;
+      }
+    } catch (err) {
+      if (typeof log?.error === 'function') {
+        log.error('Failed to load guild name for rating DM', err);
+      }
+    }
+  }
+
   const dmPayload =
     guildName && ticket.number != null
       ? {
@@ -87,7 +108,7 @@ export async function ratingOnClose(ctx: CloseHookContext): Promise<void> {
   }
 
   // If guildSettings.rating_dm is true, DM the opener once
-  if (ctx.guildSettings?.rating_dm && ticket.opener_id) {
+  if (sendDm) {
     try {
       if (typeof port.sendDM === 'function') {
         await port.sendDM(ticket.opener_id, dmPayload);
