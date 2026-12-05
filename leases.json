@@ -14,18 +14,6 @@
       "expires": "2026-12-05T07:25:11Z"
     },
     {
-      "id": "kit03-p1-D1b-d7f97c65",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-D1b",
-      "host": "mac",
-      "scope": [
-        "packages/core/server/fw/esx.lua,packages/core/spec/fw_esx_spec.lua"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T03:42:50Z",
-      "expires": "2026-12-05T07:42:50Z"
-    },
-    {
       "id": "kit03-p1-D1c-454f0b05",
       "repo": "nakara-oss",
       "lane": "kit03-p1-D1c",
