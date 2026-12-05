@@ -387,6 +387,19 @@ describe('aeterna_phonecall server', function()
             assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC1))
         end)
 
+        it('standalone ignores the bridge citizenid, and qbx without a character has no key', function()
+            local standalone = boot('gta5enhanced', false, { fw = true, fwName = 'standalone' })
+            natives.fire('aeterna_phonekit:app', 1, { owner = 'aeterna_phonecall', id = 'phone' })
+            assert.is_truthy(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC1))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:cid:CID1'))
+
+            local nochar = boot('gta5enhanced', false, { fwName = 'qbx' })
+            natives.fire('aeterna_phonekit:app', 1, { owner = 'aeterna_phonecall', id = 'phone' })
+            assert.is_nil(nochar.res.exports.getNumber(1))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:cid:CID1'))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC1))
+        end)
+
         it('sms_ab: A and B come from selftestStarted; the write waits for mayWrite', function()
             local w = boot('gta5enhanced', false, { mayWrite = true })
             local ctx = { kind = 'eye', side = 'client', a = 1, b = 2, destructive = true }

@@ -99,18 +99,20 @@ local router = Router.new({
 })
 
 --------------------------------------------------------------------------------
--- Identity: cid:<citizenid> from AeternaCore.fw, else lic:<license> only in standalone. Server only.
--- A framework that has not loaded a character yet (character select) gets no key.
+-- Identity: in standalone the bridge's citizenid is the license, so ignore it and keep the 0.2 lic:<license> key.
+-- Otherwise cid:<citizenid>; a framework with no character loaded yet (character select) gets no key. Server only.
 --------------------------------------------------------------------------------
 
 local function whoOf(src)
+    local okName, fwName = pcall(function() return AeternaCore.fw.name() end)
+    if okName and fwName == 'standalone' then
+        local okLicense, license = pcall(GetPlayerIdentifierByType, src, 'license')
+        if okLicense and type(license) == 'string' and license ~= '' then return 'lic:' .. license end
+        return nil
+    end
     local ok, player = pcall(function() return AeternaCore.fw.player(src) end)
     local cid = ok and type(player) == 'table' and player.citizenid or nil
     if type(cid) == 'string' and cid ~= '' then return 'cid:' .. cid end
-    local okName, fwName = pcall(function() return AeternaCore.fw.name() end)
-    if not okName or fwName ~= 'standalone' then return nil end
-    local okLicense, license = pcall(GetPlayerIdentifierByType, src, 'license')
-    if okLicense and type(license) == 'string' and license ~= '' then return 'lic:' .. license end
     return nil
 end
 
