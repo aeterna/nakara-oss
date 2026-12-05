@@ -14,18 +14,6 @@
       "expires": "2026-12-05T09:05:29Z"
     },
     {
-      "id": "kit03-p1-J4c-426aeb4c",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-J4c",
-      "host": "mac",
-      "scope": [
-        "tickets/apps/web/src/pages/Retention.tsx,tickets/apps/web/src/api.ts,tickets/apps/web/src/i18n.ts,tickets/apps/web/src/App.tsx,tickets/apps/web/test/retention.test.tsx"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T05:06:26Z",
-      "expires": "2026-12-05T09:06:26Z"
-    },
-    {
       "id": "kit03-p1-F4c1-c64a9fe8",
       "repo": "nakara-oss",
       "lane": "kit03-p1-F4c1",
