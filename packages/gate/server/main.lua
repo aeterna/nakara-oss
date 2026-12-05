@@ -107,6 +107,34 @@ local function newCode(license, name, send)
     if send then sendLink(code, license, name) end
     return code
 end
+local SWEEP_MS = 600000
+local function sweep()
+    local handle = StartFindKvp(LINK .. '*')
+    if handle == nil or handle == -1 then return 0 end
+    local removed = 0
+    while true do
+        local key = FindKvp(handle)
+        if not key then break end
+        local record = get(key)
+        if not record or type(record.exp) ~= 'number' or record.exp < now() then
+            DeleteResourceKvp(key)
+            if record and type(record.license) == 'string'
+                and GetResourceKvpString(LINKOF .. record.license) == key:sub(#LINK + 1) then
+                DeleteResourceKvp(LINKOF .. record.license)
+            end
+            removed = removed + 1
+        end
+    end
+    EndFindKvp(handle)
+    return removed
+end
+CreateThread(function()
+    while true do
+        Wait(SWEEP_MS)
+        local ok, err = pcall(sweep)
+        if not ok then AeternaCore.log.warn('gate: link code sweep failed', { err = tostring(err) }) end
+    end
+end)
 local warnedUrl = false
 local function applyUrl()
     local url = GetConvar('aeterna_gate_apply_url', '')
