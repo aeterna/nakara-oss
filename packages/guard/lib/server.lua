@@ -187,14 +187,13 @@ end
 -- guard.event
 --------------------------------------------------------------------------------
 
+-- FiveM coords are a vector3 on a real server (type 'vector3', not 'table'), so read the fields behind
+-- pcall from any indexable value; a table, a vector3 or anything else with numeric x/y/z works.
 local function coordsOf(value)
-    if type(value) ~= 'table' then
-        return nil
-    end
-    local x = tonumber(value.x)
-    local y = tonumber(value.y)
-    local z = tonumber(value.z)
-    if not x or not y or not z then
+    local ok, x, y, z = pcall(function()
+        return tonumber(value.x), tonumber(value.y), tonumber(value.z)
+    end)
+    if not ok or not x or not y or not z then
         return nil
     end
     return { x = x, y = y, z = z }
@@ -206,12 +205,15 @@ local function distanceTo(src, coords)
         return nil
     end
     local position = GetEntityCoords(ped)
-    if type(position) ~= 'table' then
+    local ok, px, py, pz = pcall(function()
+        return tonumber(position.x), tonumber(position.y), tonumber(position.z)
+    end)
+    if not ok or not px or not py or not pz then
         return nil
     end
-    local dx = (tonumber(position.x) or 0) - coords.x
-    local dy = (tonumber(position.y) or 0) - coords.y
-    local dz = (tonumber(position.z) or 0) - coords.z
+    local dx = px - coords.x
+    local dy = py - coords.y
+    local dz = pz - coords.z
     return math.sqrt(dx * dx + dy * dy + dz * dz)
 end
 

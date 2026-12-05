@@ -75,6 +75,25 @@ local function givePed(coords)
     natives.add_ped(1, { coords = coords })
 end
 
+local REAL_TYPE = type
+
+-- On a real server a vector3's type() is 'vector3', not 'table'; the busted helper returns a table.
+-- Swap in a type() that reports this one value as a vector3 while `fn` runs, then restore it.
+local function withVector3Type(value, fn)
+    type = function(v)
+        if v == value then
+            return 'vector3'
+        end
+        return REAL_TYPE(v)
+    end
+    local ok, a, b, c = pcall(fn)
+    type = REAL_TYPE
+    if not ok then
+        error(a, 0)
+    end
+    return a, b, c
+end
+
 --------------------------------------------------------------------------------
 -- Modes
 --------------------------------------------------------------------------------
@@ -410,6 +429,62 @@ describe('AeternaGuard.event in enforce', function()
         assert.are.equal('blocked', record.action)
         assert.are.equal('enforce', record.mode)
         assert.are.equal('far 100', record.detail)
+    end)
+
+    it('accepts opts.near.coords given as a vector3', function()
+        local guard = boot({ convars = modeConvar('enforce') })
+        givePed(vector3(1.0, 2.0, 3.0))
+        local coords = vector3(1.0, 2.0, 3.0)
+        local ok, err, seen = withVector3Type(coords, function()
+            return register(guard, {
+                near = { coords = coords, maxDist = 1.0 },
+            })
+        end)
+
+        assert.is_true(ok)
+        assert.is_nil(err)
+
+        natives.fire_net('demo:action', 1, { amount = 1 })
+
+        assert.are.equal(1, #seen)
+        assert.are.equal(0, #records())
+    end)
+
+    it('runs the handler in enforce when GetEntityCoords returns a vector3 inside maxDist', function()
+        local guard = boot({ convars = modeConvar('enforce') })
+        givePed(vector3(0.0, 0.0, 0.0))
+        local position = vector3(1.0, 2.0, 3.0)
+        natives.stub('GetEntityCoords', function() return position end)
+        local _, _, seen = register(guard, {
+            near = { coords = { x = 1.0, y = 2.0, z = 3.0 }, maxDist = 1.0 },
+        })
+
+        withVector3Type(position, function()
+            natives.fire_net('demo:action', 1, { amount = 1 })
+        end)
+
+        assert.are.equal(1, #seen)
+        assert.are.equal(0, #records())
+    end)
+
+    it('blocks with far <m> in enforce when GetEntityCoords returns a vector3 outside maxDist', function()
+        local guard = boot({ convars = modeConvar('enforce') })
+        givePed(vector3(0.0, 0.0, 0.0))
+        local position = vector3(10.0, 0.0, 0.0)
+        natives.stub('GetEntityCoords', function() return position end)
+        local _, _, seen = register(guard, {
+            near = { coords = { x = 0.0, y = 0.0, z = 0.0 }, maxDist = 2.0 },
+        })
+
+        withVector3Type(position, function()
+            natives.fire_net('demo:action', 1, { amount = 1 })
+        end)
+
+        assert.are.equal(0, #seen)
+        local record = lastRecord()
+        assert.are.equal('blocked', record.action)
+        assert.are.equal('enforce', record.mode)
+        assert.are.equal('far 10', record.detail)
     end)
 
     it('blocks a bucket mismatch before the handler', function()
