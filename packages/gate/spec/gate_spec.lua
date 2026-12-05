@@ -9,6 +9,19 @@ local function boot(opts)
         if name == 'nakara_tickets' then return opts.tickets and 'started' or 'missing' end
         return 'missing'
     end)
+    local kvp = natives.state().kvp
+    natives.stub('StartFindKvp', function(pattern)
+        local prefix = pattern:gsub('%*$', '')
+        local keys = {}
+        for key in pairs(kvp) do
+            if key:sub(1, #prefix) == prefix then keys[#keys + 1] = key end
+        end
+        table.sort(keys)
+        return { keys = keys, i = 0 }
+    end)
+    natives.stub('FindKvp', function(handle) handle.i = handle.i + 1; return handle.keys[handle.i] end)
+    natives.stub('EndFindKvp', function() end)
+    natives.spy('RegisterCommand')
     local registered = {}
     if opts.tickets then
         natives.stub_export('nakara_tickets', 'registerAction', function(name, schema, fn) registered[name] = { schema = schema, fn = fn } end)
@@ -46,6 +59,20 @@ describe('aeterna_gate resource', function()
         assert.is_truthy(d.text:find('ABCD-2345', 1, true))
         assert.are.equal('ABCD2345', natives.get_kvp('aeterna_gate:linkof:v1:license:abc'))
         assert.are.equal('link_code', sent[1][2][1].type)
+    end)
+    it('sweeps expired link codes every ten minutes and keeps live ones', function()
+        boot()
+        natives.set_kvp('aeterna_gate:link:v1:OLD23456', json.encode({ license = 'license:old', exp = os.time() - 1 }))
+        natives.set_kvp('aeterna_gate:linkof:v1:license:old', 'OLD23456')
+        natives.set_kvp('aeterna_gate:link:v1:NEW23456', json.encode({ license = 'license:new', exp = os.time() + 3600 }))
+        natives.set_kvp('aeterna_gate:linkof:v1:license:new', 'NEW23456')
+        natives.advance(599999)
+        assert.is_not_nil(natives.get_kvp('aeterna_gate:link:v1:OLD23456'))
+        natives.advance(1)
+        assert.is_nil(natives.get_kvp('aeterna_gate:link:v1:OLD23456'))
+        assert.is_nil(natives.get_kvp('aeterna_gate:linkof:v1:license:old'))
+        assert.is_not_nil(natives.get_kvp('aeterna_gate:link:v1:NEW23456'))
+        assert.is_not_nil(natives.get_kvp('aeterna_gate:linkof:v1:license:new'))
     end)
     it('approves, resolves links and revokes through the tickets actions', function()
         local registered = boot({ tickets = true })
