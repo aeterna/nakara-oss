@@ -145,13 +145,23 @@ async function executeAction(action) {
       const ped = typeof GetPlayerPed === 'function' ? GetPlayerPed(playerId) : null;
       const coords = (ped !== null && ped !== 0 && typeof GetEntityCoords === 'function') ? GetEntityCoords(ped) : null;
 
-      let job = null;
-      if (typeof GetResourceState === 'function' && GetResourceState('qbx_core') === 'started') {
+      const data = {
+        name,
+        ping,
+        coords,
+        job: null,
+      };
+
+      if (typeof GetResourceState === 'function' && GetResourceState('aeterna_core') === 'started') {
         try {
-          const qbxCore = getResourceExport('qbx_core');
-          if (qbxCore && typeof qbxCore.GetPlayer === 'function') {
-            const qbxPlayer = qbxCore.GetPlayer(playerId);
-            job = qbxPlayer?.PlayerData?.job?.name ?? null;
+          const core = getResourceExport('aeterna_core');
+          if (core && typeof core.fw_player === 'function') {
+            const fwPlayer = core.fw_player(Number(playerId));
+            if (fwPlayer && typeof fwPlayer === 'object') {
+              if (typeof fwPlayer.name === 'string' && fwPlayer.name !== '') data.name = fwPlayer.name;
+              if (fwPlayer.citizenid !== undefined) data.citizenid = fwPlayer.citizenid;
+              data.job = fwPlayer.job ?? null;
+            }
           }
         } catch {}
       }
@@ -159,12 +169,7 @@ async function executeAction(action) {
       result = {
         ok: true,
         code: 'done',
-        data: {
-          name,
-          ping,
-          coords,
-          job,
-        },
+        data,
       };
     }
   } else if (actionName === 'player.teleport') {
