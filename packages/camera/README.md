@@ -70,7 +70,7 @@ Server exports:
 | Export | Returns | Notes |
 |---|---|---|
 | `getPhoto(id)` | `{ id, who, ts, mode, bytes, path, urlPath }` or `nil` | |
-| `listPhotos(who)` | array of the same, newest first | `who` = `cid:<citizenid>` with `qbx_core`, else `lic:<license>` |
+| `listPhotos(who)` | array of the same, newest first | `who` = `cid:<citizenid>` from the `aeterna_core` framework bridge when a character is loaded, else `lic:<license>` |
 | `removePhoto(id, reason?)` | boolean | For moderation; `reason` ≤ 64 goes into the `removed` event (default `admin`) |
 | `available()` | boolean | `screenshot-basic` is started |
 
@@ -102,7 +102,7 @@ Registered with `aeterna_core` (run from `aeterna_testkit`): `id_and_path_guard`
 ## Support scope / ขอบเขตการรองรับ
 
 - **Tested on / ทดสอบบน:** busted specs only so far; the kit-test FXServer smoke steps in the spec have not been run yet. Which viewfinder natives work on FiveM Enhanced is not verified. / ยังทดสอบด้วย busted เท่านั้น
-- **Supported / รองรับ:** FiveM servers running `aeterna_core`, `aeterna_uikit`, `aeterna_notify` and `aeterna_phonekit`; photos with a pre-built `screenshot-basic`; character keys from `qbx_core` when started; Thai and English.
+- **Supported / รองรับ:** FiveM servers running `aeterna_core`, `aeterna_uikit`, `aeterna_notify` and `aeterna_phonekit`; photos with a pre-built `screenshot-basic`; character keys from `aeterna_core`'s framework bridge (Qbox or ESX) or the license identifier; Thai and English.
 - **Not supported / ไม่รองรับ:** photos without `screenshot-basic`; photo storage outside this resource's folder.
 
 ## Capabilities

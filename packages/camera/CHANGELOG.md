@@ -6,6 +6,10 @@ All notable changes to `aeterna_camera` are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Player identity now comes from `AeternaCore.fw.player` through `aeterna_core`'s framework bridge, and unload follows `aeterna_core:fw:playerUnloaded`. Requires `aeterna_core` 0.3. The stored key shape stays `cid:<citizenid>` or `lic:<license>`, so existing Qbox data still loads.
+
 ## [0.1.0] - 2026-11-23
 
 ### Added

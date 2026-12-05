@@ -1,5 +1,6 @@
 -- spec/server_spec.lua -- loads the real server scripts of aeterna_phonecall against the devkit harness with a
--- fake aeterna_phonekit and fake voice natives: tiles, a text from A to B, and a call from A to B on Enhanced.
+-- fake aeterna_phonekit, a fake AeternaCore.fw player and fake voice natives: tiles, a text from A to B, and a
+-- call from A to B on Enhanced.
 
 local natives = require('helpers.natives')
 local resource = require('helpers.resource')
@@ -7,7 +8,7 @@ local resource = require('helpers.resource')
 local HERE = debug.getinfo(1, 'S').source:match('^@(.*)/[^/]*$') or '.'
 local DIR = HERE .. '/..'
 
--- opts = { qbx = true, createResult = n, ringError = 'busy', mayWrite = boolean, noLicense = { [src] = true } }
+-- opts = { fw = true, createResult = n, ringError = 'busy', mayWrite = boolean, noLicense = { [src] = true } }
 local function boot(gamename, pmaStarted, opts)
     local o = opts or {}
     natives.reset({
@@ -19,7 +20,6 @@ local function boot(gamename, pmaStarted, opts)
         badges = {}, updates = {}, stopped = {} }
     natives.stub('GetResourceState', function(name)
         if name == 'pma-voice' and pmaStarted then return 'started' end
-        if name == 'qbx_core' and o.qbx then return 'started' end
         if name == 'aeterna_phonekit' or name == 'aeterna_core' then return 'started' end
         return 'missing'
     end)
@@ -44,8 +44,9 @@ local function boot(gamename, pmaStarted, opts)
     natives.stub('DeleteVoiceChannel', function(ch) voice.delete[#voice.delete + 1] = ch end)
     local pmaCalls = {}
     natives.stub_export('pma-voice', 'setPlayerCall', function(src, ch) pmaCalls[#pmaCalls + 1] = { src, ch } end)
-    natives.stub_export('qbx_core', 'GetPlayer', function(src)
-        return { PlayerData = { citizenid = 'CID' .. tostring(src), source = src } }
+    natives.stub_export('aeterna_core', 'fw_player', function(src)
+        if not o.fw then return nil end
+        return { src = src, citizenid = 'CID' .. tostring(src) }
     end)
     natives.stub_export('aeterna_phonekit', 'addTile', function(app) kit.tiles[app.id] = app return true end)
     natives.stub_export('aeterna_phonekit', 'showApp', function(src, id, spec)
@@ -337,15 +338,15 @@ describe('aeterna_phonecall server', function()
             assert.are.same({ 3 }, w.voice.delete)
         end)
 
-        it('qbx: PlayerLoaded keys the character by citizenid; OnPlayerUnload ends a call dropped', function()
-            local w = boot('gta5enhanced', false, { qbx = true })
-            natives.fire('QBCore:Server:PlayerLoaded', { PlayerData = { source = 1, citizenid = 'CID1' } })
-            natives.fire('QBCore:Server:PlayerLoaded', { PlayerData = { source = 2, citizenid = 'CID2' } })
+        it('fw: playerLoaded keys the character by citizenid; playerUnloaded ends a call dropped', function()
+            local w = boot('gta5enhanced', false, { fw = true })
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+            natives.fire('aeterna_core:fw:playerLoaded', 2)
             callB(w)
             assert.is_truthy(natives.get_kvp('aeterna_phonecall:number:v1:cid:CID2'))
             assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC2))
             act(2, 'ring_1', '__answer')
-            natives.fire('QBCore:Server:OnPlayerUnload', 2)
+            natives.fire('aeterna_core:fw:playerUnloaded', 2)
             assert.are.equal('dropped', stateTo(1).reason)
         end)
 
