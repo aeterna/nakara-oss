@@ -698,3 +698,41 @@ describe('AeternaGuard.drop', function()
         assert.are.equal(0, #dropCalls())
     end)
 end)
+
+--------------------------------------------------------------------------------
+-- guard._selftestEvent
+--------------------------------------------------------------------------------
+
+describe('AeternaGuard._selftestEvent', function()
+    it('builds a wrapper without registering a net event or changing the live mode', function()
+        local guard = boot()
+        local name = 'demo:selftest'
+        local seen = {}
+        local wrapper = guard._selftestEvent(name, SCHEMA, {}, function(src, clean)
+            seen[#seen + 1] = { src = src, clean = clean }
+        end, { src = 2147483646, mode = 'enforce' })
+
+        assert.is_function(wrapper)
+        assert.is_false(natives.is_net_event(name))
+        assert.are.equal(0, natives.handler_count(name))
+        assert.are.equal('observe', guard.mode('event'))
+
+        wrapper({ amount = 'many' })
+        assert.are.equal(0, #seen)
+        local bad = lastRecord()
+        assert.are.equal('blocked', bad.action)
+        assert.are.equal('enforce', bad.mode)
+        assert.is_truthy(bad.detail:find('amount: type', 1, true))
+
+        for i = 1, 11 do
+            wrapper({ amount = i })
+        end
+
+        assert.are.equal(10, #seen)
+        local list = records()
+        assert.are.equal(2, #list)
+        assert.are.equal('rate 10/10000', list[#list].detail)
+        assert.are.equal('enforce', list[#list].mode)
+        assert.are.equal('observe', guard.mode('event'))
+    end)
+end)

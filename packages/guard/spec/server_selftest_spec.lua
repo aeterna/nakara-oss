@@ -28,16 +28,6 @@ local function boot(opts)
     rawset(_G, 'AeternaGuard', nil)
     rawset(_G, 'GuardAudit', nil)
     rawset(_G, 'exports', nil)
-    rawset(_G, 'GetConvar', function(name, default)
-        local value = opts.convars[name]
-        if value ~= nil then
-            return value
-        end
-        if default ~= nil then
-            return default
-        end
-        return ''
-    end)
     assert(loadfile(CORE))()
     local clock = { seconds = opts.now or 1000 }
     AeternaCore.time.now = function() return clock.seconds end

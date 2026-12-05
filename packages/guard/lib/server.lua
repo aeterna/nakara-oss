@@ -302,29 +302,15 @@ local function rounded(distance)
     return tostring(math.floor(distance + 0.5))
 end
 
-function AeternaGuard.event(name, schema, opts, handler)
-    if type(name) ~= 'string' or name == '' then
-        return false, 'name'
-    end
-    if schema ~= false and type(schema) ~= 'table' then
-        return false, 'schema'
-    end
-    if type(handler) ~= 'function' then
-        return false, 'opts'
-    end
-    local config, err = validateOpts(opts)
-    if not config then
-        return false, err
-    end
-
-    local function guarded(...)
-        -- Capture the event source before any handler work; source is a FiveM global, not a parameter.
-        local src = source
+local function buildGuarded(name, schema, config, handler, ctx)
+    return function(...)
+        -- Capture the event source before any handler work; ctx.source reads the FiveM global by default.
+        local src = ctx.source()
         local numeric = tonumber(src) or 0
-        local mode = modes.event
+        local mode = ctx.mode()
 
         -- Checks 1-3 are enforced in both modes.
-        if numeric <= 0 or GetPlayerName(numeric) == nil then
+        if numeric <= 0 or not ctx.exists(numeric) then
             writeRecord('event', numeric, 'blocked', 'bad source', name, mode)
             return
         end
@@ -392,9 +378,56 @@ function AeternaGuard.event(name, schema, opts, handler)
 
         handler(numeric, clean)
     end
+end
 
-    RegisterNetEvent(name, guarded)
+local function validateEvent(name, schema, opts, handler)
+    if type(name) ~= 'string' or name == '' then
+        return false, 'name'
+    end
+    if schema ~= false and type(schema) ~= 'table' then
+        return false, 'schema'
+    end
+    if type(handler) ~= 'function' then
+        return false, 'opts'
+    end
+    local config, err = validateOpts(opts)
+    if not config then
+        return false, err
+    end
+    return config
+end
+
+function AeternaGuard.event(name, schema, opts, handler)
+    local config, err = validateEvent(name, schema, opts, handler)
+    if not config then
+        return false, err
+    end
+
+    local ctx = {
+        source = function() return source end,
+        exists = function(numeric) return GetPlayerName(numeric) ~= nil end,
+        mode = function() return modes.event end,
+    }
+    RegisterNetEvent(name, buildGuarded(name, schema, config, handler, ctx))
     return true
+end
+
+-- Internal: only for aeterna_guard's own self-test. Builds the same wrapper as AeternaGuard.event from
+-- an explicit source, player check and mode, so a test never has to replace a live server's natives or
+-- modes. It never registers a net event.
+function AeternaGuard._selftestEvent(name, schema, opts, handler, test)
+    local config, err = validateEvent(name, schema, opts, handler)
+    if not config then
+        return false, err
+    end
+
+    test = test or {}
+    local ctx = {
+        source = function() return test.src end,
+        exists = function(numeric) return numeric == test.src end,
+        mode = function() return test.mode end,
+    }
+    return buildGuarded(name, schema, config, handler, ctx)
 end
 
 --------------------------------------------------------------------------------
