@@ -28,6 +28,7 @@ tags:
   - name: data
   - name: bridge
   - name: discord
+  - name: gate
 
 security:
   - session: []
@@ -690,6 +691,118 @@ paths:
                   items: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }
                   next: { type: [string, 'null'] }
 
+  /api/v1/guilds/{guildId}/gate/applications:
+    parameters: [{ $ref: '#/components/parameters/guildId' }]
+    post:
+      operationId: postGateApplication
+      summary: Apply through the Gate (answers, consent, under-20 guardian consent); 3 per hour per user
+      tags: [gate]
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [consent, consentVersion, under20]
+              properties:
+                answers: { type: object, additionalProperties: { type: string, maxLength: 1000 } }
+                consent: { type: boolean, enum: [true] }
+                consentVersion: { type: integer }
+                under20: { type: boolean }
+                guardian:
+                  type: object
+                  properties:
+                    name: { type: string, maxLength: 80 }
+                    relation: { type: string, maxLength: 40 }
+                    consent: { type: boolean }
+      responses:
+        '201': { description: Created, pending }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/gate/form:
+    parameters: [{ $ref: '#/components/parameters/guildId' }]
+    get:
+      operationId: getGateForm
+      summary: The Gate application form for the logged-in user (consent text, questions, own latest application)
+      tags: [gate]
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/gate/applications/me:
+    parameters: [{ $ref: '#/components/parameters/guildId' }]
+    get:
+      operationId: getMyGateApplications
+      summary: The logged-in user's own Gate applications (status and dates only)
+      tags: [gate]
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/gate/applications/me/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/guildId' }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      operationId: withdrawMyGateApplication
+      summary: Withdraw an own pending application; answers and guardian data are deleted
+      tags: [gate]
+      security: [{ session: [], csrf: [] }]
+      responses:
+        '204': { description: Withdrawn }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/gate/applications/me/{id}/consent:
+    parameters:
+      - { $ref: '#/components/parameters/guildId' }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: postMyGateConsent
+      summary: Re-consent on an own pending application after the consent text changed
+      tags: [gate]
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [consent, consentVersion]
+              properties:
+                consent: { type: boolean, enum: [true] }
+                consentVersion: { type: integer }
+      responses:
+        '200': { description: Consent recorded }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/gate/link:
+    parameters: [{ $ref: '#/components/parameters/guildId' }]
+    post:
+      operationId: postGateLink
+      summary: Link a game link code to the user's pending or approved application; unknown, expired and used codes all answer 404
+      tags: [gate]
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string }
+      responses:
+        '200': { description: Linked }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /bridge/v1/pair:
     post:
       operationId: postBridgePair
