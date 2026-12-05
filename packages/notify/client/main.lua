@@ -516,10 +516,6 @@ local function closeMotd(dismiss)
     dropFocus()
 end
 
-local function isQbxStarted()
-    return type(GetResourceState) == 'function' and GetResourceState('qbx_core') == 'started'
-end
-
 local function registerLayoutElements()
     local defs = L.buildLayoutDefs(currentToastPosition(), translate('notify.announce.title'))
     for i = 1, #defs do
@@ -604,7 +600,8 @@ RegisterNetEvent('aeterna_notify:cl:countdown', function(msg)
     showCountdown(clean)
 end)
 
-RegisterNetEvent('QBCore:Client:OnPlayerLoaded', function()
+-- 0.3: the framework bridge's player-loaded signal, relayed by this resource's server.
+RegisterNetEvent('aeterna_notify:cl:playerLoaded', function()
     tryShowMotd()
 end)
 
@@ -647,7 +644,6 @@ end
 --------------------------------------------------------------------------------
 
 AddEventHandler('playerSpawned', function()
-    if isQbxStarted() then return end
     tryShowMotd()
 end)
 

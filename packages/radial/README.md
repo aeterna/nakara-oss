@@ -25,6 +25,8 @@ A radial menu for the AETERNA Starter Kit: a ring of 4–8 slots around the scre
    ensure aeterna_radial
    ```
 
+   This version reads jobs through `AeternaCore.fw`, the framework bridge added in `aeterna_core` 0.3.
+
 4. Players bind a key or a gamepad button in **Settings → Key Bindings → FiveM → "Open radial menu"**. The keyboard mapping suggests `F3` by default; the gamepad mapping has no default. The server owner can change or turn off defaults with `setr aeterna_keys` (see the `aeterna_core` README). / ผู้เล่นตั้งปุ่มเองใน Settings → Key Bindings → FiveM (คีย์บอร์ดตั้งต้น `F3` จอยไม่มีปุ่มตั้งต้น)
 
 ## Config / การตั้งค่า
@@ -53,7 +55,7 @@ Shared convars read via `aeterna_core`: `aeterna_locale` (`en` or `th`), `aetern
     parent = 'vehicle',          -- optional, id of a root slot of the same resource (makes it a group)
     when   = {                   -- optional; every present condition must hold
         vehicle = 'in',          -- 'in' | 'out' | 'driver'
-        jobs    = { 'mechanic' },-- ≤ 8 names, needs qbx_core
+        jobs    = { 'mechanic' },-- ≤ 8 names, needs a framework
         grade   = 2,             -- 0–100, needs jobs
         ace     = 'aeterna.garage.trunk', -- server slots only
         flags   = { 'near_car' },-- ≤ 4 names set with setFlag; all must be true
@@ -124,7 +126,7 @@ Self-test events are accepted only from `aeterna_core` (the invoking resource), 
 | Test | Kind | Runs | What it checks |
 |---|---|---|---|
 | `aeterna_radial.registry` | headless | server | A private registry: add, replace, `maxPerOwner`, `maxTotal`, a child of a child and a cross-owner parent refused, owner stop removes only its slots and flags |
-| `aeterna_radial.conditions` | headless | server | `vehicle` in/out/driver, `jobs` + `grade`, `jobs` false without `qbx_core`, `flags` all-true |
+| `aeterna_radial.conditions` | headless | server | `vehicle` in/out/driver, `jobs` + `grade`, `jobs` false without a framework, `flags` all-true |
 | `aeterna_radial.server_recheck` | ped | presser | On core's `aeterna_core:selftestStarted` the server registers a server slot with `when.vehicle = 'in'` and sends it to the presser alone. The client, on foot, sends a pick for it straight to the server; the server must drop it. An accepted pick makes the server take the slot back, which the client sees as FAIL. The slot is removed on core's server-side `aeterna_core:selftestEnd`. SKIP while the presser is in a vehicle |
 | `aeterna_radial.open_pick` | eye | presser | Adds six slots "Test 1" … "Test 6" and opens the ring, hovers each test slot (400 ms per step) and picks "Test 3" (a feed line says "picked Test 3"); then the card asks for the look |
 | `aeterna_radial.child_ring` | eye | presser | Adds a group with three children and opens the ring; the test picks the group, hovers the children (400 ms per step) and goes back; then the card asks for the look |
@@ -142,8 +144,8 @@ resources that are visible at the time.
 ## Support scope / ขอบเขตการรองรับ
 
 - **Tested on / ทดสอบบน:** busted specs only so far; the kit-test FXServer smoke steps in the spec have not been run yet. / ยังทดสอบด้วย busted เท่านั้น ยังไม่ได้ทดสอบบนเซิร์ฟเวอร์จริง
-- **Supported / รองรับ:** standalone FiveM servers running `aeterna_core` and `aeterna_uikit`; `jobs` conditions with `qbx_core`; custom CSS via `setr aeterna_theme`; Thai and English.
-- **Not supported / ไม่รองรับ:** passing functions between resources, a third ring level, `jobs` without `qbx_core` (such slots never show and log one `warn` each).
+- **Supported / รองรับ:** standalone FiveM servers running `aeterna_core` 0.3 or newer and `aeterna_uikit`; `jobs` conditions through `aeterna_core`'s framework bridge; custom CSS via `setr aeterna_theme`; Thai and English.
+- **Not supported / ไม่รองรับ:** passing functions between resources, a third ring level, `jobs` without a framework (such slots never show and log one `warn` each).
 
 ## Capabilities
 
@@ -156,8 +158,8 @@ What this resource is allowed to do to your server, from [`oss.json`](oss.json).
 | Registered commands | `aeterna_radial_open`, `+aeterna_radial_open`, `-aeterna_radial_open` |
 | Convars read | none |
 | Convars written | none |
-| Server net events (accepted from clients) | `aeterna_radial:sv:hello`, `aeterna_radial:sv:select` |
-| Client net events (accepted from the server) | `aeterna_radial:cl:slots`, `aeterna_radial:cl:slot` |
+| Server net events (accepted from clients) | `aeterna_radial:sv:hello`, `aeterna_radial:sv:player`, `aeterna_radial:sv:select` |
+| Client net events (accepted from the server) | `aeterna_radial:cl:slots`, `aeterna_radial:cl:slot`, `aeterna_radial:cl:player`, `aeterna_radial:cl:loaded` |
 | NUI | yes |
 | Database tables | none (no DDL) |
 | Files written | none |

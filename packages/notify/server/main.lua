@@ -213,6 +213,15 @@ AddEventHandler('playerDropped', function()
     actionTracker:drop(source)
 end)
 
+-- 0.3: relay the framework bridge's player-loaded signal to that client, which shows the MOTD after loaded.
+AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
+    local target = tonumber(src)
+    if not target then return end
+    if not AeternaCore or type(AeternaCore.rateLimit) ~= 'function' then return end
+    if not AeternaCore.rateLimit(target, 'aeterna_notify:fw:playerLoaded', 5, 1000) then return end
+    TriggerClientEvent('aeterna_notify:cl:playerLoaded', target)
+end)
+
 -- A countdown ends as cancelled when its owner resource stops, or when notify itself stops.
 AddEventHandler('onResourceStop', function(resName)
     if not countdown then return end

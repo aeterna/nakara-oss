@@ -10,7 +10,7 @@ Toast notifications (with action buttons), server-wide announcement and countdow
 
 - **Toasts (การแจ้งเตือนรายบุคคล):** Displays up to `Config.toast.max` (default `4`) toasts in any screen corner (`top-left`, `top-right`, `bottom-left`, `bottom-right`). Calling `notify` with an `id` already on screen replaces that toast in place and restarts its timer without jumping. Uses the same field names as `ox_lib`'s `lib.notify`.
 - **Announcements (ประกาศทั่วเซิร์ฟเวอร์):** Shows one top-centre banner at a time across all connected players, queuing up to `Config.announce.queue` (default `5`) announcements behind the current one and dropping overflow with a warning. Triggered from server exports or the ACE-checked `aeterna_announce` command.
-- **MOTD (ข้อความต้อนรับประจำวัน):** Configured in `config/motd.json` and shown once per `version` after spawn (`playerSpawned`, or `QBCore:Client:OnPlayerLoaded` when `qbx_core` is started, or via the `showMotd()` client export). "Don't show again" saves `version` to client KVP `aeterna_notify:motd_seen:v1`; "Continue" or ESC closes it for the current session. Coordinates NUI focus through `aeterna_core`.
+- **MOTD (ข้อความต้อนรับประจำวัน):** Configured in `config/motd.json` and shown once per `version` after spawn (`playerSpawned`, or the `aeterna_core` framework bridge's player-loaded signal, or via the `showMotd()` client export). "Don't show again" saves `version` to client KVP `aeterna_notify:motd_seen:v1`; "Continue" or ESC closes it for the current session. Coordinates NUI focus through `aeterna_core`.
 - **Optional `aeterna_layout` integration (รองรับการจัดวางผ่าน `aeterna_layout`):** Registers `toasts` and `announce` through local client events (`aeterna_layout:add`, `aeterna_layout:hello`, `aeterna_layout:apply`) with no hard dependency, so players can drag and scale both elements when `aeterna_layout` is running.
 - **Action buttons (ปุ่มบน Toast, 0.2):** A toast can carry up to two `actions`. Toasts never take focus, so a player presses them with the key mappings `+aeterna_notify_action1` / `+aeterna_notify_action2` (default keys `Y` and `U`; the button shows the player's binding), or with the mouse when another resource has already freed the cursor. The press closes the toast and goes back to the resource that created it (see *Events*). A toast that times out fires nothing.
 - **Merging and lifetime bar (รวม Toast ซ้ำ และแถบเวลา, 0.2):** Identical toasts (same owner, `type`, `title`, `description`) show as one toast with `×n` (`×99+` above 99) that keeps its place and restarts its timer. A 2 px bar shows the time left and is not drawn under reduced motion.
@@ -30,6 +30,8 @@ Toast notifications (with action buttons), server-wide announcement and countdow
    ensure aeterna_notify
    add_ace group.admin aeterna.notify.announce allow
    ```
+
+   This version uses `AeternaCore.fw`, the framework bridge added in `aeterna_core` 0.3.
 
 ## Config / การตั้งค่า
 
@@ -114,6 +116,7 @@ end)
 | `aeterna_notify:action` | client-local | `({ owner, toastId, action })` for a toast made by the client export; `owner` is the resource that called it, so filter on `owner == GetCurrentResourceName()` |
 | `aeterna_notify:action` | server-local | `(src, { owner, toastId, action })` for a toast made by the server export. The server checks the toast was sent to that player, the action is one of its ids, and the press came within `duration` + 2000 ms; each toast answers once. Open action toasts are kept per owner resource + `toastId`, at most 8 per player per owner, so one resource never replaces another's; resending the same `id` without actions drops that owner's record |
 | `aeterna_notify:countdownEnd` | server-local | `({ countdownId, cancelled })` |
+| `aeterna_notify:cl:playerLoaded` | server → client | no payload; the server relays `aeterna_core:fw:playerLoaded` so the client can show the MOTD after the player loaded |
 | `aeterna_notify:added` | client-local | a history entry, for every new or updated entry |
 
 A countdown banner shows the time left as `mm:ss`, counted down on each client from the `remainingMs` the server sends; the server is the clock that ends it. It is sent again at each mark (a player who joined late sees it from the next mark on) and goes ahead of the normal announcement queue without counting against it. One showing stays up for 8 s, or until zero when no more than 16 s are left.
@@ -128,8 +131,8 @@ A countdown banner shows the time left as `mm:ss`, counted down on each client f
 
 ## Support scope / ขอบเขตการรองรับ
 
-- **Tested on / ทดสอบบน:** FXServer Enhanced & Legacy (cerulean, Lua 5.4), standalone with `aeterna_core`, and alongside `qbx_core` 1.23 and `ox_lib` 3.x.
-- **Supported / รองรับ:** Standalone FiveM servers and Qbox/QBCore/ESX servers running `aeterna_core`, optional draggable positioning with `aeterna_layout`, custom CSS theme overrides via `setr aeterna_theme`, and Thai/English locales.
+- **Tested on / ทดสอบบน:** FXServer Enhanced & Legacy (cerulean, Lua 5.4), standalone with `aeterna_core`, and alongside the supported frameworks and `ox_lib` 3.x through `aeterna_core`'s framework bridge.
+- **Supported / รองรับ:** Standalone FiveM servers and Qbox/ESX servers running `aeterna_core` 0.3 or newer, optional draggable positioning with `aeterna_layout`, custom CSS theme overrides via `setr aeterna_theme`, and Thai/English locales.
 - **Not supported / ไม่รองรับ:** Broadcasting toasts with `notify(-1, ...)` (use `announce`), rendering raw HTML in notifications or MOTD lines, or running without `aeterna_core`.
 
 ## Capabilities
@@ -144,7 +147,7 @@ What this resource is allowed to do to your server, from [`oss.json`](oss.json).
 | Convars read | none |
 | Convars written | none |
 | Server net events (accepted from clients) | `aeterna_notify:sv:action` (rate limited 5 / 1000 ms) |
-| Client net events (accepted from the server) | `aeterna_notify:cl:toast`, `aeterna_notify:cl:announce`, `aeterna_notify:cl:countdown`, `QBCore:Client:OnPlayerLoaded` |
+| Client net events (accepted from the server) | `aeterna_notify:cl:toast`, `aeterna_notify:cl:announce`, `aeterna_notify:cl:countdown`, `aeterna_notify:cl:playerLoaded` |
 | NUI | yes |
 | Database tables | none (no DDL) |
 | Files written | none |
