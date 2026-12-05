@@ -1,6 +1,6 @@
 # Starter Kit 0.3 handoff (pilot)
 
-Status 2026-12-05: **P0 waits for the owner** (merge ADR 0006/0007 and PR #115) · **P1 lanes nearly all in on `feat/kit03-p1`** (on top of P0). The owner passed G0 and chose a pilot release. Written by
+Status 2026-12-05: **P0 waits for the owner** (merge ADR 0006/0007 and PR #115) · **P1 done on `feat/kit03-p1`** (on top of P0; draft PR #116, except H3). The owner passed G0 and chose a pilot release. Written by
 Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the owner's plan doc "Nakara OSS — next"
 (sections "ตรวจแผน" and "Pilot release"). ADRs: [0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md),
 [0007](../adr/0007-nakara-guard.md). Event contract: [`docs/contracts/events.md`](../contracts/events.md).
@@ -12,8 +12,8 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 | P0 | ADR 0006 · ADR 0007 · event contract · specs · kit graph rows | done on branch `docs/kit03-p0-contracts` (PR #115) |
 | P0 code (W0) | Tickets schema + migration `0002_kit03` + route mounts + i18n sections + openapi; bridge `POST /bridge/v1/events` + `sendEvents`; `AeternaCore.fw` interface + conformance spec; devkit `doctor`/`scan` registration | done (W0a–W0d engineer runs, PR #115); local CI on `dece62fd` all pass |
 | P0 infra | ESX Legacy 1.16.x test server on pik-windows next to kit-test :30150 | up 2026-12-05: `aeterna-esx-test` :30160, ESX Legacy 1.16.4 on image b177 (ESX fails on b180, Lua 5.5), `[fatal]` 0; shared AETERNA test key |
-| P1 | lanes A B D1 D2 E F G H H′ I J K N L | on branch `feat/kit03-p1` (engineer runs, one commit per run with `Delegated-Run`). Still running: N2f guard self-tests · F4c2 firsthour self-tests · KC2 SLA routes · KB2 test fix. Waits on the owner: H3 Thai word list (ICU download) |
-| P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | waits |
+| P1 | lanes A B D1 D2 E F G H H′ I J K N L | done on branch `feat/kit03-p1` (engineer runs, one commit per run with `Delegated-Run`; 93 Delegated + 15 Exempt docs commits since P0). Waits on the owner: H3 Thai word list (ICU download) |
+| P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | full local CI passed once on `fd0048ad` (npm run ci · busted 1591/0 · nui 74/0 · kit graph · capability · DCO · tickets tsc · tickets vitest 452/452). Draft PR #116 (base = P0 branch; retarget to `dev` after #115 merges). Guard constant comparison: not done yet |
 | P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | waits |
 | P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | waits |
 | P5 | bug loop → `pilot.N` → `0.3.0` | waits |
@@ -89,3 +89,9 @@ until the P0 pull request merges.
   requires them), the Guard README and changelog, and this file. Two runs (N2f, F4c2) ended with no patch after two
   900 s attempt timeouts and an HTTP 404 from the provider; both relaunched unchanged (an engine error, not a test
   failure).
+- 2026-12-05 — P1 lanes all in except H3. The large self-test lanes (N2f guard, F4c2 firsthour) timed out again while the
+  briefs asked for many files at once; split into small runs naming exact files and line ranges, each finished. The first
+  guard self-test swapped server natives at runtime (safety caught it); replaced by internal builders
+  `AeternaGuard._selftestEvent` / `_selftestCommand` that register nothing. Full local CI once on `fd0048ad`: every
+  command exit 0. Draft PR #116 opened (stacked on #115). Next: owner merges #115, then #116 (retarget to `dev`), then
+  P3 smoke on the Qbox and ESX test servers.
