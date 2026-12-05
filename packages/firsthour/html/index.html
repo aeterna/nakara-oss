@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" data-preset="asphalt">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>aeterna_firsthour</title>
+    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+    <div id="firsthour-root" class="firsthour-root">
+        <section id="tracker" class="tracker hidden" role="status" aria-live="polite">
+            <header class="tracker-header">
+                <span id="tracker-eyebrow" class="tracker-eyebrow">First hour</span>
+                <span id="tracker-count" class="tracker-count"></span>
+            </header>
+            <p id="tracker-title" class="tracker-title"></p>
+            <p id="tracker-hint" class="tracker-hint"></p>
+            <p id="tracker-distance" class="tracker-distance"></p>
+            <div class="tracker-progress" aria-hidden="true">
+                <div id="tracker-progress-fill" class="tracker-progress-fill"></div>
+            </div>
+        </section>
+        <div id="hint-toast" class="hint-toast hidden" role="status" aria-live="polite">
+            <span class="hint-toast-dot" aria-hidden="true"></span>
+            <p id="hint-toast-text" class="hint-toast-text"></p>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
