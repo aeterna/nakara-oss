@@ -1,6 +1,6 @@
 # AETERNA Starter Kit
 
-ชุดพื้นฐาน 12 ตัว (0.2) สำหรับเปิดเซิร์ฟ FiveM ของตัวเอง ใช้แยกทีละตัวหรือลงทั้งชุดก็ได้ · Twelve base resources (0.2) for running your own FiveM server. Use one or use them all.
+ชุดพื้นฐาน 17 ตัว (0.3) สำหรับเปิดเซิร์ฟ FiveM ของตัวเอง ใช้แยกทีละตัวหรือลงทั้งชุดก็ได้ · Seventeen base resources (0.3) for running your own FiveM server. Use one or use them all.
 
 | Resource | Version | ไทย | English |
 | --- | --- | --- | --- |
@@ -16,14 +16,27 @@
 | `aeterna_testkit` | 0.1.0 | เมนูทดสอบในเกม รัน self-test ทุกตัวและเขียนรายงาน | In-game test menu that runs every self-test and writes a report |
 | `aeterna_phonecall` | 0.1.0 | เบอร์โทร ข้อความ และโทรด้วยเสียง (ใช้ `pma-voice` บน Legacy) | Phone numbers, SMS and voice calls (`pma-voice` on Legacy) |
 | `aeterna_camera` | 0.1.0 | แอปกล้องและแกลเลอรี (ถ่ายรูปเมื่อมี `screenshot-basic`) | Camera and gallery apps (photos need `screenshot-basic`) |
+| `aeterna_firsthour` | 0.1.0 | เส้นทางชั่วโมงแรกสำหรับผู้เล่นใหม่: ขั้นตอน คำใบ้ และรางวัลเล็ก ๆ | First-hour path for new players: steps, hints and a small reward |
+| `aeterna_thai` | 0.1.0 | ฟอนต์ไทยสำหรับหน้า NUI และตัวตัดคำไทย | Thai fonts for NUI pages and a Thai word breaker |
+| `aeterna_guard` | 0.1.0 | รูปแบบป้องกันฝั่งเซิร์ฟเวอร์ เริ่มที่ observe | Server-side protection patterns; starts in observe |
+| `aeterna_gate` | 0.1.0 | ไวต์ลิสต์ด้วยใบสมัคร Discord (ต้องมี `nakara_tickets`) | Whitelist by Discord application (needs `nakara_tickets`) |
+| `aeterna_pulse` | 0.1.0 | สถิติการกลับมาเล่น ส่งให้ Tickets (ต้องมี `nakara_tickets`) | Play-session retention events sent to Tickets (needs `nakara_tickets`) |
 
-ตัวเสริมที่ไม่บังคับ · Optional: `ox_inventory` (`aeterna_invkit`), `pma-voice` (`aeterna_phonecall`, ตัวบอกเสียงของ `aeterna_hudkit`), `screenshot-basic` (`aeterna_camera`). ถ้าไม่มี ฟีเจอร์ที่ต้องใช้จะบอกว่าใช้ไม่ได้ · Without them, the feature that needs them reports itself unavailable.
+ตัวเสริมที่ไม่บังคับ · Optional: `ox_inventory` (`aeterna_invkit`), `pma-voice` (`aeterna_phonecall`, ตัวบอกเสียงของ `aeterna_hudkit`), `screenshot-basic` (`aeterna_camera`), `nakara_tickets` (`aeterna_gate`, `aeterna_pulse`; pair it first). ถ้าไม่มี ฟีเจอร์ที่ต้องใช้จะบอกว่าใช้ไม่ได้ · Without them, the feature that needs them reports itself unavailable.
 
 ## ติดตั้ง · Install
 
-1. ดาวน์โหลด `aeterna-starter-kit-0.2.0.zip` จาก [Releases](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.2.0) แล้วแตกลง `resources/` (ได้โฟลเดอร์ `resources/[aeterna_kit]/` ที่มี resource ทั้ง 12 ตัวกับ `resources.cfg`) · Download `aeterna-starter-kit-0.2.0.zip` from [Releases](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.2.0) and unpack it into `resources/` (you get `resources/[aeterna_kit]/` with all 12 resources plus `resources.cfg`). หรือโหลดทีละตัวจาก [Releases](https://github.com/aeterna/nakara-oss/releases?q=aeterna_) แล้วแตกลง `resources/[aeterna_kit]/` · Or download the packages one by one and unpack them into `resources/[aeterna_kit]/`.
+1. ดาวน์โหลด `aeterna-starter-kit-0.3.0.zip` จาก [Releases](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.3.0) แล้วแตกลง `resources/` (ได้โฟลเดอร์ `resources/[aeterna_kit]/` ที่มี resource ทั้ง 17 ตัวกับ `resources.cfg`) · Download `aeterna-starter-kit-0.3.0.zip` from [Releases](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.3.0) and unpack it into `resources/` (you get `resources/[aeterna_kit]/` with all 17 resources plus `resources.cfg`). หรือโหลดทีละตัวจาก [Releases](https://github.com/aeterna/nakara-oss/releases?q=aeterna_) แล้วแตกลง `resources/[aeterna_kit]/` · Or download the packages one by one and unpack them into `resources/[aeterna_kit]/`.
 2. คัดลอกเนื้อหา [`resources.cfg`](resources.cfg) ลง `server.cfg` ต่อจาก framework · Copy the contents of [`resources.cfg`](resources.cfg) into `server.cfg`, after your framework.
 3. รีสตาร์ตเซิร์ฟ เข้าเกมด้วยบัญชีที่มี ACE `aeterna.testkit.run` กด F9 แล้วเลือก Run all ทุกแถวควรผ่านหรือข้าม · Restart, join as an account with ACE `aeterna.testkit.run`, press F9 and choose Run all. Every row should pass or skip.
+
+## เฟรมเวิร์ก · Framework support
+
+0.3 ทำงานได้ทั้งหลัง `qbx_core` และ `es_extended` (ESX Legacy 1.16.x) โดยเลือกผ่าน `AeternaCore.fw` (ADR 0006) · 0.3 works after either `qbx_core` or `es_extended` (ESX Legacy 1.16.x), picked through `AeternaCore.fw` (ADR 0006).
+
+อัปเกรดจาก 0.2 · Upgrading from 0.2: เซิร์ฟเวอร์ Qbox ไม่ต้องแก้ config; แพ็กเกจที่ใช้ `AeternaCore.fw` ต้องมี `aeterna_core` 0.3 · A Qbox server needs no config change; packages that use `AeternaCore.fw` need `aeterna_core` 0.3 (ADR 0006 decision 12).
+
+ESX Legacy 1.16.4 ต้องรันบน FXServer b177 เพราะ ESX 1.16.4 ใช้ไม่ได้บน Lua 5.5 (b180+) · ESX Legacy 1.16.4 needs FXServer b177, because it fails on Lua 5.5 (b180+).
 
 ## ปุ่มตั้งต้น · Default keys
 
