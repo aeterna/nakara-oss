@@ -102,10 +102,10 @@ function M.validateConfig(config, maxRewardMoney)
         seen[step.id] = true
         local argOk, argErr, cleanArgs = validate(step.args, KIND_ARG_SCHEMAS[step.kind])
         if not argOk then
-            return false, ('steps[%d].%s'):format(i, argErr)
+            return false, ('steps[%d].args.%s'):format(i, argErr)
         end
         step.args = cleanArgs
-        local overErr = rewardLimit(step.reward, maxRewardMoney, ('steps[%d]'):format(i))
+        local overErr = rewardLimit(step.reward, maxRewardMoney, ('steps[%d].reward'):format(i))
         if overErr then
             return false, overErr
         end
