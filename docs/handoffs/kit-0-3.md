@@ -1,6 +1,6 @@
 # Starter Kit 0.3 handoff (pilot)
 
-Status 2026-12-05: **P0 (contracts) in progress.** The owner passed G0 and chose a pilot release. Written by
+Status 2026-12-05: **P0 done on the branch, waiting for the owner** (merge ADR 0006/0007 and PR #115). The owner passed G0 and chose a pilot release. Written by
 Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the owner's plan doc "Nakara OSS — next"
 (sections "ตรวจแผน" and "Pilot release"). ADRs: [0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md),
 [0007](../adr/0007-nakara-guard.md). Event contract: [`docs/contracts/events.md`](../contracts/events.md).
@@ -9,8 +9,8 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 
 | Phase | What | State |
 |---|---|---|
-| P0 | ADR 0006 · ADR 0007 · event contract · specs · kit graph rows | docs in progress (branch `docs/kit03-p0-contracts`) |
-| P0 code (W0) | Tickets schema + migration `0002_kit03` + route mounts + i18n keys + openapi; bridge `POST /bridge/v1/events` + `sendEvents`; `AeternaCore.fw` interface + conformance spec; devkit `doctor`/`scan` registration | not started (engineer runs) |
+| P0 | ADR 0006 · ADR 0007 · event contract · specs · kit graph rows | done on branch `docs/kit03-p0-contracts` (PR #115) |
+| P0 code (W0) | Tickets schema + migration `0002_kit03` + route mounts + i18n sections + openapi; bridge `POST /bridge/v1/events` + `sendEvents`; `AeternaCore.fw` interface + conformance spec; devkit `doctor`/`scan` registration | done (W0a–W0d engineer runs, PR #115); local CI on `dece62fd` all pass |
 | P0 infra | ESX Legacy 1.16.x test server on pik-windows next to kit-test :30150 | up 2026-12-05: `aeterna-esx-test` :30160, ESX Legacy 1.16.4 on image b177 (ESX fails on b180, Lua 5.5), `[fatal]` 0; shared AETERNA test key |
 | P1 | lanes A B D1 D2 E F G H H′ I J K N L | waits for P0 |
 | P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | waits |
@@ -58,3 +58,7 @@ until the P0 pull request merges.
   says Guard does not see framework-direct money changes; the money pre-check fails open with a record; firsthour's
   "new character" test uses an install-time grace window (`Config.existingGraceHours`, 72) because no framework gives
   a creation date through the bridge; firsthour draws its own hint toast (uikit has no toast export).
+- 2026-12-05 — W0 landed in PR #115: W0a core fw (second run; the first had a load error and load-time detection),
+  W0b devkit commands, W0c bridge events, W0d schema (migration files regenerated with drizzle-kit: the run's snapshot
+  was a 49-line stub). Local CI on `dece62fd` passes. Fixed a real CI bug in `tickets.yml` (a `grep -q` pipe under
+  pipefail could skip the tickets job). Next: owner merges; then P1 lanes.
