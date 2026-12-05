@@ -18,12 +18,11 @@ local function localeText(key, fallback)
     return fallback
 end
 
--- Drive the wrapper that guard.event builds without leaving a throwaway net event behind: capture the
--- handler from RegisterNetEvent and do not forward that one registration.
+-- Drive the wrapper that guard.event builds without touching live natives or modes: _selftestEvent takes
+-- its source and mode directly and never registers a net event, so nothing is left behind on the server.
 local function eventPipeline(runId)
     if type(AeternaGuard) ~= 'table'
-        or type(AeternaGuard.event) ~= 'function'
-        or type(AeternaGuard.reloadModes) ~= 'function' then
+        or type(AeternaGuard._selftestEvent) ~= 'function' then
         return false, 'AeternaGuard missing'
     end
 
@@ -40,41 +39,15 @@ local function eventPipeline(runId)
         seen[#seen + 1] = type(payload) == 'table' and payload.n or 'bad'
     end
 
-    local realRegister = RegisterNetEvent
-    local guarded
-    RegisterNetEvent = function(name, handler)
-        if name == eventName then
-            guarded = handler
-            return
-        end
-        return realRegister(name, handler)
-    end
-    local registeredOk, registered = pcall(AeternaGuard.event, eventName, schema, opts, realHandler)
-    RegisterNetEvent = realRegister
-    if not registeredOk or registered ~= true or type(guarded) ~= 'function' then
+    -- A synthetic id that is never a connected player. Event mode is forced to enforce so the rate check
+    -- rejects the 11th call; AeternaGuard.mode('event') itself is left unchanged.
+    local guarded = AeternaGuard._selftestEvent(eventName, schema, opts, realHandler, {
+        src = FAKE_SRC,
+        mode = 'enforce',
+    })
+    if type(guarded) ~= 'function' then
         return false, 'event registration failed'
     end
-
-    -- The wrapper reads the event source from the source global and the name from GetPlayerName. Use a
-    -- synthetic id that is never a connected player and make that synthetic id look connected only for the
-    -- duration of the test. Event mode is forced to enforce so the rate check rejects the 11th call.
-    local previousSource = source
-    local realGetPlayerName = GetPlayerName
-    local realGetConvar = GetConvar
-    source = FAKE_SRC
-    GetPlayerName = function(id)
-        if id == FAKE_SRC then
-            return 'selftest'
-        end
-        return realGetPlayerName(id)
-    end
-    GetConvar = function(name, default)
-        if name == 'aeterna_guard_mode_event' then
-            return 'enforce'
-        end
-        return realGetConvar(name, default)
-    end
-    pcall(AeternaGuard.reloadModes)
 
     local ranOk = pcall(function()
         guarded({ n = 'not-a-number' })
@@ -82,11 +55,6 @@ local function eventPipeline(runId)
             guarded({ n = i })
         end
     end)
-
-    GetConvar = realGetConvar
-    GetPlayerName = realGetPlayerName
-    source = previousSource
-    pcall(AeternaGuard.reloadModes)
 
     if not ranOk then
         return false, 'event call failed'
