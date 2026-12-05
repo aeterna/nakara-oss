@@ -14,18 +14,6 @@
       "expires": "2026-12-05T09:05:29Z"
     },
     {
-      "id": "kit03-p1-J4a-80f23a4a",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-J4a",
-      "host": "mac",
-      "scope": [
-        "tickets/apps/server/src/routes/pulse.ts,tickets/apps/server/src/routes/pulse-events.ts,tickets/apps/server/src/routes/pulse-staff.ts,tickets/apps/server/test/pulse-events.test.ts"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T05:06:02Z",
-      "expires": "2026-12-05T09:06:02Z"
-    },
-    {
       "id": "kit03-p1-J4c-426aeb4c",
       "repo": "nakara-oss",
       "lane": "kit03-p1-J4c",
