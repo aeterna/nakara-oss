@@ -319,6 +319,20 @@ describe('aeterna_firsthour progress', function()
             assert.are.equal('expired', expired.state)
         end)
 
+        it('expires an active record whose startedAt is older than expireDays', function()
+            local record = P.create(1000, steps({ 's1' }))
+            local action, expired = P.startDecision(record, {
+                startFor = 'new',
+                installedAt = 100,
+                now = 1000 + 10 * 86400,
+                existingGraceHours = 72,
+                expireDays = 7,
+            })
+            assert.are.equal('expired', action)
+            assert.are.equal(record, expired)
+            assert.are.equal('expired', record.state)
+        end)
+
         it('deletes a record on reset so the next load can start again', function()
             local record = P.create(1000, steps({ 's1' }))
             record.state = 'done'

@@ -129,7 +129,7 @@ function M.startDecision(record, opts)
     opts = type(opts) == 'table' and opts or {}
     if type(record) == 'table' then
         if record.state == 'active' then
-            local expired = M.expire(record, numberOr(opts.now, 0),
+            local _, expired = M.expire(record, numberOr(opts.now, 0),
                 numberOr(opts.expireDays, M.DEFAULT_EXPIRE_DAYS))
             if expired then
                 return 'expired', record
