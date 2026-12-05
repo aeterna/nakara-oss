@@ -1,11 +1,14 @@
 -- server/selftest.lua -- registers the aeterna_guard self-tests with aeterna_core and answers the rows
 -- (docs/specs/aeterna_guard.md § Self-tests). Slice 1 covers event_pipeline, modes_default, audit_record
--- and server_cfg; slice 2 adds money_caps, world_limits and command_tiers.
+-- and server_cfg; slice 2 adds money_caps, world_limits and command_tiers; slice 3 adds the client-owned
+-- channel_targeted row.
 
 local PREFIX = 'aeterna_guard.'
 local MODE_CHECKS = { 'event', 'explosion', 'entity', 'money', 'command' }
 local FAKE_SRC = 2147483646
 local AUDIT_CHECK = 'selftest_audit'
+local CHANNEL_TEST = 'aeterna_guard.channel_targeted'
+local CHANNEL_PING = 'aeterna_guard:cl:selftestPing'
 local eventSeq = 0
 local commandSeq = 0
 
@@ -313,6 +316,28 @@ for i = 1, #REGISTRATIONS do
     local entry = REGISTRATIONS[i]
     exports.aeterna_core:addSelftest(entry[1], { kind = entry[2], players = 1, destructive = false })
 end
+-- The ped row is judged by the presser's client: the server only sends a ping and a result line.
+exports.aeterna_core:addSelftest('channel_targeted', {
+    kind = 'ped', players = 1, destructive = false, timeout = 15000,
+})
+
+AddEventHandler('aeterna_core:selftestStarted', function(runId, name, ctx)
+    if GetInvokingResource() ~= 'aeterna_core' then return end -- only core starts a test
+    if name ~= CHANNEL_TEST then return end
+    if type(AeternaGuard) ~= 'table'
+        or type(AeternaGuard.channel) ~= 'table'
+        or type(AeternaGuard.channel.send) ~= 'function' then
+        return
+    end
+
+    local src = type(ctx) == 'table' and tonumber(ctx.a) or nil
+    local sent = AeternaGuard.channel.send(CHANNEL_PING, { src }, runId, 'ping')
+    local refused = AeternaGuard.channel.send(CHANNEL_PING, -1, runId, 'ping') == 0
+    AeternaGuard.channel.send(CHANNEL_PING, { src }, runId, 'result', {
+        sent = sent,
+        broadcastRefused = refused,
+    })
+end)
 
 AddEventHandler('aeterna_core:selftest', function(runId, name)
     if GetInvokingResource() ~= 'aeterna_core' then return end -- only core runs tests

@@ -162,6 +162,7 @@ describe('aeterna_guard self-test registration', function()
             { 'money_caps', 'mock' },
             { 'world_limits', 'headless' },
             { 'command_tiers', 'headless' },
+            { 'channel_targeted', 'ped' },
         }
         assert.are.equal(#expected, #env.registered)
         for i = 1, #expected do
@@ -170,6 +171,7 @@ describe('aeterna_guard self-test registration', function()
             assert.are.equal(1, env.registered[i].meta.players)
             assert.are.equal(false, env.registered[i].meta.destructive)
         end
+        assert.are.equal(15000, env.registered[#env.registered].meta.timeout)
     end)
 end)
 
@@ -370,5 +372,31 @@ describe('aeterna_guard command_tiers row', function()
         AeternaGuard._selftestCommand = original
         assert.is_not_nil(result)
         assert.is_false(result.ok)
+    end)
+end)
+
+describe('aeterna_guard channel_targeted row', function()
+    it('sends the presser one ping and one result and leaves the server to judge', function()
+        local env = boot({ players = { [5] = 'Presser', [6] = 'Bystander' } })
+
+        natives.fire('aeterna_core:selftestStarted', 'run-channel', PREFIX .. 'channel_targeted', { a = 5 })
+
+        local sent = natives.emitted('client', 'aeterna_guard:cl:selftestPing')
+        assert.are.equal(2, #sent)
+        for i = 1, #sent do
+            assert.are.equal(5, sent[i].target)
+        end
+
+        assert.are.equal('run-channel', sent[1].args[1])
+        assert.are.equal('ping', sent[1].args[2])
+        assert.are.equal(2, sent[1].args.n)
+
+        assert.are.equal('run-channel', sent[2].args[1])
+        assert.are.equal('result', sent[2].args[2])
+        assert.are.equal(3, sent[2].args.n)
+        assert.are.equal(1, sent[2].args[3].sent)
+        assert.is_true(sent[2].args[3].broadcastRefused)
+
+        assert.are.equal(0, #env.reports)
     end)
 end)
