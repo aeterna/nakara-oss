@@ -1,0 +1,913 @@
+import { createHash } from 'node:crypto';
+import { and, desc, eq, gt, isNull, isNotNull, lt, lte, or } from 'drizzle-orm';
+import type { TicketsDb } from '../index.js';
+import {
+  gateSettings,
+  gateApplications,
+  gateConsents,
+  gateLinkCodes,
+  gameActions,
+  blocks,
+} from '../schema.js';
+import { inGuild } from '../index.js';
+import { sealBytes, openBytes } from '@nakara-tickets/core';
+
+export type GateErrorCode =
+  | 'not_found'
+  | 'already_pending'
+  | 'consent_required'
+  | 'consent_outdated'
+  | 'guardian_required'
+  | 'guardian_consent_required'
+  | 'no_server'
+  | 'blocked'
+  | 'closed'
+  | 'invalid_transition'
+  | 'code_not_found';
+
+export class GateError extends Error {
+  readonly code: GateErrorCode;
+
+  constructor(code: GateErrorCode, message?: string) {
+    super(message ?? code);
+    this.name = 'GateError';
+    this.code = code;
+  }
+}
+
+export type GateQuestion = {
+  id: string;
+  label: string;
+  kind: 'short' | 'long' | 'choice';
+  options?: string[];
+  required?: boolean;
+};
+
+export interface GateSettingsPatch {
+  enabled?: boolean;
+  server_id?: string | null;
+  serverId?: string | null;
+  consent_text?: string;
+  consentText?: string;
+  consent_version?: number;
+  consentVersion?: number;
+  questions?: GateQuestion[] | null;
+  apply_open?: boolean;
+  applyOpen?: boolean;
+}
+
+export async function getGateSettings(db: TicketsDb, guildId: string) {
+  const rows = await db
+    .select()
+    .from(gateSettings)
+    .where(inGuild(gateSettings, guildId))
+    .limit(1);
+
+  return rows[0] ?? null;
+}
+
+export async function putGateSettings(
+  db: TicketsDb,
+  guildId: string,
+  patch: GateSettingsPatch,
+) {
+  return await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(gateSettings)
+      .where(eq(gateSettings.guild_id, guildId))
+      .limit(1);
+
+    const has = <K extends keyof GateSettingsPatch>(key: K) => patch[key] !== undefined;
+
+    const consentText = has('consent_text')
+      ? patch.consent_text
+      : has('consentText')
+        ? patch.consentText
+        : undefined;
+    const requestedVersion = has('consent_version')
+      ? patch.consent_version
+      : has('consentVersion')
+        ? patch.consentVersion
+        : undefined;
+    const serverId = has('server_id')
+      ? patch.server_id
+      : has('serverId')
+        ? patch.serverId
+        : undefined;
+    const applyOpen = has('apply_open')
+      ? patch.apply_open
+      : has('applyOpen')
+        ? patch.applyOpen
+        : undefined;
+    const now = new Date();
+
+    if (!existing) {
+      if (consentText === undefined) {
+        throw new GateError('invalid_transition', 'consent_text is required to create Gate settings');
+      }
+
+      const [inserted] = await tx
+        .insert(gateSettings)
+        .values({
+          guild_id: guildId,
+          enabled: patch.enabled ?? false,
+          server_id: serverId ?? null,
+          consent_text: consentText,
+          consent_version: requestedVersion ?? 1,
+          questions: has('questions') ? patch.questions ?? null : null,
+          apply_open: applyOpen ?? true,
+          updated_at: now,
+        })
+        .returning();
+
+      return inserted;
+    }
+
+    const updateData: Partial<typeof gateSettings.$inferInsert> = { updated_at: now };
+
+    if (patch.enabled !== undefined) updateData.enabled = patch.enabled;
+    if (serverId !== undefined) updateData.server_id = serverId;
+    if (has('questions')) updateData.questions = patch.questions ?? null;
+    if (applyOpen !== undefined) updateData.apply_open = applyOpen;
+
+    if (consentText !== undefined) {
+      updateData.consent_text = consentText;
+      if (consentText !== existing.consent_text) {
+        // Changing the consent text always invalidates the previous consent version.
+        updateData.consent_version =
+          requestedVersion !== undefined && requestedVersion > existing.consent_version
+            ? requestedVersion
+            : existing.consent_version + 1;
+      } else if (requestedVersion !== undefined) {
+        updateData.consent_version = requestedVersion;
+      }
+    } else if (requestedVersion !== undefined) {
+      updateData.consent_version = requestedVersion;
+    }
+
+    const [updated] = await tx
+      .update(gateSettings)
+      .set(updateData)
+      .where(eq(gateSettings.guild_id, guildId))
+      .returning();
+
+    return updated;
+  });
+}
+
+export const updateGateSettings = putGateSettings;
+
+export interface GateGuardianInput {
+  name: string;
+  relation: string;
+  consent?: boolean;
+}
+
+export interface CreateGateApplicationInput {
+  guildId: string;
+  userId: string;
+  answers: Record<string, string>;
+  consent: boolean;
+  consentVersion: number;
+  under20: boolean;
+  guardian?: GateGuardianInput | null;
+  now?: Date;
+}
+
+export async function createGateApplication(
+  db: TicketsDb,
+  key: Buffer,
+  input: CreateGateApplicationInput,
+) {
+  const { guildId, userId } = input;
+
+  return await db.transaction(async (tx) => {
+    const [settings] = await tx
+      .select()
+      .from(gateSettings)
+      .where(eq(gateSettings.guild_id, guildId))
+      .limit(1);
+
+    if (!settings) {
+      throw new GateError('not_found', `Gate settings not found for guild ${guildId}`);
+    }
+    if (!settings.apply_open) {
+      throw new GateError('closed', `Gate applications are closed for guild ${guildId}`);
+    }
+    if (input.consent !== true) {
+      throw new GateError('consent_required');
+    }
+    if (input.consentVersion !== settings.consent_version) {
+      throw new GateError('consent_outdated');
+    }
+
+    const now = input.now ?? new Date();
+
+    const [block] = await tx
+      .select({ id: blocks.id })
+      .from(blocks)
+      .where(
+        and(
+          inGuild(blocks, guildId),
+          eq(blocks.user_id, userId),
+          or(isNull(blocks.expires_at), gt(blocks.expires_at, now)),
+        ),
+      )
+      .limit(1);
+
+    // A block is active while expires_at is null or in the future.
+    if (block !== undefined) {
+      throw new GateError('blocked');
+    }
+
+    if (input.under20 && input.guardian?.consent !== true) {
+      throw new GateError('guardian_required');
+    }
+
+    const [pending] = await tx
+      .select({ id: gateApplications.id })
+      .from(gateApplications)
+      .where(
+        and(
+          inGuild(gateApplications, guildId),
+          eq(gateApplications.user_id, userId),
+          eq(gateApplications.status, 'pending'),
+        ),
+      )
+      .limit(1);
+
+    if (pending) {
+      throw new GateError('already_pending');
+    }
+
+    const answers_enc = sealBytes(
+      key,
+      Buffer.from(JSON.stringify(input.answers ?? {}), 'utf8'),
+    );
+
+    let guardian_enc: Buffer | null = null;
+    if (input.under20 && input.guardian) {
+      guardian_enc = sealBytes(
+        key,
+        Buffer.from(
+          JSON.stringify({ name: input.guardian.name, relation: input.guardian.relation }),
+          'utf8',
+        ),
+      );
+    }
+
+    const [application] = await tx
+      .insert(gateApplications)
+      .values({
+        guild_id: guildId,
+        user_id: userId,
+        status: 'pending',
+        answers_enc,
+        consent_version: input.consentVersion,
+        consent_at: now,
+        under_20: input.under20,
+        guardian_enc,
+        guardian_consent_at: input.under20 && input.guardian?.consent === true ? now : null,
+        updated_at: now,
+      })
+      .returning();
+
+    await tx.insert(gateConsents).values({
+      guild_id: guildId,
+      application_id: application.id,
+      consent_version: input.consentVersion,
+      consented_at: now,
+      guardian: input.under20 && input.guardian?.consent === true,
+    });
+
+    return application;
+  });
+}
+
+export interface GateApplicationListItem {
+  id: string;
+  guild_id: string;
+  user_id: string;
+  status: string;
+  consent_version: number;
+  consent_at: Date;
+  under_20: boolean;
+  guardian_consent_at: Date | null;
+  link_code_id: string | null;
+  approved_identifiers: string[];
+  reviewed_by: string | null;
+  reviewed_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
+const applicationListColumns = {
+  id: gateApplications.id,
+  guild_id: gateApplications.guild_id,
+  user_id: gateApplications.user_id,
+  status: gateApplications.status,
+  consent_version: gateApplications.consent_version,
+  consent_at: gateApplications.consent_at,
+  under_20: gateApplications.under_20,
+  guardian_consent_at: gateApplications.guardian_consent_at,
+  link_code_id: gateApplications.link_code_id,
+  approved_identifiers: gateApplications.approved_identifiers,
+  reviewed_by: gateApplications.reviewed_by,
+  reviewed_at: gateApplications.reviewed_at,
+  created_at: gateApplications.created_at,
+  updated_at: gateApplications.updated_at,
+};
+
+export interface ListGateApplicationsOptions {
+  status?: (typeof gateApplications.$inferSelect)['status'];
+  cursor?: string | Date;
+  limit?: number;
+}
+
+export async function listGateApplications(
+  db: TicketsDb,
+  guildId: string,
+  opts: ListGateApplicationsOptions = {},
+): Promise<GateApplicationListItem[]> {
+  const conditions = [inGuild(gateApplications, guildId)];
+
+  if (opts.status) {
+    conditions.push(eq(gateApplications.status, opts.status));
+  }
+
+  if (opts.cursor) {
+    let beforeDate: Date | undefined;
+    if (opts.cursor instanceof Date) {
+      beforeDate = opts.cursor;
+    } else {
+      const parsed = new Date(opts.cursor);
+      if (!Number.isNaN(parsed.getTime())) {
+        beforeDate = parsed;
+      } else {
+        const [ref] = await db
+          .select({ created_at: gateApplications.created_at })
+          .from(gateApplications)
+          .where(
+            and(
+              eq(gateApplications.id, opts.cursor),
+              inGuild(gateApplications, guildId),
+            ),
+          )
+          .limit(1);
+        if (ref) beforeDate = ref.created_at;
+      }
+    }
+    if (beforeDate) {
+      conditions.push(lt(gateApplications.created_at, beforeDate));
+    }
+  }
+
+  return await db
+    .select(applicationListColumns)
+    .from(gateApplications)
+    .where(and(...conditions))
+    .orderBy(desc(gateApplications.created_at))
+    .limit(opts.limit ?? 50);
+}
+
+export async function listUserGateApplications(
+  db: TicketsDb,
+  guildId: string,
+  userId: string,
+): Promise<GateApplicationListItem[]> {
+  return await db
+    .select(applicationListColumns)
+    .from(gateApplications)
+    .where(
+      and(
+        inGuild(gateApplications, guildId),
+        eq(gateApplications.user_id, userId),
+      ),
+    )
+    .orderBy(desc(gateApplications.created_at));
+}
+
+function decryptApplication(key: Buffer, row: typeof gateApplications.$inferSelect) {
+  const { answers_enc, guardian_enc, review_note_enc, ...rest } = row;
+
+  let answers: Record<string, string> = {};
+  try {
+    answers = JSON.parse(openBytes(key, answers_enc).toString('utf8')) as Record<string, string>;
+  } catch {
+    answers = {};
+  }
+
+  let guardian: { name: string; relation: string } | null = null;
+  if (guardian_enc) {
+    try {
+      guardian = JSON.parse(openBytes(key, guardian_enc).toString('utf8')) as {
+        name: string;
+        relation: string;
+      };
+    } catch {
+      guardian = null;
+    }
+  }
+
+  let review_note: string | null = null;
+  if (review_note_enc) {
+    try {
+      review_note = openBytes(key, review_note_enc).toString('utf8');
+    } catch {
+      review_note = null;
+    }
+  }
+
+  return { ...rest, answers, guardian, review_note };
+}
+
+export async function getGateApplication(
+  db: TicketsDb,
+  key: Buffer,
+  guildId: string,
+  id: string,
+) {
+  const [row] = await db
+    .select()
+    .from(gateApplications)
+    .where(and(eq(gateApplications.id, id), inGuild(gateApplications, guildId)))
+    .limit(1);
+
+  if (!row) {
+    throw new GateError('not_found', `Gate application ${id} not found in guild ${guildId}`);
+  }
+
+  return decryptApplication(key, row);
+}
+
+export async function withdrawGateApplication(
+  db: TicketsDb,
+  key: Buffer,
+  guildId: string,
+  id: string,
+  userId: string,
+  now: Date = new Date(),
+) {
+  return await db.transaction(async (tx) => {
+    const [application] = await tx
+      .select()
+      .from(gateApplications)
+      .where(and(eq(gateApplications.id, id), inGuild(gateApplications, guildId)))
+      .for('update')
+      .limit(1);
+
+    if (!application || application.user_id !== userId) {
+      throw new GateError('not_found', `Gate application ${id} not found in guild ${guildId}`);
+    }
+    if (application.status !== 'pending') {
+      throw new GateError('invalid_transition', `Cannot withdraw a ${application.status} application`);
+    }
+
+    const [updated] = await tx
+      .update(gateApplications)
+      .set({
+        status: 'withdrawn',
+        // answers_enc is NOT NULL, so withdrawal replaces the sealed answers with an empty object.
+        answers_enc: sealBytes(key, Buffer.from('{}', 'utf8')),
+        guardian_enc: null,
+        guardian_consent_at: null,
+        review_note_enc: null,
+        updated_at: now,
+      })
+      .where(eq(gateApplications.id, id))
+      .returning();
+
+    return updated;
+  });
+}
+
+async function queueGateAction(
+  tx: any,
+  values: {
+    guildId: string;
+    applicationId: string;
+    serverId: string;
+    action: 'gate.approve' | 'gate.revoke';
+    identifier: string;
+    requestedBy: string;
+    now: Date;
+  },
+) {
+  await tx.insert(gameActions).values({
+    guild_id: values.guildId,
+    ticket_id: null,
+    application_id: values.applicationId,
+    server_id: values.serverId,
+    action: values.action,
+    params: { identifier: values.identifier },
+    status: 'queued',
+    requested_by: values.requestedBy,
+    expires_at: new Date(values.now.getTime() + 60_000),
+  });
+}
+
+export interface ReviewGateApplicationOptions {
+  note?: string | null;
+  linkCode?: string | null;
+  now?: Date;
+}
+
+export async function approveGateApplication(
+  db: TicketsDb,
+  key: Buffer,
+  guildId: string,
+  id: string,
+  reviewerId: string,
+  opts: ReviewGateApplicationOptions = {},
+) {
+  return await db.transaction(async (tx) => {
+    const [application] = await tx
+      .select()
+      .from(gateApplications)
+      .where(and(eq(gateApplications.id, id), inGuild(gateApplications, guildId)))
+      .for('update')
+      .limit(1);
+
+    if (!application) {
+      throw new GateError('not_found', `Gate application ${id} not found in guild ${guildId}`);
+    }
+    if (application.status !== 'pending') {
+      throw new GateError('invalid_transition', `Cannot approve a ${application.status} application`);
+    }
+    if (application.under_20 && !application.guardian_consent_at) {
+      throw new GateError('guardian_consent_required');
+    }
+
+    const [settings] = await tx
+      .select()
+      .from(gateSettings)
+      .where(eq(gateSettings.guild_id, guildId))
+      .limit(1);
+
+    if (!settings) {
+      throw new GateError('no_server');
+    }
+    if (application.consent_version !== settings.consent_version) {
+      throw new GateError('consent_outdated');
+    }
+    if (!settings.server_id) {
+      throw new GateError('no_server');
+    }
+    const serverId = settings.server_id;
+
+    const now = opts.now ?? new Date();
+    const review_note_enc =
+      opts.note !== undefined && opts.note !== null && opts.note !== ''
+        ? sealBytes(key, Buffer.from(opts.note, 'utf8'))
+        : null;
+
+    const [updated] = await tx
+      .update(gateApplications)
+      .set({
+        status: 'approved',
+        reviewed_by: reviewerId,
+        reviewed_at: now,
+        review_note_enc,
+        updated_at: now,
+      })
+      .where(eq(gateApplications.id, id))
+      .returning();
+
+    await queueGateAction(tx, {
+      guildId,
+      applicationId: application.id,
+      serverId,
+      action: 'gate.approve',
+      identifier: `discord:${application.user_id}`,
+      requestedBy: reviewerId,
+      now,
+    });
+
+    if (opts.linkCode) {
+      await queueGateAction(tx, {
+        guildId,
+        applicationId: application.id,
+        serverId,
+        action: 'gate.approve',
+        identifier: `link:${opts.linkCode}`,
+        requestedBy: reviewerId,
+        now,
+      });
+    }
+
+    return updated;
+  });
+}
+
+export async function rejectGateApplication(
+  db: TicketsDb,
+  key: Buffer,
+  guildId: string,
+  id: string,
+  reviewerId: string,
+  opts: ReviewGateApplicationOptions = {},
+) {
+  return await db.transaction(async (tx) => {
+    const [application] = await tx
+      .select()
+      .from(gateApplications)
+      .where(and(eq(gateApplications.id, id), inGuild(gateApplications, guildId)))
+      .for('update')
+      .limit(1);
+
+    if (!application) {
+      throw new GateError('not_found', `Gate application ${id} not found in guild ${guildId}`);
+    }
+    if (application.status !== 'pending') {
+      throw new GateError('invalid_transition', `Cannot reject a ${application.status} application`);
+    }
+
+    const now = opts.now ?? new Date();
+    const review_note_enc =
+      opts.note !== undefined && opts.note !== null && opts.note !== ''
+        ? sealBytes(key, Buffer.from(opts.note, 'utf8'))
+        : null;
+
+    const [updated] = await tx
+      .update(gateApplications)
+      .set({
+        status: 'rejected',
+        reviewed_by: reviewerId,
+        reviewed_at: now,
+        review_note_enc,
+        updated_at: now,
+      })
+      .where(eq(gateApplications.id, id))
+      .returning();
+
+    return updated;
+  });
+}
+
+export async function revokeGateApplication(
+  db: TicketsDb,
+  key: Buffer,
+  guildId: string,
+  id: string,
+  reviewerId: string,
+  opts: ReviewGateApplicationOptions = {},
+) {
+  return await db.transaction(async (tx) => {
+    const [application] = await tx
+      .select()
+      .from(gateApplications)
+      .where(and(eq(gateApplications.id, id), inGuild(gateApplications, guildId)))
+      .for('update')
+      .limit(1);
+
+    if (!application) {
+      throw new GateError('not_found', `Gate application ${id} not found in guild ${guildId}`);
+    }
+    if (application.status !== 'approved') {
+      throw new GateError('invalid_transition', `Cannot revoke a ${application.status} application`);
+    }
+
+    const identifiers = application.approved_identifiers ?? [];
+    let serverId: string | null = null;
+    if (identifiers.length > 0) {
+      const [settings] = await tx
+        .select()
+        .from(gateSettings)
+        .where(eq(gateSettings.guild_id, guildId))
+        .limit(1);
+      serverId = settings?.server_id ?? null;
+    }
+
+    const now = opts.now ?? new Date();
+    const review_note_enc =
+      opts.note !== undefined && opts.note !== null && opts.note !== ''
+        ? sealBytes(key, Buffer.from(opts.note, 'utf8'))
+        : null;
+
+    const [updated] = await tx
+      .update(gateApplications)
+      .set({
+        status: 'revoked',
+        reviewed_by: reviewerId,
+        reviewed_at: now,
+        review_note_enc,
+        updated_at: now,
+      })
+      .where(eq(gateApplications.id, id))
+      .returning();
+
+    if (serverId) {
+      for (const identifier of identifiers) {
+        await queueGateAction(tx, {
+          guildId,
+          applicationId: application.id,
+          serverId,
+          action: 'gate.revoke',
+          identifier,
+          requestedBy: reviewerId,
+          now,
+        });
+      }
+    }
+
+    return updated;
+  });
+}
+
+export async function recordGateConsent(
+  db: TicketsDb,
+  guildId: string,
+  applicationId: string,
+  consentVersion: number,
+  guardian: boolean = false,
+  now: Date = new Date(),
+) {
+  return await db.transaction(async (tx) => {
+    const [application] = await tx
+      .select()
+      .from(gateApplications)
+      .where(
+        and(
+          eq(gateApplications.id, applicationId),
+          inGuild(gateApplications, guildId),
+        ),
+      )
+      .for('update')
+      .limit(1);
+
+    if (!application) {
+      throw new GateError('not_found', `Gate application ${applicationId} not found in guild ${guildId}`);
+    }
+    if (application.status !== 'pending') {
+      throw new GateError('invalid_transition', `Cannot re-consent a ${application.status} application`);
+    }
+
+    await tx
+      .update(gateApplications)
+      .set({
+        consent_version: consentVersion,
+        consent_at: now,
+        updated_at: now,
+      })
+      .where(eq(gateApplications.id, applicationId));
+
+    const [consent] = await tx
+      .insert(gateConsents)
+      .values({
+        guild_id: guildId,
+        application_id: applicationId,
+        consent_version: consentVersion,
+        consented_at: now,
+        guardian,
+      })
+      .returning();
+
+    return consent;
+  });
+}
+
+export function hashGateLinkCode(code: string): string {
+  return createHash('sha256').update(code).digest('hex');
+}
+
+export interface CreateGateLinkCodeInput {
+  guildId: string;
+  serverId: string;
+  code?: string;
+  codeHash?: string;
+  playerHash: string;
+  name: string;
+  now?: Date;
+  expiresAt?: Date;
+  ttlMs?: number;
+}
+
+export async function createGateLinkCode(
+  db: TicketsDb,
+  input: CreateGateLinkCodeInput,
+) {
+  const now = input.now ?? new Date();
+  const expiresAt =
+    input.expiresAt ?? new Date(now.getTime() + (input.ttlMs ?? 30 * 60 * 1000));
+  const codeHash = input.codeHash ?? (input.code ? hashGateLinkCode(input.code) : undefined);
+  if (!codeHash) {
+    throw new GateError('invalid_transition', 'code or codeHash is required');
+  }
+
+  const [inserted] = await db
+    .insert(gateLinkCodes)
+    .values({
+      guild_id: input.guildId,
+      server_id: input.serverId,
+      code_hash: codeHash,
+      player_hash: input.playerHash,
+      name: input.name,
+      created_at: now,
+      expires_at: expiresAt,
+    })
+    .onConflictDoNothing()
+    .returning();
+
+  if (inserted) return inserted;
+
+  const [existing] = await db
+    .select()
+    .from(gateLinkCodes)
+    .where(
+      and(
+        eq(gateLinkCodes.server_id, input.serverId),
+        eq(gateLinkCodes.code_hash, codeHash),
+      ),
+    )
+    .limit(1);
+
+  return existing;
+}
+
+export interface ResolveGateLinkCodeOptions {
+  userId?: string | null;
+  now?: Date;
+  consume?: boolean;
+}
+
+export async function resolveGateLinkCode(
+  db: TicketsDb,
+  guildId: string,
+  code: string,
+  opts: ResolveGateLinkCodeOptions = {},
+) {
+  const [settings] = await db
+    .select({ server_id: gateSettings.server_id })
+    .from(gateSettings)
+    .where(eq(gateSettings.guild_id, guildId))
+    .limit(1);
+
+  if (!settings?.server_id) {
+    throw new GateError('code_not_found');
+  }
+  const serverId = settings.server_id;
+
+  const now = opts.now ?? new Date();
+  const codeHash = hashGateLinkCode(code);
+
+  const [row] = await db
+    .select()
+    .from(gateLinkCodes)
+    .where(
+      and(
+        eq(gateLinkCodes.guild_id, guildId),
+        eq(gateLinkCodes.server_id, serverId),
+        eq(gateLinkCodes.code_hash, codeHash),
+        isNull(gateLinkCodes.used_at),
+        gt(gateLinkCodes.expires_at, now),
+      ),
+    )
+    .limit(1);
+
+  if (!row) {
+    throw new GateError('code_not_found');
+  }
+
+  if (opts.userId && opts.consume !== false) {
+    const [consumed] = await db
+      .update(gateLinkCodes)
+      .set({ used_by: opts.userId, used_at: now })
+      .where(
+        and(
+          eq(gateLinkCodes.id, row.id),
+          isNull(gateLinkCodes.used_at),
+        ),
+      )
+      .returning();
+
+    if (!consumed) {
+      throw new GateError('code_not_found');
+    }
+    return consumed;
+  }
+
+  return row;
+}
+
+export async function expireGateLinkCodes(db: TicketsDb, now: Date = new Date()) {
+  const usedCutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+  const deleted = await db
+    .delete(gateLinkCodes)
+    .where(
+      or(
+        and(
+          isNull(gateLinkCodes.used_at),
+          lte(gateLinkCodes.expires_at, now),
+        ),
+        and(
+          isNotNull(gateLinkCodes.used_at),
+          lt(gateLinkCodes.used_at, usedCutoff),
+        ),
+      ),
+    )
+    .returning({ id: gateLinkCodes.id });
+
+  return deleted.length;
+}
