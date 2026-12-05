@@ -549,7 +549,7 @@ async function queueGateAction(
   tx: GateTransaction,
   values: {
     guildId: string;
-    applicationId: string;
+    applicationId: string | null;
     serverId: string;
     action: 'gate.approve' | 'gate.revoke';
     identifier: string;
@@ -808,6 +808,89 @@ export async function revokeGateApplication(
     }
 
     return updated;
+  });
+}
+
+export interface GateActionResultAction {
+  id: string;
+  guild_id: string;
+  application_id: string | null;
+  action: string;
+  server_id: string;
+}
+
+export interface GateActionResult {
+  ok: boolean;
+  data?: { identifier?: unknown };
+}
+
+export interface GateActionResultRecord {
+  appended: boolean;
+  revokeQueued: boolean;
+}
+
+const GATE_STORED_IDENTIFIER_RE = /^(discord:[0-9]{17,20}|license:[0-9a-f]{40})$/;
+
+export async function recordGateActionResult(
+  db: TicketsDb,
+  action: GateActionResultAction,
+  result: GateActionResult,
+  now: Date = new Date(),
+): Promise<GateActionResultRecord> {
+  if (action.action !== 'gate.approve' || result.ok !== true) {
+    return { appended: false, revokeQueued: false };
+  }
+
+  const identifier = result.data?.identifier;
+  if (typeof identifier !== 'string' || !GATE_STORED_IDENTIFIER_RE.test(identifier)) {
+    return { appended: false, revokeQueued: false };
+  }
+
+  return await db.transaction(async (tx) => {
+    let application: typeof gateApplications.$inferSelect | undefined;
+
+    if (action.application_id) {
+      [application] = await tx
+        .select()
+        .from(gateApplications)
+        .where(eq(gateApplications.id, action.application_id))
+        .for('update')
+        .limit(1);
+    }
+
+    // A revoked or deleted application means the approve arrived too late. Queue a
+    // revoke for exactly the identifier the game server reported it stored.
+    if (!application || application.status === 'revoked') {
+      await queueGateAction(tx, {
+        guildId: action.guild_id,
+        applicationId: application?.id ?? null,
+        serverId: action.server_id,
+        action: 'gate.revoke',
+        identifier,
+        requestedBy: 'system',
+        now,
+      });
+      return { appended: false, revokeQueued: true };
+    }
+
+    if (application.status !== 'approved') {
+      return { appended: false, revokeQueued: false };
+    }
+
+    const identifiers = application.approved_identifiers ?? [];
+    if (identifiers.includes(identifier)) {
+      return { appended: false, revokeQueued: false };
+    }
+
+    await tx
+      .update(gateApplications)
+      .set({
+        approved_identifiers: [...identifiers, identifier],
+        updated_at: now,
+      })
+      .where(eq(gateApplications.id, application.id));
+
+    return { appended: true, revokeQueued: false };
   });
 }
 
