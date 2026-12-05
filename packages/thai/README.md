@@ -68,6 +68,8 @@ The stylesheet sets nothing on elements. For Thai text the README recommends `li
 
 The breaker has two engines: `segmenter` (Chromium's ICU Thai dictionary, through `Intl.Segmenter`) and `dictionary` (longest matching with the bundled word list). **Whether FiveM's CEF 103 build has `Intl.Segmenter` with Thai word data, and whether it already wraps Thai text at word boundaries with plain CSS, is not yet measured** (the lane H′ spike); both engines are acceptable and the dictionary engine is the fallback. `AeternaThai.engine()` reports which one a page picked.
 
+The bundled word list is ICU 79.1's Thai dictionary: 26,383 words, 625 KB (`html/thai/words.js`, Unicode License v3 in `html/thai/LICENSE-words.txt`). A page that only uses the `segmenter` engine can skip loading `words.js`.
+
 ## Capabilities / สิทธิ์การใช้งาน
 
 From [`oss.json`](oss.json). Keep this table in sync with it; widening a capability needs maintainer review.
