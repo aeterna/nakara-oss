@@ -6,3 +6,10 @@ IBM Plex Sans Thai (https://github.com/IBM/plex)
    (copied byte-identical from `packages/phonekit/html/fonts/`):
    ibm-plex-sans-thai-{latin,thai}-{400,500,600}-normal.woff2
    Copyright 2019 IBM Corp. SIL Open Font License 1.1, see `html/fonts/OFL.txt`.
+
+ICU Thai word-break dictionary (https://github.com/unicode-org/icu)
+   Bundled in `html/thai/words.js`: the word list from ICU 79.1
+   icu4c/source/data/brkitr/dictionaries/thaidict.txt (git blob 854b36e60f3fc2f01135ad3a23c153ea5643794d),
+   26,383 words (comment lines and one entry longer than 40 characters removed, sorted by code point).
+   Copyright (C) 2016 and later: Unicode, Inc. and others. Copyright (c) 2006-2015 International Business
+   Machines Corporation, Apple Inc., and others. Unicode License v3, see `html/thai/LICENSE-words.txt`.
