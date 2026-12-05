@@ -60,6 +60,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T04:18:02Z",
       "expires": "2026-12-05T08:18:02Z"
+    },
+    {
+      "id": "kit03-p1-D2a2-b230fe7b",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-D2a2",
+      "host": "mac",
+      "scope": [
+        "packages/notify/client/**,packages/notify/server/**,packages/notify/oss.json,packages/notify/spec/**,packages/radial/client/**,packages/radial/server/**,packages/radial/shared/**,packages/radial/oss.json,packages/radial/spec/**"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T04:19:19Z",
+      "expires": "2026-12-05T08:19:19Z"
     }
   ]
 }
