@@ -723,6 +723,20 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
+    get:
+      operationId: listGateApplications
+      summary: Staff page of Gate applications, newest first, without answers
+      tags: [gate]
+      security: [{ session: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected, revoked, withdrawn] } }
+        - { $ref: '#/components/parameters/cursor' }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /api/v1/guilds/{guildId}/gate/form:
     parameters: [{ $ref: '#/components/parameters/guildId' }]
     get:
@@ -801,6 +815,130 @@ paths:
       responses:
         '200': { description: Linked }
         '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/gate/applications/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/guildId' }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getGateApplication
+      summary: Staff view of one application with answers and guardian data (audited as gate.view; licenses masked)
+      tags: [gate]
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/gate/applications/{id}/approve:
+    parameters:
+      - { $ref: '#/components/parameters/guildId' }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: approveGateApplication
+      summary: Approve a pending application and queue gate.approve for the game server
+      tags: [gate]
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, maxLength: 500, nullable: true }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/gate/applications/{id}/reject:
+    parameters:
+      - { $ref: '#/components/parameters/guildId' }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: rejectGateApplication
+      summary: Reject a pending application
+      tags: [gate]
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, maxLength: 500, nullable: true }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/gate/applications/{id}/revoke:
+    parameters:
+      - { $ref: '#/components/parameters/guildId' }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: revokeGateApplication
+      summary: Revoke an approved application and queue gate.revoke per approved identifier
+      tags: [gate]
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, maxLength: 500, nullable: true }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/gate/settings:
+    parameters: [{ $ref: '#/components/parameters/guildId' }]
+    get:
+      operationId: getGateSettings
+      summary: Gate settings of the guild; JSON null before the first save
+      tags: [gate]
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: putGateSettings
+      summary: Create or update Gate settings; changing the consent text bumps consentVersion
+      tags: [gate]
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+                serverId: { type: string, format: uuid, nullable: true }
+                consentText: { type: string, maxLength: 20000 }
+                consentVersion: { type: integer }
+                questions: { type: array, maxItems: 10, nullable: true, items: { type: object } }
+                applyOpen: { type: boolean }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
   /bridge/v1/pair:
