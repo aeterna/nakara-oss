@@ -1,12 +1,14 @@
 import type { CloseHookContext } from '../types.js';
 import { archiveOnClose } from './archive.js';
 import { ratingOnClose } from './rating.js';
+import { postTranscriptOnClose } from './transcript.js';
 
 export type CloseHook = (ctx: CloseHookContext) => Promise<void>;
 
 export const defaultCloseHooks: CloseHook[] = [
   archiveOnClose,
   ratingOnClose,
+  postTranscriptOnClose,
 ];
 
 export async function runCloseHooks(
