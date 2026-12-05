@@ -12,6 +12,7 @@ import {
   tickets,
 } from '@nakara-tickets/db';
 import { normalizePairCode, sha256hex } from '../bridge/pair-code.js';
+import bridgeEvents from './bridge-events.js';
 
 export { normalizePairCode, sha256hex };
 
@@ -94,6 +95,8 @@ export default async function (app: FastifyInstance) {
       done(err, undefined);
     }
   });
+
+  app.register(bridgeEvents);
 
   const requireBridgeAuth = async (req: FastifyRequest, reply: FastifyReply) => {
     if (app.requireBridge) {

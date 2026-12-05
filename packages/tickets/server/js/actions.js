@@ -51,9 +51,19 @@ function registerAction(name, schema, fn) {
   customActions.set(name, { schema, fn });
 }
 
+function isPaired() {
+  return Boolean(store.getServerId() && store.getSecret());
+}
+
+function listActions() {
+  return Array.from(customActions.keys());
+}
+
 if (typeof globalThis.exports !== 'undefined' && typeof globalThis.exports === 'function') {
   try {
     globalThis.exports('registerAction', registerAction);
+    globalThis.exports('isPaired', isPaired);
+    globalThis.exports('listActions', listActions);
   } catch {}
 }
 
@@ -371,6 +381,8 @@ async function executeAction(action) {
 module.exports = {
   executeAction,
   registerAction,
+  isPaired,
+  listActions,
   findPlayerByDiscordId: players.findPlayerByDiscordId,
   setConfig,
   _loadSibling: loadSibling,
