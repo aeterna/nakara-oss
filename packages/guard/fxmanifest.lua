@@ -17,6 +17,10 @@ shared_scripts {
     'locales/*.lua',
 }
 
+client_scripts {
+    'client/selftest.lua',
+}
+
 server_scripts {
     'config.lua',
     'lib/server.lua',
