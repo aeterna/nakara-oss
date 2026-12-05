@@ -129,6 +129,8 @@ module.exports = {
   collectOnlinePlayers: players.collectOnlinePlayers,
   heartbeatTick,
   sendEvents: events.sendEvents,
+  isPaired: actions.isPaired,
+  listActions: actions.listActions,
   stop: () => {
     pollingActive = false;
     if (heartbeatInterval) clearInterval(heartbeatInterval);
