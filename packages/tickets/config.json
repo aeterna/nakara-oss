@@ -3,6 +3,10 @@
     "player.info",
     "player.teleport"
   ],
+  "eventsAllowlist": [
+    "aeterna_pulse",
+    "aeterna_gate"
+  ],
   "teleportSpots": {
     "hospital": {
       "x": 300.0,
