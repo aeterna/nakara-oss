@@ -68,7 +68,10 @@ export default async function (app: FastifyInstance) {
 
     try {
       await handler(server.id, events);
-    } catch (err) {
+    } catch (err: any) {
+      if (err?.statusCode === 400) {
+        return reply.code(400).send({ error: err.code ?? 'invalid', field: err.field });
+      }
       app.log?.warn?.(err, 'bridge event handler failed');
       return reply.code(500).send({ error: 'handler_failed' });
     }

@@ -1,4 +1,10 @@
 import type { FastifyInstance } from 'fastify';
+import gateEvents from './gate-events.js';
+import gateStaff from './gate-staff.js';
+import gateUser from './gate-user.js';
 
-// Lane G adds the Gate applicant, staff and settings routes here.
-export default async function (app: FastifyInstance) {}
+export default async function (app: FastifyInstance) {
+  await app.register(gateEvents);
+  await app.register(gateUser);
+  await app.register(gateStaff);
+}
