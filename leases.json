@@ -36,6 +36,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T04:39:03Z",
       "expires": "2026-12-05T08:39:03Z"
+    },
+    {
+      "id": "kit03-p1-G3r-fa751960",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-G3r",
+      "host": "mac",
+      "scope": [
+        "tickets/apps/server/src/routes/bridge.ts,tickets/packages/db/src/queries/gate.ts,tickets/packages/db/test/gate.test.ts,tickets/apps/server/test/gate-result.test.ts"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T04:39:45Z",
+      "expires": "2026-12-05T08:39:45Z"
     }
   ]
 }
