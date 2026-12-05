@@ -174,7 +174,7 @@ export const Tags: React.FC<TagsProps> = ({ guildId, locale }) => {
             <tr>
               <th style={{ textAlign: 'left', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('tagName', locale)}</th>
               <th style={{ textAlign: 'left', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('tagContent', locale)}</th>
-              <th style={{ textAlign: 'right', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('actions', locale)}</th>
+              <th style={{ textAlign: 'right', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('tableActions', locale)}</th>
             </tr>
           </thead>
           <tbody>
