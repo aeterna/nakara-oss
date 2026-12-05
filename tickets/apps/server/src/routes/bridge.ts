@@ -11,6 +11,7 @@ import {
   auditLog,
   tickets,
   recordGateActionResult,
+  writeAudit,
 } from '@nakara-tickets/db';
 import { normalizePairCode, sha256hex } from '../bridge/pair-code.js';
 import bridgeEvents from './bridge-events.js';
@@ -171,6 +172,7 @@ export default async function (app: FastifyInstance) {
         .where(eq(guilds.guild_id, pairCodeRow.guild_id));
 
       return {
+        guildId: pairCodeRow.guild_id,
         serverId: newServer.id,
         secret: rawSecret.toString('base64url'),
         guildName: guild?.name ?? 'Nakara Tickets Guild',
@@ -181,7 +183,19 @@ export default async function (app: FastifyInstance) {
       return reply.code(400).send({ code: 'invalid', message: 'invalid or expired pair code' });
     }
 
-    return reply.code(200).send(txResult);
+    await writeAudit(app.db, {
+      guildId: txResult.guildId,
+      actorId: `game:${txResult.serverId}`,
+      kind: 'server.pair',
+      target: txResult.serverId,
+      detail: null,
+    });
+
+    return reply.code(200).send({
+      serverId: txResult.serverId,
+      secret: txResult.secret,
+      guildName: txResult.guildName,
+    });
   });
 
   // POST /bridge/v1/heartbeat

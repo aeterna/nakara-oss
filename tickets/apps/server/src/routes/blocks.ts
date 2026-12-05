@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { and, eq, desc } from 'drizzle-orm';
-import { blocks, inGuild, type TicketsDb } from '@nakara-tickets/db';
+import { blocks, inGuild, writeAudit, type TicketsDb } from '@nakara-tickets/db';
 
 const snowflakeRegex = /^[0-9]{17,20}$/;
 
@@ -117,6 +117,13 @@ export default async function (app: FastifyInstance) {
           })
           .returning();
 
+        await writeAudit(db, {
+          guildId,
+          actorId,
+          kind: 'block.create',
+          target: targetUserId,
+        });
+
         return reply.code(201).send(toApiBlock(inserted));
       } catch (err: any) {
         if (err?.code === '23505' || err?.cause?.code === '23505') {
@@ -157,6 +164,13 @@ export default async function (app: FastifyInstance) {
           message: 'Block not found',
         });
       }
+
+      await writeAudit(db, {
+        guildId,
+        actorId: req.user?.id ?? 'system',
+        kind: 'block.delete',
+        target: userId,
+      });
 
       return reply.code(204).send();
     }
