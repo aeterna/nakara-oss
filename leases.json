@@ -26,18 +26,6 @@
       "expires": "2026-12-05T07:44:14Z"
     },
     {
-      "id": "kit03-p1-F2-a7196816",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-F2",
-      "host": "mac",
-      "scope": [
-        "packages/firsthour/fxmanifest.lua,packages/firsthour/oss.json,packages/firsthour/config.lua,packages/firsthour/locales/**,packages/firsthour/README.md,packages/firsthour/CHANGELOG.md,packages/firsthour/spec/config_spec.lua"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T03:53:39Z",
-      "expires": "2026-12-05T07:53:39Z"
-    },
-    {
       "id": "kit03-p1-F3-5fff6dfd",
       "repo": "nakara-oss",
       "lane": "kit03-p1-F3",
