@@ -96,6 +96,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T04:03:43Z",
       "expires": "2026-12-05T08:03:43Z"
+    },
+    {
+      "id": "kit03-p1-F3b-dcecce9c",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-F3b",
+      "host": "mac",
+      "scope": [
+        "packages/firsthour/shared/logic/progress.lua,packages/firsthour/spec/progress_spec.lua"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T04:05:25Z",
+      "expires": "2026-12-05T08:05:25Z"
     }
   ]
 }
