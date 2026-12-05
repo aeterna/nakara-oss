@@ -27,6 +27,10 @@ client_scripts {
 }
 
 server_scripts {
+    'server/fw/standalone.lua',
+    'server/fw/qbx.lua',
+    'server/fw/esx.lua',
+    'server/fw/init.lua',
     'server/main.lua',
 }
 
