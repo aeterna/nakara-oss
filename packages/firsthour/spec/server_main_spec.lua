@@ -418,14 +418,16 @@ describe('aeterna_firsthour server main', function()
             end
             Config.existingGraceHours = 0
             Config.checkSeconds = 5
-            Config.steps = { timeStep('one', 5), timeStep('two', 5) }
+            Config.steps = { timeStep('one', 10), timeStep('two', 10) }
             Config.reward = { money = { account = 'cash', amount = 500 }, items = {} }
             natives.set_kvp(FirsthourStore.INSTALLED, '0')
             natives.fire('aeterna_core:fw:playerLoaded', 1)
 
             natives.advance(5000)
+            natives.advance(5000)
             assert.is_nil(lastLocal('aeterna_firsthour:finished'))
 
+            natives.advance(5000)
             natives.advance(5000)
             local done = lastLocal('aeterna_firsthour:stepDone')
             assert.are.equal('two', done.args[1].step)
@@ -434,7 +436,7 @@ describe('aeterna_firsthour server main', function()
 
             local finished = lastLocal('aeterna_firsthour:finished')
             assert.are.equal(1, finished.args[1].src)
-            assert.are.equal(10, finished.args[1].seconds)
+            assert.are.equal(20, finished.args[1].seconds)
             assert.are.equal('number', type(finished.args[1].at))
 
             assert.are.equal(1, #paid)
@@ -457,11 +459,12 @@ describe('aeterna_firsthour server main', function()
             h.core.fw.money.add = function() return false, 'unsupported' end
             Config.existingGraceHours = 0
             Config.checkSeconds = 5
-            Config.steps = { timeStep('one', 5) }
+            Config.steps = { timeStep('one', 10) }
             Config.reward = { money = { account = 'cash', amount = 500 }, items = {} }
             natives.set_kvp(FirsthourStore.INSTALLED, '0')
             natives.fire('aeterna_core:fw:playerLoaded', 1)
 
+            natives.advance(5000)
             natives.advance(5000)
 
             local record = FirsthourStore.load(who(1))
