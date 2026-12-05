@@ -35,6 +35,8 @@ const linkSchema = z.object({
   code: z.string().min(1),
 });
 
+const LINK_CODE_NOT_FOUND_MESSAGE = 'code_not_found';
+
 const GATE_ERROR_STATUS: Record<GateErrorCode, number> = {
   not_found: 404,
   no_application: 404,
@@ -320,6 +322,14 @@ export default async function (app: FastifyInstance) {
         return reply.send({ ok: true });
       } catch (err) {
         if (err instanceof GateError) {
+          // Expired rows surface as code_not_found. Answer used codes the same
+          // way so a caller cannot probe whether a code exists.
+          if (err.code === 'code_not_found' || err.code === 'code_taken') {
+            return reply.code(404).send({
+              code: 'code_not_found',
+              message: LINK_CODE_NOT_FOUND_MESSAGE,
+            });
+          }
           return sendGateError(reply, err);
         }
         throw err;
