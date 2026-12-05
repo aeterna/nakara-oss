@@ -108,6 +108,18 @@
       "plan": "kit03",
       "acquired": "2026-12-05T05:19:48Z",
       "expires": "2026-12-05T09:19:48Z"
+    },
+    {
+      "id": "kit03-p1-N3b-e33e5fdb",
+      "repo": "nakara-oss",
+      "lane": "kit03-p1-N3b",
+      "host": "mac",
+      "scope": [
+        "tools/guard-redteam/guard_demo/server.lua,tools/guard-redteam/README.md"
+      ],
+      "plan": "kit03",
+      "acquired": "2026-12-05T05:21:49Z",
+      "expires": "2026-12-05T09:21:49Z"
     }
   ]
 }
