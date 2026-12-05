@@ -1,17 +1,4 @@
 {
   "version": 1,
-  "leases": [
-    {
-      "id": "kit03-p1-H3-b2a74723",
-      "repo": "nakara-oss",
-      "lane": "kit03-p1-H3",
-      "host": "mac",
-      "scope": [
-        "packages/thai/spec/words.test.js,package.json"
-      ],
-      "plan": "kit03",
-      "acquired": "2026-12-05T06:54:06Z",
-      "expires": "2026-12-05T10:54:06Z"
-    }
-  ]
+  "leases": []
 }
