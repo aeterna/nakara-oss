@@ -226,7 +226,7 @@ AddEventHandler('playerSpawned', sendHelloOnce)
 -- (spec § NUI messages). sv:hello is the resource's one declared client -> server request, so opening refreshes
 -- the state and lets the server show the panel; the client never builds or completes a step itself.
 local function openChecklist()
-    TriggerServerEvent('aeterna_firsthour:sv:hello')
+    TriggerServerEvent('aeterna_firsthour:sv:hello', { open = true })
     local state = lastState
     if type(state) == 'table' and type(state.hint) == 'string' and state.hint ~= '' then
         TriggerEvent('aeterna_firsthour:hint', { text = state.hint, step = state.step or state.title })
@@ -261,3 +261,9 @@ local function requestSkip()
 end
 
 exports('skip', requestSkip)
+
+-- The panel's skip button is server-owned: uikit asks this client to confirm, and requestSkip sends sv:skip only
+-- after the player accepts (spec § NUI messages, § Events (network)).
+RegisterNetEvent('aeterna_firsthour:cl:confirmSkip', function()
+    requestSkip()
+end)
