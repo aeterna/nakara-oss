@@ -145,8 +145,8 @@ local function applyUrl()
     end
     return ''
 end
-local function check(name)
-    local src = tonumber(source) or 0
+local function check(src, name)
+    src = tonumber(src) or 0
     local byKind = {}
     for _, identifier in ipairs(GetPlayerIdentifiers(src) or {}) do
         local kind = identifier:match('^([^:]+):')
@@ -168,12 +168,13 @@ local function check(name)
     return AeternaCore.t('gate.link_code', { code = GateLogic.code(code), url = url })
 end
 AddEventHandler('playerConnecting', function(name, setKickReason, deferrals)
+    local src = source
     if GetConvar('aeterna_gate_enabled', 'false') ~= 'true' then return end
     local started = GetGameTimer()
     deferrals.defer()
     Wait(0)
     deferrals.update(AeternaCore.t('gate.checking'))
-    local ok, message = pcall(check, name)
+    local ok, message = pcall(check, src, name)
     if not ok then
         AeternaCore.log.warn('gate: connect check failed', { err = tostring(message) })
         message = AeternaCore.t('gate.error.timeout')
