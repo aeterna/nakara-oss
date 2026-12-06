@@ -82,8 +82,8 @@ local function boot(opts)
         added[#added + 1] = { name = name, meta = meta }
         return name
     end)
-    natives.stub_export('aeterna_core', 'reportSelftest', function(runId, name, ok, detail)
-        reports[#reports + 1] = { runId = runId, name = name, ok = ok, detail = detail }
+    natives.stub_export('aeterna_core', 'reportSelftest', function(runId, name, ok, detail, extra)
+        reports[#reports + 1] = { runId = runId, name = name, ok = ok, detail = detail, extra = extra }
         return true
     end)
     natives.stub('TriggerClientEvent', function(event, target, ...)
@@ -153,7 +153,8 @@ describe('aeterna_firsthour server self-tests', function()
             assert.is_string(env.reports[i].detail, short)
         end
         assert.truthy(env.reports[1].detail:find('steps=' .. tostring(#Config.steps), 1, true))
-        assert.truthy(env.reports[3].detail:find('restored=true', 1, true))
+        assert.is_true(env.reports[3].extra and env.reports[3].extra.restored)
+        assert.is_nil(env.reports[3].detail:find('restored=', 1, true))
     end)
 
     it('progress_store deletes the fake test:a record before reporting', function()
@@ -161,9 +162,22 @@ describe('aeterna_firsthour server self-tests', function()
         fire('progress_store')
         assert.are.equal(1, #env.reports)
         assert.is_true(env.reports[1].ok)
-        assert.truthy(env.reports[1].detail:find('restored=true', 1, true))
+        assert.truthy(env.reports[1].detail:find('deleted', 1, true))
+        assert.is_nil(env.reports[1].detail:find('restored=', 1, true))
+        assert.is_true(env.reports[1].extra and env.reports[1].extra.restored)
         assert.is_nil(FirsthourStore.load('test:a'))
         assert.is_nil(natives.get_kvp(FirsthourStore.PROGRESS .. 'test:a'))
+    end)
+
+    it('progress_store reports restored=false when the delete does not stick', function()
+        local env = boot()
+        FirsthourStore.delete = function() return false end
+        fire('progress_store')
+        assert.are.equal(1, #env.reports)
+        assert.is_false(env.reports[1].ok)
+        assert.is_table(env.reports[1].extra)
+        assert.is_false(env.reports[1].extra.restored)
+        assert.truthy(env.reports[1].detail:find('delete', 1, true))
     end)
 
     it('fw_reachable passes with standalone in the detail', function()

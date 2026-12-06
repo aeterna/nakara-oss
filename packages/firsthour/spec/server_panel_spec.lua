@@ -8,6 +8,17 @@ local resource = require('helpers.resource')
 local HERE = debug.getinfo(1, 'S').source:match('^@(.*)/[^/]*$') or '.'
 local DIR = HERE .. '/..'
 local CORE_VALIDATE = DIR .. '/../core/shared/logic/validate.lua'
+local UIKIT_LOGIC = DIR .. '/../uikit/shared/logic/uikit.lua'
+
+-- Read the icon names uikit accepts without leaving its module behind in the spec's globals.
+local function uikitIcons()
+    local saved = UikitLogic
+    local ok, err = pcall(function() assert(loadfile(UIKIT_LOGIC))() end)
+    local icons = ok and UikitLogic.ICONS or nil
+    UikitLogic = saved
+    assert(ok, err)
+    return icons
+end
 
 local function translate(key, vars)
     local text = (Locales and Locales.en and Locales.en[key]) or key
@@ -255,7 +266,7 @@ describe('aeterna_firsthour uikit checklist panel', function()
         assert.are.equal(1, #h.menuEntries)
         assert.are.equal('firsthour', h.menuEntries[1].id)
         assert.are.equal('First hour', h.menuEntries[1].label)
-        assert.are.equal('list-checks', h.menuEntries[1].icon)
+        assert.are.equal('check', h.menuEntries[1].icon)
         assert.are.equal(20, h.menuEntries[1].order)
 
         local before = #h.opens
@@ -271,6 +282,14 @@ describe('aeterna_firsthour uikit checklist panel', function()
         natives.fire('aeterna_uikit:menu', 1, { owner = 'aeterna_firsthour', id = 'other' })
         natives.fire('aeterna_uikit:menu', 1, { owner = 'other_resource', id = 'firsthour' })
         assert.are.equal(before + 1, #h.opens)
+    end)
+
+    it('uses a menu icon that uikit accepts', function()
+        local h = setup()
+        assert.are.equal(1, #h.menuEntries)
+        local icon = h.menuEntries[1].icon
+        assert.is_true(uikitIcons()[icon])
+        assert.are.equal('check', icon)
     end)
 
     it('keeps hello state-only without an open flag', function()

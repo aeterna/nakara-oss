@@ -140,13 +140,23 @@ end
 -- everything else the record format needs.
 local function writeRecord(check, src, action, detail, subject, mode)
     local numeric = tonumber(src) or 0
+    -- GetPlayerName throws for an id that is not a connected player (measured on b177/b180: console 0,
+    -- the self-test fake source and a fake sender all raise). Only that lookup is guarded; a record must
+    -- still be written, with an empty name.
+    local name = ''
+    if numeric > 0 then
+        local ok, playerName = pcall(GetPlayerName, numeric)
+        if ok and type(playerName) == 'string' then
+            name = playerName
+        end
+    end
     local record = {
         at = AeternaCore.time.now(),
         check = cleanText(check, 32),
         mode = mode,
         action = action,
         src = math.floor(numeric),
-        name = cleanText(GetPlayerName(numeric) or '', 32),
+        name = cleanText(name, 32),
         resource = cleanText(RESOURCE, 64),
         subject = cleanText(subject, 96),
         detail = cleanText(detail, 200),

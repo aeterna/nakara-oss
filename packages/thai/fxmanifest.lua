@@ -8,6 +8,10 @@ description 'Thai fonts and a Thai word breaker for NUI pages in the AETERNA Sta
 version '0.1.0'
 repository 'https://github.com/aeterna/nakara-oss'
 
+server_scripts {
+    'server/selftest.lua',
+}
+
 files {
     'html/thai.css',
     'html/fonts/*.woff2',

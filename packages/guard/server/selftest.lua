@@ -212,7 +212,7 @@ local function moneyCaps()
         return false, 'small amount refused'
     end
 
-    return true, 'caps enforced restored=' .. tostring(GuardMoney.hookRegistered == true)
+    return true, 'caps enforced', { restored = (GuardMoney.hookRegistered == true) }
 end
 
 local function perPlayerMax(section)
@@ -345,12 +345,13 @@ AddEventHandler('aeterna_core:selftest', function(runId, name)
     local test = SERVER_TESTS[name:sub(#PREFIX + 1)]
     if not test then return end
 
-    local called, ok, detail = pcall(test, runId)
+    local called, ok, detail, extra = pcall(test, runId)
     if not called then
-        ok, detail = false, 'selftest error'
+        ok, detail, extra = false, 'selftest error', nil
     end
     if type(detail) ~= 'string' then
         detail = ''
     end
-    exports.aeterna_core:reportSelftest(runId, name, ok == true, detail)
+    -- A mock row is accepted by aeterna_core only when it receives { restored = true } as the 5th argument.
+    exports.aeterna_core:reportSelftest(runId, name, ok == true, detail, extra)
 end)

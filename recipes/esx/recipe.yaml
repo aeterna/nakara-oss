@@ -8,11 +8,14 @@ description: 'ESX Legacy 1.16.4 ([core] and [SQL]/legacy.sql) on FXServer b177, 
 version: 0.3.0-pilot.1
 tags: [esx, aeterna, starter-kit]
 tasks:
-  # ESX core (GPL-3.0) and libraries (LGPL-3.0): fetched from their upstream tags.
+  # ESX core (GPL-3.0) and libraries (LGPL-3.0): fetched from their upstream tags/releases.
   - { "action": "download_github", "src": "https://github.com/esx-framework/esx_core", "ref": "1.16.4", "dest": "./recipe-cache/esx_core" }
   - { "action": "move_path", "src": "./recipe-cache/esx_core/[core]", "dest": "./resources/[core]" }
-  - { "action": "download_github", "src": "https://github.com/overextended/ox_lib", "ref": "v3.40.3", "dest": "./resources/[ox]/ox_lib" }
-  - { "action": "download_github", "src": "https://github.com/overextended/oxmysql", "ref": "v2.14.3", "dest": "./resources/[ox]/oxmysql" }
+  - { "action": "download_file", "url": "https://github.com/overextended/ox_lib/releases/download/v3.40.3/ox_lib.zip", "path": "./recipe-cache/ox_lib.zip" }
+  - { "action": "download_file", "url": "https://github.com/overextended/oxmysql/releases/download/v2.14.3/oxmysql.zip", "path": "./recipe-cache/oxmysql.zip" }
+  # CFX server defaults (chat, spawnmanager, baseevents) at a pinned commit. ESX's resource_guard stops mapmanager.
+  - { "action": "download_github", "src": "https://github.com/citizenfx/cfx-server-data", "ref": "c6afa3909c763e3327ed76825e78453286c99f05", "dest": "./recipe-cache/cfx" }
+  - { "action": "move_path", "src": "./recipe-cache/cfx/resources", "dest": "./resources/[cfx-default]" }
   # AETERNA Starter Kit 0.3 (MIT) and nakara_cargen_fix, from this repository's GitHub releases.
   - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_core@0.3.0-pilot.1/aeterna_core-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_core.zip" }
   - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_uikit@0.3.0-pilot.1/aeterna_uikit-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_uikit.zip" }
@@ -32,6 +35,8 @@ tasks:
   - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_gate@0.1.0-pilot.1/aeterna_gate-0.1.0-pilot.1.zip", "path": "./recipe-cache/aeterna_gate.zip" }
   - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_pulse@0.1.0-pilot.1/aeterna_pulse-0.1.0-pilot.1.zip", "path": "./recipe-cache/aeterna_pulse.zip" }
   - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/nakara_cargen_fix@1.0.0/nakara_cargen_fix-1.0.0.zip", "path": "./recipe-cache/nakara_cargen_fix.zip" }
+  - { "action": "unzip", "src": "./recipe-cache/ox_lib.zip", "dest": "./resources/[ox]" }
+  - { "action": "unzip", "src": "./recipe-cache/oxmysql.zip", "dest": "./resources/[ox]" }
   - { "action": "unzip", "src": "./recipe-cache/aeterna_core.zip", "dest": "./resources/[aeterna_kit]" }
   - { "action": "unzip", "src": "./recipe-cache/aeterna_uikit.zip", "dest": "./resources/[aeterna_kit]" }
   - { "action": "unzip", "src": "./recipe-cache/aeterna_notify.zip", "dest": "./resources/[aeterna_kit]" }

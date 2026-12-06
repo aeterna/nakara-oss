@@ -673,7 +673,12 @@ function AeternaCore.can(src, action)
     if numSrc == nil or numSrc < 0 then
         return false
     end
-    return AeternaCore.yes(IsPlayerAceAllowed(src, action))
+    -- IsPlayerAceAllowed throws on FXServer when src is not a connected player; an unconnected id has no ACE.
+    local ok, allowed = pcall(IsPlayerAceAllowed, src, action)
+    if not ok then
+        return false
+    end
+    return AeternaCore.yes(allowed)
 end
 
 --------------------------------------------------------------------------------

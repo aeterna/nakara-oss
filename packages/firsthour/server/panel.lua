@@ -217,7 +217,7 @@ local function registerMenu()
         exports.aeterna_uikit:addMenuEntry({
             id = 'firsthour',
             label = clean(translate('firsthour.menu'), 60),
-            icon = 'list-checks',
+            icon = 'check',
             order = 20,
         })
     end)
