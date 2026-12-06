@@ -14,7 +14,7 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 | P0 infra | ESX Legacy 1.16.x test server on pik-windows next to kit-test :30150 | up 2026-12-05: `aeterna-esx-test` :30160, ESX Legacy 1.16.4 on image b177 (ESX fails on b180, Lua 5.5), `[fatal]` 0; shared AETERNA test key |
 | P1 | lanes A B D1 D2 E F G H H′ I J K N L | done on branch `feat/kit03-p1` (engineer runs, one commit per run with `Delegated-Run`; 93 Delegated + 15 Exempt docs commits since P0). H3: ICU 79.1 word list (owner approved the download) + tests |
 | P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | full local CI passed once on `fd0048ad` (npm run ci · busted 1591/0 · nui 74/0 · kit graph · capability · DCO · tickets tsc · tickets vitest 452/452). PR #116 rebased onto `dev` after #115 (tree unchanged). Guard constant comparison: done 2026-12-06, no private constant reused (Log) |
-| P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | waits |
+| P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | in progress 2026-12-06: both servers installed from the recipes on pik-windows (Qbox :30150, ESX :30160, b177); console run found 6 FAIL + 1 MISSING (same on both frameworks) and 7 recipe gaps; fix runs R1–R5 on `fix/kit03-p3`; player join waits for the fixed build |
 | P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | waits |
 | P5 | bug loop → `pilot.N` → `0.3.0` | waits |
 
@@ -30,7 +30,7 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 ## Waiting on the owner
 
 - Merge PR #116 (P1).
-- `aeterna_thai`: a second Thai font family or not; IBM Plex font name question; (spec items marked "owner decides").
+- `aeterna_thai` fonts decided 2026-12-06: IBM Plex Sans Thai only for the pilot (a second family only if a pilot server asks); keep the name "Plex" (files are upstream-unmodified); OFL.txt gets the upstream Reserved Font Name line (PR #119).
 
 ## Not yet tested on a real FXServer (P3 must measure)
 
@@ -110,3 +110,24 @@ until the P0 pull request merges.
   meaning). Only the 10 s window is shared, a common default. The 94 string literals in `packages/guard` that also
   appear privately are FiveM natives, event names and plain words (`explosionEvent`, `entityCreating`, `string`, …).
   No kit package name collides with a private resource.
+- 2026-12-06 — P3 smoke, first pass. Machine scripts outside git in `nakara-oss/.claude/p3-smoke/` (install,
+  check, re-image, trigger-file runner `p3run`, diagnostics patch). Each recipe was played on a fresh
+  `C:\aeterna-p3\<fw>` with its own MariaDB, the kit zips built from `dev` `51de6941` (pilot releases do not exist yet)
+  and the recipe's `server.cfg` with the txAdmin variables filled.
+  Recipe gaps found (fix run R5): `download_github` of ox_lib / oxmysql / ox_inventory source tags has no built
+  `web/build` / `dist`; the `qbx_core` tag is `v1.23.0`; ox_inventory 2.44.0 needs `qbx_vehicles` ≥ 1.2.0; no CFX default
+  resources; ox_lib / es_extended need `add_ace resource.<r> command.*`; Qbox lacks `qbx:enableBridge` /
+  `qbx:acknowledge`; ESX starts four menus instead of `[core]`. On b180 (Lua 5.5) `qbx_core` 1.23.0 and ox_inventory
+  2.44.0 fail with const loop-variable errors, like ESX: both recipes need b177.
+  Kit, b177, both frameworks: every kit package started, `[fatal]` 0, script errors 0. `aeterna_testkit_run`
+  (console): PASS 37 · FAIL 6 · GAP 55–56 (need a player) · MISSING 1. Root causes, measured with a print patch on
+  the test server copy only: real natives `GetPlayerName` / `IsPlayerAceAllowed` throw "Expected an numeric client
+  id" for ids that are not connected players (0, the fake source, `'test'`), which broke Guard `event_pipeline`,
+  `audit_record`, `world_limits` (Guard `writeRecord`) and `command_tiers` (core `AeternaCore.can`); Guard
+  `money_caps` and firsthour `progress_store` are mock rows that never pass `{ restored = true }` to
+  `reportSelftest`; `aeterna_thai` registers no self-test; firsthour's menu icon `list-checks` is not a uikit icon.
+  The specs passed because their native stubs return nil. Fix runs R1 guard · R2 core · R3 firsthour · R4 thai
+  (`files` row only; `fonts_load`, `breaker`, `render` later) · R5 recipes. The rcon method of `live-test.md` got no
+  reply from the container; the trigger-file runner worked.
+  Release prep found: `aeterna_thai` and `aeterna_guard` CHANGELOGs have no `## 0.1.0` section, so `build-release`
+  refuses them (the smoke build used a temporary heading, not committed).
