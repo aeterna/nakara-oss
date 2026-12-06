@@ -1,17 +1,4 @@
 {
   "version": 1,
-  "leases": [
-    {
-      "id": "one-pass-T2-18f63b68",
-      "repo": "nakara-oss",
-      "lane": "one-pass-T2",
-      "host": "mac",
-      "scope": [
-        "packages/testkit/spec/**,packages/testkit/locales/**,packages/testkit/README.md"
-      ],
-      "plan": "one-pass",
-      "acquired": "2026-12-06T04:11:35Z",
-      "expires": "2026-12-06T08:11:35Z"
-    }
-  ]
+  "leases": []
 }
