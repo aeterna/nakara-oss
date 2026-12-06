@@ -14,7 +14,7 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 | P0 infra | ESX Legacy 1.16.x test server on pik-windows next to kit-test :30150 | up 2026-12-05: `aeterna-esx-test` :30160, ESX Legacy 1.16.4 on image b177 (ESX fails on b180, Lua 5.5), `[fatal]` 0; shared AETERNA test key |
 | P1 | lanes A B D1 D2 E F G H H′ I J K N L | done on branch `feat/kit03-p1` (engineer runs, one commit per run with `Delegated-Run`; 93 Delegated + 15 Exempt docs commits since P0). H3: ICU 79.1 word list (owner approved the download) + tests |
 | P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | full local CI passed once on `fd0048ad` (npm run ci · busted 1591/0 · nui 74/0 · kit graph · capability · DCO · tickets tsc · tickets vitest 452/452). PR #116 rebased onto `dev` after #115 (tree unchanged). Guard constant comparison: done 2026-12-06, no private constant reused (Log) |
-| P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | in progress 2026-12-06: both servers installed from the recipes on pik-windows (Qbox :30150, ESX :30160, b177); console run found 6 FAIL + 1 MISSING (same on both frameworks) and 7 recipe gaps; fix runs R1–R5 on `fix/kit03-p3`; player join waits for the fixed build |
+| P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | console part done 2026-12-06 on `fix/kit03-p3` `6e864548`: both recipes reinstalled fresh, every resource started, `[fatal]` 0, script errors 0, `aeterna_testkit_run` FAIL 0 · MISSING 0 on Qbox and ESX; waits for one player join + F9 Run all (the maintainer, Qbox :30150) |
 | P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | waits |
 | P5 | bug loop → `pilot.N` → `0.3.0` | waits |
 
@@ -131,3 +131,15 @@ until the P0 pull request merges.
   reply from the container; the trigger-file runner worked.
   Release prep found: `aeterna_thai` and `aeterna_guard` CHANGELOGs have no `## 0.1.0` section, so `build-release`
   refuses them (the smoke build used a temporary heading, not committed).
+- 2026-12-06 — P3 smoke, second pass on `fix/kit03-p3` `6e864548` (R1–R5 applied; local CI all exit 0: `npm run ci`,
+  busted 1611/0, NUI, kit graph, capability, DCO, `node --test recipes/test/`). Both servers reinstalled fresh by
+  `p3-install2.ps1` following the fixed recipes (first-pass installs moved aside to `C:\aeterna-p3\<fw>.run1-*`, not
+  deleted), kit zips rebuilt from the branch (thai/guard with the temporary heading again), b177 on both.
+  Boot: Qbox 44 started · ESX 42 started · nothing failed to start · `[fatal]` 0 · script errors 0. Console
+  `aeterna_testkit_run`: Qbox PASS 42 · MOCK 7 · GAP 56 · SKIP 17 · FAIL 0 · MISSING 0 (run `r1-ur3z`); ESX PASS 42 ·
+  MOCK 7 · GAP 55 · SKIP 18 · FAIL 0 · MISSING 0 (run `r1-bg5n`). The six first-pass FAILs now PASS (Guard
+  `event_pipeline`, `audit_record`, `world_limits`, `command_tiers`) or MOCK (Guard `money_caps`, firsthour
+  `progress_store`); `aeterna_thai.files` PASS. Left for P3: one player joins Qbox and presses F9 → Run all (ped and
+  eye rows). Temporary access still open: `p3run` trigger resource on both test servers (remove after the join test).
+  Seen, not kit bugs: qbx_core warns about optional tables it does not ship; ESX starts `esx_whitelist`
+  (check it does not block the ESX join if one is tested). Agent: Claude Code - Claude Opus 5.5.
