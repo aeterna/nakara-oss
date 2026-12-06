@@ -1,17 +1,4 @@
 {
   "version": 1,
-  "leases": [
-    {
-      "id": "one-pass-T1-057a6e01",
-      "repo": "nakara-oss",
-      "lane": "one-pass-T1",
-      "host": "mac",
-      "scope": [
-        "packages/testkit/client/main.lua,packages/testkit/html/**,packages/testkit/shared/logic/menu.lua,packages/testkit/config.lua,packages/testkit/locales/**,packages/testkit/oss.json,packages/testkit/spec/**,packages/testkit/CHANGELOG.md,packages/testkit/README.md"
-      ],
-      "plan": "one-pass",
-      "acquired": "2026-12-06T03:52:26Z",
-      "expires": "2026-12-06T07:52:26Z"
-    }
-  ]
+  "leases": []
 }
