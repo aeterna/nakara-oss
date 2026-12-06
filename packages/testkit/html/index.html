@@ -12,10 +12,20 @@
         <p id="eye-header" class="eye-header"></p>
         <p id="eye-ask" class="eye-ask"></p>
         <p class="eye-expect"><span id="eye-normally" class="eye-normally"></span> <span id="eye-expect-text"></span></p>
+        <p id="eye-watch" class="eye-watch hidden"></p>
         <div class="eye-actions">
             <button type="button" id="eye-pass" class="btn btn-primary" data-answer="pass"></button>
+            <button type="button" id="eye-next" class="btn btn-primary hidden" data-answer="seen"></button>
             <button type="button" id="eye-mismatch" class="btn btn-danger" data-answer="mismatch"></button>
             <button type="button" id="eye-skip" class="btn btn-secondary" data-answer="skip"></button>
+        </div>
+    </section>
+    <section id="review" class="review hidden" role="dialog" aria-modal="false" aria-labelledby="review-title">
+        <h2 id="review-title" class="review-title"></h2>
+        <p id="review-body" class="review-body"></p>
+        <ul id="review-list" class="review-list"></ul>
+        <div class="review-actions">
+            <button type="button" id="review-pass" class="btn btn-primary"></button>
         </div>
     </section>
     <div id="now" class="now hidden" role="status" aria-live="polite">

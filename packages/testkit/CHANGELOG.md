@@ -6,6 +6,7 @@ All notable changes to `aeterna_testkit` are documented here. The format follows
 
 ## Unreleased
 
+- Role-A eye cards now count down `Config.eye.watchSeconds` (Next or Enter sends early) and one review card takes a single Pass for every look at the end of the run, instead of one Pass per card.
 - `html/fonts/OFL.txt` and `NOTICE` now carry the upstream IBM Plex copyright line with Reserved Font Name "Plex". Font files unchanged.
 
 ## [0.1.0] - 2026-11-23
