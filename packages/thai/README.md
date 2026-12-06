@@ -97,6 +97,8 @@ busted --config-file=.busted packages/thai/spec
 
 The busted spec pins the manifest's `files` block and checks that `html/thai.css` names all six `.woff2` files that exist on disk and declares both custom properties. `fivem-devkit safety` checks the fonts under `font-assets`: OFL-licensed `.woff2` only, inside `html/fonts/`, with `html/fonts/OFL.txt` beside them, at most 1 MB.
 
+Self-tests: 0.3 ships `aeterna_thai.files` only; the `fonts_load`, `breaker` and `render` rows are not in this package yet.
+
 ## License / สัญญาอนุญาต
 
 MIT. See [LICENSE](../../LICENSE). The bundled IBM Plex Sans Thai fonts are SIL Open Font License 1.1; see [NOTICE](NOTICE) and [html/fonts/OFL.txt](html/fonts/OFL.txt).
