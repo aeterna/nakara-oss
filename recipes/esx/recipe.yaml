@@ -1,5 +1,5 @@
-# txAdmin recipe: ESX Legacy 1.16.4 + AETERNA Starter Kit 0.3 (pilot).
-# ESX 1.16.4 needs FXServer b177: it assigns to for-loop variables and fails on b180 (Lua 5.5).
+# txAdmin recipe: ESX Legacy 1.16.4 + AETERNA Starter Kit 0.3 (pilot) on FXServer b177.
+# ESX 1.16.4 needs FXServer b177 and waits for an upstream ESX release that runs on Lua 5.5 (b180).
 # Kit version: 0.3.0-pilot.1 for the 0.3 packages; packages new in 0.3 use 0.1.0-pilot.1.
 # Upstream GPL/LGPL resources are downloaded from their own tagged releases; none is copied into this repo.
 name: ESX Legacy + AETERNA Starter Kit 0.3
