@@ -1,6 +1,6 @@
 # Starter Kit 0.3 handoff (pilot)
 
-Status 2026-12-06: **P0 merged into `dev`** (PR #115, `3ecc3630`) · **P1 + P2 done on `feat/kit03-p1`** (PR #116 into `dev`, H3 included). The owner passed G0 and chose a pilot release. Written by
+Status 2026-12-06: **closed through P4.** Starter Kit 0.3 is released as 20 pilot pre-releases from `main` `b2fbd613` (promotion PR #125); P5 (pilot bug loop) is open and waits for reports. Written by
 Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the owner's plan doc "Nakara OSS — next"
 (sections "ตรวจแผน" and "Pilot release"). ADRs: [0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md),
 [0007](../adr/0007-nakara-guard.md). Event contract: [`docs/contracts/events.md`](../contracts/events.md).
@@ -29,10 +29,31 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 
 ## Waiting on the owner
 
-- Merge PR #116 (P1).
-- `aeterna_thai` fonts decided 2026-12-06: IBM Plex Sans Thai only for the pilot (a second family only if a pilot server asks); keep the name "Plex" (files are upstream-unmodified); OFL.txt gets the upstream Reserved Font Name line (PR #119).
+- Nothing for P0–P4. Leaving pilot (`0.3.0` / `0.1.0`) needs the owner's word once ADR 0006 decision 11's conditions
+  hold: no blocking report open for 14 days and at least one outside server running the kit.
 
-## Not yet tested on a real FXServer (P3 must measure)
+## P5: how to resume
+
+- Intake: issues from the "Pilot bug" template (title `[pilot] `, label `bug`). Triage by the template's impact field:
+  server does not start or data lost → fix the same day; other breakage on Qbox or ESX → next `pilot.N`; text or
+  layout → backlog. Vulnerabilities come through `SECURITY.md`, never as issues.
+- A `pilot.N` release: bump the affected packages' `fxmanifest.lua` versions and changelog sections (and the specs that
+  pin a version: `packages/notify/spec/notify_02_spec.lua`, `packages/thai/spec/manifest_spec.lua`), update the recipe
+  URLs and the kit README tables, promote, then release in the order in `docs/maintainers/SETUP.md` § Pre-release.
+  The maintainer's release script is outside git (`.claude/p4/release-pilot.sh`): it skips releases whose tag already
+  exists on the target commit, so a stopped run can be started again.
+- Test servers on the maintainer's Windows host (outside git, scripts in `.claude/p3-smoke/`): `aeterna-p3-qbox`
+  (:30150, b180) and `aeterna-p3-esx` (:30160) with their databases, **stopped** 2026-12-06 with data kept; start them
+  again to reproduce a report. Still on that host: earlier installs moved aside as `C:\aeterna-p3\<fw>.run*-*` and the
+  ox_inventory test patch (`*.orig` beside the patched files). No temporary access is open (the `p3run` trigger
+  resource was removed).
+- Follow-ups that wait on something outside this repo:
+  - ESX Legacy 1.16.4 fails on Lua 5.5 (b180+): the ESX recipe stays on b177 until upstream ESX runs on Lua 5.5.
+  - ox_inventory: when a release after 2.48.2 ships, drop the four bridge-file tasks from `recipes/qbox/recipe.yaml`.
+  - Character creation in game with `qbx_idcard` (recipe dependency of qbx_core 1.24.1) is not measured.
+  - Two-player rows (player B) are GAP in every run so far.
+
+## Not yet tested on a real FXServer (written before P3; the F9 runs since cover the self-test rows, the items below stay open)
 
 Every item passes its spec on plain Lua or Node only. Method: [`docs/maintainers/live-test.md`](../maintainers/live-test.md).
 
@@ -185,3 +206,6 @@ until the P0 pull request merges.
   `ghcr.io/aeterna/nakara-tickets:0.2.0-pilot.1` readable anonymously; every release URL in both recipes downloads;
   the kit zip matches its SHA256SUMS and `gh attestation verify` exits 0. Next: P5 bug loop. Agent: Claude Code -
   Claude Opus 5.5.
+- 2026-12-06 — Closed through P4. ADR 0006 and ADR 0007 marked accepted (both merged in #115). P3 test containers
+  stopped with data kept. Worktrees of #119–#126 closed out (manifest in the maintainer's workspace
+  `backups/branch-cleanup-2026-12-06/`). P5 resume notes above. Agent: Claude Code - Claude Opus 5.5.
