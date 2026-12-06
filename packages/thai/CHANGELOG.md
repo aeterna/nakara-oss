@@ -6,6 +6,7 @@ All notable changes to `aeterna_thai` are documented here. The format follows
 
 ## Unreleased
 
+- `html/fonts/OFL.txt` and `NOTICE` now carry the upstream IBM Plex copyright line with Reserved Font Name "Plex". Font files unchanged.
 - First `aeterna_thai` package files for Starter Kit 0.3 (pilot): manifest, capability manifest, the six IBM Plex Sans Thai `.woff2` faces with `html/thai.css`, README and a manifest spec.
 - Thai word list `html/thai/words.js` from ICU 79.1 `thaidict.txt` (26,383 words, Unicode License v3 in `html/thai/LICENSE-words.txt`).
 

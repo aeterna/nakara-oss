@@ -6,6 +6,7 @@ All notable changes to `aeterna_notify` are documented here. The format follows
 
 ## Unreleased
 
+- `html/fonts/OFL.txt` and `NOTICE` now carry the upstream IBM Plex copyright line with Reserved Font Name "Plex". Font files unchanged.
 - MOTD loading now goes through `AeternaCore.fw` (needs `aeterna_core` 0.3): the server listens to `aeterna_core:fw:playerLoaded` and relays it to that client as `aeterna_notify:cl:playerLoaded`. The client no longer checks or listens to a framework directly, so ESX and standalone servers get the same MOTD behaviour through the bridge.
 
 ## [0.2.0] - 2026-11-23
