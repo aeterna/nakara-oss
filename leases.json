@@ -1,17 +1,4 @@
 {
   "version": 1,
-  "leases": [
-    {
-      "id": "recipes-R1-43de66b6",
-      "repo": "nakara-oss",
-      "lane": "recipes-R1",
-      "host": "mac",
-      "scope": [
-        "recipes/**"
-      ],
-      "plan": "recipes-b180",
-      "acquired": "2026-12-06T04:33:14Z",
-      "expires": "2026-12-06T08:33:14Z"
-    }
-  ]
+  "leases": []
 }
