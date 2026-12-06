@@ -15,7 +15,7 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 | P1 | lanes A B D1 D2 E F G H H′ I J K N L | done on branch `feat/kit03-p1` (engineer runs, one commit per run with `Delegated-Run`; 93 Delegated + 15 Exempt docs commits since P0). H3: ICU 79.1 word list (owner approved the download) + tests |
 | P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | full local CI passed once on `fd0048ad` (npm run ci · busted 1591/0 · nui 74/0 · kit graph · capability · DCO · tickets tsc · tickets vitest 452/452). PR #116 rebased onto `dev` after #115 (tree unchanged). Guard constant comparison: done 2026-12-06, no private constant reused (Log) |
 | P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | console part done 2026-12-06 on `fix/kit03-p3` `6e864548`: both recipes reinstalled fresh, every resource started, `[fatal]` 0, script errors 0, `aeterna_testkit_run` FAIL 0 · MISSING 0 on Qbox and ESX; waits for one player join + F9 Run all (the maintainer, Qbox :30150) |
-| P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | release prep on branch `release/kit03-pilot1` (versions, changelogs, pre-release workflows, Pilot bug template, README and site notices, kit pilot table); then the owner merges, promotes `dev` → `main` and runs the releases (`docs/maintainers/SETUP.md` § Pre-release) |
+| P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | released 2026-12-06: 20 GitHub pre-releases (17 `aeterna_*`, `fivem-devkit@0.2.0-pilot.1`, `nakara-tickets@0.2.0-pilot.1`, `aeterna-starter-kit@0.3.0-pilot.1`), all tagged on `main` `b2fbd613` (promotion PR #125); npm `pilot` = 0.2.0-pilot.1, `latest` stays 0.1.2 |
 | P5 | bug loop → `pilot.N` → `0.3.0` | waits |
 
 ## Rules for other sessions
@@ -176,3 +176,12 @@ until the P0 pull request merges.
   and a pilot block on the TH/EN starter-kit pages. Local: `build-release.mjs` builds all 19 packages and
   `build-kit-zip.mjs` (offline) builds `aeterna-starter-kit-0.3.0-pilot.1.zip`. The release commit itself was not
   smoke-tested on the test servers (versions, docs and workflows only). Agent: Claude Code - Claude Opus 5.5.
+- 2026-12-06 — P4 released. Prep PR #124 merged into `dev` (`1833ec79`), promotion PR #125 merged into `main`
+  (merge commit `b2fbd613`; `ci`, `tickets`, `org-checks`, `pages` success). The owner ran the release script (outside
+  git) twice: the first run stopped silently after 11 releases (no failed run; a transient `gh` error under `set -e`
+  is the likely cause, not confirmed), the second skipped the 11 and made the other 9. Checked afterwards: 20
+  releases, each `isPrerelease` true and `isLatest` false, every tag on `b2fbd613`; the stable latest is still
+  `aeterna-starter-kit@0.2.0`; npm dist-tags `latest` 0.1.2 · `pilot` 0.2.0-pilot.1; image
+  `ghcr.io/aeterna/nakara-tickets:0.2.0-pilot.1` readable anonymously; every release URL in both recipes downloads;
+  the kit zip matches its SHA256SUMS and `gh attestation verify` exits 0. Next: P5 bug loop. Agent: Claude Code -
+  Claude Opus 5.5.
