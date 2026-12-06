@@ -140,7 +140,7 @@ Registered with `aeterna_core` on start like every kit package, and run from thi
 | `aeterna_testkit.report_schema` | headless | 1 | A sample run builds JSON with exactly the keys of `schema/report-1.schema.json` (top level, `env`, `counts`, each row) and Markdown that ends with the footer |
 | `aeterna_testkit.save` | headless | 1 | `reports/latest.json` and `reports/latest.md` read back as a report (JSON with the report schema id, Markdown with the report header) |
 | `aeterna_testkit.env` | headless, `side = 'client'` | 1 | Player A's askEnv reply (game build and resolution) passes the schema the server checks `aeterna_testkit:sv:env` with |
-| `aeterna_testkit.eye_card` | eye | 1 | The person sees the card in the lower left corner with a question and Pass, Doesn't match, Skip, over the menu panel that stays open |
+| `aeterna_testkit.eye_card` | eye | 1 | The person sees the card in the lower left corner with a question, a countdown and Next, Doesn't match, Skip, over the menu panel that stays open |
 | `aeterna_testkit.eye_card_b` | eye | 2 | Player B sees the same card, headed "as player B" |
 
 `save` only reads: a write inside a test could race the report a finishing run saves. Before the first finished run it is SKIP `no report yet`.

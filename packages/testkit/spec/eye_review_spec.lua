@@ -83,10 +83,10 @@ describe('aeterna_testkit watch card (Tests 9)', function()
 
         ask('B')
         assert.is_true(card:answer('mismatch'))
-        assert.are.same({ { 'r1-abcd', 'aeterna_phonekit.home', 'mismatch' } }, answers[2])
+        assert.are.same({ 'r1-abcd', 'aeterna_phonekit.home', 'mismatch' }, answers[2])
         ask('B')
         assert.is_true(card:answer('skip'))
-        assert.are.same({ { 'r1-abcd', 'aeterna_phonekit.home', 'skip' } }, answers[3])
+        assert.are.same({ 'r1-abcd', 'aeterna_phonekit.home', 'skip' }, answers[3])
     end)
 
     it('mismatch and skip are final; the countdown does not fire after them', function()
@@ -99,7 +99,7 @@ describe('aeterna_testkit watch card (Tests 9)', function()
 
         ask('A')
         assert.is_true(card:answer('skip'))
-        assert.are.same({ { 'r1-abcd', 'aeterna_phonekit.home', 'skip' } }, answers[2])
+        assert.are.same({ 'r1-abcd', 'aeterna_phonekit.home', 'skip' }, answers[2])
         assert.is_false(card:tick(clock + 60000))
     end)
 
