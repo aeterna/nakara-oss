@@ -5,7 +5,7 @@ lua54 'yes'
 name 'aeterna_phonekit'
 author 'AETERNA'
 description 'Phone shell with built-in calculator, notes, contacts, settings, and an app API for other resources.'
-version '0.2.0'
+version '0.3.0-pilot.1'
 repository 'https://github.com/aeterna/nakara-oss'
 
 dependencies {

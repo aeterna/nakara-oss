@@ -4,7 +4,7 @@ All notable changes to `aeterna_phonecall` are documented here. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [0.3.0-pilot.1] - 2026-12-06
 
 ### Changed
 

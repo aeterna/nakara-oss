@@ -4,7 +4,7 @@ All notable changes to `aeterna_invkit` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [0.3.0-pilot.1] - 2026-12-06
 
 - Player identity for stash ids now comes from `AeternaCore.fw.player(src).citizenid` (ADR 0006 decisions 1-2); `ox_inventory` calls stay in the adapter and the stored `aeterna_stash:c:<citizenid>` / `aeterna_stash:a:<license>` ids are unchanged. Agent: OpenCode CLI - deepseek-v4.1-flash.
 

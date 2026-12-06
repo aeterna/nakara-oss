@@ -4,7 +4,7 @@ All notable changes to `aeterna_guard` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [0.1.0-pilot.1] - 2026-12-06
 
 - Fixed audit records throwing on FXServer b177/b180 when `GetPlayerName` rejects the console (source 0), the
   self-test fake source or a fake sender; the record's `name` is now empty when the id is not a connected player.
