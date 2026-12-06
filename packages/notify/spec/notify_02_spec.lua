@@ -927,11 +927,11 @@ describe('aeterna_notify 0.2', function()
     end)
 
     describe('9. manifest and locales', function()
-        it('is version 0.2.0 and every 0.2 locale key exists in th and en', function()
+        it('is version 0.3.0-pilot.1 and every 0.2 locale key exists in th and en', function()
             local f = assert(io.open(DIR .. '/fxmanifest.lua', 'rb'))
             local manifest = f:read('*a')
             f:close()
-            assert.is_truthy(manifest:match("version '0%.2%.0'"))
+            assert.is_truthy(manifest:match("version '0%.3%.0%-pilot%.1'"))
             natives.reset({ resource = 'aeterna_notify', side = 'client' })
             Locales = nil
             assert(loadfile(DIR .. '/locales/en.lua'))()
