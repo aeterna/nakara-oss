@@ -49,8 +49,8 @@ local function boot(opts)
             addSelftest = function(_, name, meta)
                 registered[#registered + 1] = { name = name, meta = meta }
             end,
-            reportSelftest = function(_, runId, name, ok, detail)
-                reports[#reports + 1] = { runId = runId, name = name, ok = ok, detail = detail }
+            reportSelftest = function(_, runId, name, ok, detail, extra)
+                reports[#reports + 1] = { runId = runId, name = name, ok = ok, detail = detail, extra = extra }
             end,
         },
     })
@@ -276,11 +276,23 @@ describe('aeterna_guard money_caps row', function()
         local result = report(env, 'money_caps')
         assert.is_not_nil(result)
         assert.is_true(result.ok)
-        assert.is_truthy(result.detail:find('restored=true', 1, true))
+        assert.are.equal('caps enforced', result.detail)
         assert.are.equal(3, #calls)
         assert.is_true(calls[1].amount > 100)
         assert.are.equal(1, calls[2].amount)
         assert.are.equal('test:a', calls[2].key)
+    end)
+
+    it('reports extra.restored so aeterna_core accepts the mock row', function()
+        local money = moneyStub()
+        local env = boot({ config = guardConfig(), money = money })
+
+        local result = report(env, 'money_caps')
+        assert.is_not_nil(result)
+        assert.is_true(result.ok)
+        assert.is_table(result.extra)
+        assert.is_true(result.extra.restored)
+        assert.is_nil(result.detail:find('restored=', 1, true))
     end)
 
     it('fails when the cap check lets an over-cap move through', function()
