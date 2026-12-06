@@ -779,3 +779,172 @@ describe('aeterna_core import.lua: write guard fails closed (case 18)', function
         assert.is_true(AeternaCore.selftest.mayWrite('r1-abcd', 'aeterna_demo.wipe'))
     end)
 end)
+
+describe('aeterna_core server: eye review (one answer for many looks)', function()
+    before_each(function()
+        load_server()
+        natives.add_player(1, 'A')
+        natives.add_player(2, 'B')
+        natives.add_player(3, 'C')
+    end)
+
+    local function rowOf(name)
+        for _, e in ipairs(natives.emitted('local', 'aeterna_core:runProgress')) do
+            if e.args[2].name == name then return e.args[2] end
+        end
+        return nil
+    end
+    local function result(src, runId, name, state, extra)
+        local p = { runId = runId, name = name, state = state }
+        for k, v in pairs(extra or {}) do p[k] = v end
+        return natives.fire_net('aeterna_core:sv:selftestResult', src, p)
+    end
+    local function answer(src, runId, name, value)
+        return natives.fire_net('aeterna_core:sv:eyeAnswer', src, { runId = runId, name = name, answer = value })
+    end
+    local function reviewAnswer(src, runId, answers)
+        return natives.fire_net('aeterna_core:sv:eyeReview', src, { runId = runId, answers = answers })
+    end
+    local function reviewsTo(target)
+        local out = {}
+        for _, e in ipairs(natives.emitted('client', 'aeterna_core:cl:eyeReview')) do
+            if tonumber(e.target) == target then out[#out + 1] = e.args[1] end
+        end
+        return out
+    end
+    local function countClient(event, target, name)
+        local n = 0
+        for _, e in ipairs(natives.emitted('client', event)) do
+            if tonumber(e.target) == target and e.args[1].name == name then n = n + 1 end
+        end
+        return n
+    end
+
+    -- Two role-A eye tests, both answered 'seen'. Returns the run id with its review open.
+    local function held()
+        exports.aeterna_core:addSelftest('first', { kind = 'eye', expect = 'A lamp', ask = 'Lamp?', timeout = 2000 })
+        exports.aeterna_core:addSelftest('second', { kind = 'eye', expect = 'A door', ask = 'Door?', timeout = 2000 })
+        local id = exports.aeterna_core:startRun({ by = 1 })
+        natives.advance(0)
+        result(1, id, 'aeterna_core.first', 'ready')
+        answer(1, id, 'aeterna_core.first', 'seen')
+        natives.advance(50)
+        result(1, id, 'aeterna_core.second', 'ready')
+        answer(1, id, 'aeterna_core.second', 'seen')
+        natives.advance(50)
+        return id
+    end
+
+    it('holds two seen rows, keeps the order moving, and sends one review in run order', function()
+        local id = held()
+        assert.is_nil(rowOf('aeterna_core.first'))
+        assert.is_nil(rowOf('aeterna_core.second'))
+        assert.are.equal(1, countClient('aeterna_core:cl:selftest', 1, 'aeterna_core.first'))
+        assert.are.equal(1, countClient('aeterna_core:cl:selftest', 1, 'aeterna_core.second'))
+        assert.are.equal(1, countClient('aeterna_core:cl:selftestEnd', 1, 'aeterna_core.first'))
+        assert.are.equal(1, countClient('aeterna_core:cl:selftestEnd', 1, 'aeterna_core.second'))
+        local firstEnd, secondStart, reviewAt
+        for i, e in ipairs(natives.emitted('client')) do
+            if e.name == 'aeterna_core:cl:selftestEnd' and e.args[1].name == 'aeterna_core.first' then firstEnd = i end
+            if e.name == 'aeterna_core:cl:selftest' and e.args[1].name == 'aeterna_core.second' then secondStart = i end
+            if e.name == 'aeterna_core:cl:eyeReview' then reviewAt = i end
+        end
+        assert.is_true(firstEnd < secondStart)
+        assert.is_true(secondStart < reviewAt)
+        local reviews = reviewsTo(1)
+        assert.are.equal(1, #reviews)
+        assert.are.equal(id, reviews[1].runId)
+        assert.are.same({ 'aeterna_core.first', 'aeterna_core.second' },
+            { reviews[1].items[1].name, reviews[1].items[2].name })
+        assert.are.same({ 'Lamp?', 'A lamp' }, { reviews[1].items[1].ask, reviews[1].items[1].expect })
+        assert.are.equal(0, #reviewsTo(2))
+    end)
+
+    it('settles a review answer pass as PASS and mismatch as FAIL', function()
+        local id = held()
+        reviewAnswer(1, id, { ['aeterna_core.first'] = 'pass', ['aeterna_core.second'] = 'mismatch' })
+        natives.advance(50)
+        assert.are.same({ 'PASS', 'ok' }, { rowOf('aeterna_core.first').state, rowOf('aeterna_core.first').detail })
+        assert.are.same({ 'FAIL', 'tester saw something else' },
+            { rowOf('aeterna_core.second').state, rowOf('aeterna_core.second').detail })
+        assert.is_nil(exports.aeterna_core:busy())
+    end)
+
+    it('settles a held name missing from the review as GAP no answer', function()
+        local id = held()
+        reviewAnswer(1, id, { ['aeterna_core.first'] = 'pass' })
+        natives.advance(50)
+        assert.are.equal('PASS', rowOf('aeterna_core.first').state)
+        assert.are.same({ 'GAP', 'no answer' }, { rowOf('aeterna_core.second').state, rowOf('aeterna_core.second').detail })
+    end)
+
+    it('settles every held name as GAP no answer when the review deadline passes', function()
+        held()
+        natives.advance(120050)
+        for _, name in ipairs({ 'aeterna_core.first', 'aeterna_core.second' }) do
+            assert.are.same({ 'GAP', 'no answer' }, { rowOf(name).state, rowOf(name).detail })
+        end
+        assert.is_nil(exports.aeterna_core:busy())
+    end)
+
+    it('drops a review from another source and a second review for the same run', function()
+        local id = held()
+        reviewAnswer(3, id, { ['aeterna_core.first'] = 'pass', ['aeterna_core.second'] = 'pass' })
+        natives.advance(50)
+        assert.is_nil(rowOf('aeterna_core.first'))
+        assert.is_nil(rowOf('aeterna_core.second'))
+        reviewAnswer(1, id, { ['aeterna_core.first'] = 'pass', ['aeterna_core.second'] = 'mismatch' })
+        reviewAnswer(1, id, { ['aeterna_core.first'] = 'skip', ['aeterna_core.second'] = 'pass' })
+        natives.advance(50)
+        assert.are.equal('PASS', rowOf('aeterna_core.first').state)
+        assert.are.same({ 'FAIL', 'tester saw something else' },
+            { rowOf('aeterna_core.second').state, rowOf('aeterna_core.second').detail })
+    end)
+
+    it('drops a second review that arrives while the first one is settling', function()
+        local id = held()
+        local reentered = false
+        AddEventHandler('aeterna_core:runProgress', function(_, row)
+            if row.name == 'aeterna_core.first' and not reentered then
+                reentered = true
+                reviewAnswer(1, id, { ['aeterna_core.second'] = 'pass' })
+            end
+        end)
+        reviewAnswer(1, id, { ['aeterna_core.first'] = 'pass', ['aeterna_core.second'] = 'mismatch' })
+        natives.advance(50)
+        assert.is_true(reentered)
+        assert.are.same({ 'FAIL', 'tester saw something else' },
+            { rowOf('aeterna_core.second').state, rowOf('aeterna_core.second').detail })
+    end)
+
+    it('accepts a seen from role A but drops one from role B', function()
+        exports.aeterna_core:addSelftest('pair', { kind = 'eye', expect = 'A lamp', players = 2, timeout = 2000 })
+        local id = exports.aeterna_core:startRun({ by = 1, b = 2 })
+        natives.advance(0)
+        result(1, id, 'aeterna_core.pair', 'ready')
+        result(2, id, 'aeterna_core.pair', 'ready')
+        -- B's seen does not end the order: the run keeps waiting for A.
+        answer(2, id, 'aeterna_core.pair', 'seen')
+        natives.advance(50)
+        assert.are.equal(0, countClient('aeterna_core:cl:selftestEnd', 1, 'aeterna_core.pair'))
+        assert.is_nil(rowOf('aeterna_core.pair'))
+        -- A's seen ends it for both roles, then holds the row.
+        answer(1, id, 'aeterna_core.pair', 'seen')
+        natives.advance(50)
+        assert.are.equal(1, countClient('aeterna_core:cl:selftestEnd', 1, 'aeterna_core.pair'))
+        assert.are.equal(1, countClient('aeterna_core:cl:selftestEnd', 2, 'aeterna_core.pair'))
+        assert.is_nil(rowOf('aeterna_core.pair'))
+    end)
+
+    it('settles every held row as GAP player left when A drops during the review', function()
+        held()
+        rawset(_G, 'source', 1)
+        natives.fire('playerDropped', 'quit')
+        rawset(_G, 'source', nil)
+        natives.advance(50)
+        for _, name in ipairs({ 'aeterna_core.first', 'aeterna_core.second' }) do
+            assert.are.same({ 'GAP', 'player left' }, { rowOf(name).state, rowOf(name).detail })
+        end
+        assert.is_nil(exports.aeterna_core:busy())
+    end)
+end)

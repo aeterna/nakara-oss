@@ -13,8 +13,8 @@
       "write": []
     },
     "netEvents": {
-      "server": ["aeterna_core:sv:selftestResult", "aeterna_core:sv:eyeAnswer"],
-      "client": ["aeterna_core:cl:selftest", "aeterna_core:cl:selftestEnd"]
+      "server": ["aeterna_core:sv:selftestResult", "aeterna_core:sv:eyeAnswer", "aeterna_core:sv:eyeReview"],
+      "client": ["aeterna_core:cl:selftest", "aeterna_core:cl:selftestEnd", "aeterna_core:cl:eyeReview"]
     },
     "nui": true,
     "db": {
