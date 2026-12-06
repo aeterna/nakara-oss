@@ -1,4 +1,17 @@
 {
   "version": 1,
-  "leases": []
+  "leases": [
+    {
+      "id": "one-pass-C1-9698278b",
+      "repo": "nakara-oss",
+      "lane": "one-pass-C1",
+      "host": "mac",
+      "scope": [
+        "packages/core/server/main.lua,packages/core/client/main.lua,packages/core/oss.json,packages/core/spec/**,packages/core/CHANGELOG.md"
+      ],
+      "plan": "one-pass",
+      "acquired": "2026-12-06T03:51:44Z",
+      "expires": "2026-12-06T07:51:44Z"
+    }
+  ]
 }
