@@ -920,7 +920,7 @@ CreateThread(function()
 
             updateMinimapVisibility(inVeh)
 
-            lastInVehicle = (inVeh == true)
+            lastInVehicle = nativeYes(inVeh)
             sendSeatbelt(lastInVehicle)
 
             if voiceDetector.isActive() and type(NetworkIsPlayerTalking) == 'function' then
@@ -1027,6 +1027,16 @@ end)
 
 registerLayoutElements()
 checkVoice()
+
+-- The game redraws the base health/armour bars, so hide them on every frame while Config.hideBaseBars is on.
+if Config and Config.hideBaseBars then
+    CreateThread(function()
+        while true do
+            hideBaseHealthArmour()
+            Wait(0)
+        end
+    end)
+end
 
 -- Read and set points for client/selftest.lua (same resource; nothing here crosses resources).
 HudkitSelftestHooks = {

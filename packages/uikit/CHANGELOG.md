@@ -4,7 +4,9 @@ All notable changes to `aeterna_uikit` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [0.3.0-pilot.1] - 2026-12-06
+
+- `html/fonts/OFL.txt` and `NOTICE` now carry the upstream IBM Plex copyright line with Reserved Font Name "Plex". Font files unchanged.
 
 ## [0.2.0] - 2026-11-23
 

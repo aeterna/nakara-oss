@@ -1,0 +1,80 @@
+# txAdmin recipe: Qbox 1.24.1 + AETERNA Starter Kit 0.3 (pilot) on FXServer b180.
+# Kit version: 0.3.0-pilot.1 for the 0.3 packages; packages new in 0.3 use 0.1.0-pilot.1.
+# Upstream GPL/LGPL resources are downloaded from their own tagged releases; none is copied into this repo.
+name: Qbox + AETERNA Starter Kit 0.3
+author: AETERNA
+description: 'Qbox 1.24.1 on FXServer b180 with ox_lib 3.40.3, oxmysql 2.14.4, ox_inventory 2.48.2 and its Lua 5.5 bridge fix, qbx_vehicles 1.4.2, qbx_idcard and MugShotBase64 at a commit, the AETERNA Starter Kit 0.3 pilot and nakara_cargen_fix.'
+version: 0.3.0-pilot.1
+tags: [qbox, aeterna, starter-kit]
+tasks:
+  # Framework and libraries (GPL/LGPL): their release assets carry the built files a source tag lacks.
+  - { "action": "download_file", "url": "https://github.com/Qbox-project/qbx_core/releases/download/v1.24.1/qbx_core.zip", "path": "./recipe-cache/qbx_core.zip" }
+  - { "action": "download_file", "url": "https://github.com/Qbox-project/qbx_vehicles/releases/download/v1.4.2/qbx_vehicles.zip", "path": "./recipe-cache/qbx_vehicles.zip" }
+  - { "action": "download_file", "url": "https://github.com/overextended/ox_lib/releases/download/v3.40.3/ox_lib.zip", "path": "./recipe-cache/ox_lib.zip" }
+  - { "action": "download_file", "url": "https://github.com/overextended/oxmysql/releases/download/v2.14.4/oxmysql.zip", "path": "./recipe-cache/oxmysql.zip" }
+  - { "action": "download_file", "url": "https://github.com/overextended/ox_inventory/releases/download/v2.48.2/ox_inventory.zip", "path": "./recipe-cache/ox_inventory.zip" }
+  # qbx_idcard (GPL-3.0) and its dependency MugShotBase64 (MIT) have no release tags, so both are pinned to a commit.
+  - { "action": "download_github", "src": "https://github.com/Qbox-project/qbx_idcard", "ref": "6462f332b939800c9c45855814b54af3529597ae", "dest": "./resources/[qbox]/qbx_idcard" }
+  - { "action": "download_github", "src": "https://github.com/BaziForYou/MugShotBase64", "ref": "9fac1e8783f447666710a6518d4adef08f9cf300", "subpath": "MugShotBase64", "dest": "./resources/[standalone]/MugShotBase64" }
+  # CFX server defaults (mapmanager, chat, spawnmanager, baseevents) at a pinned commit.
+  - { "action": "download_github", "src": "https://github.com/citizenfx/cfx-server-data", "ref": "c6afa3909c763e3327ed76825e78453286c99f05", "dest": "./recipe-cache/cfx" }
+  - { "action": "move_path", "src": "./recipe-cache/cfx/resources", "dest": "./resources/[cfx-default]" }
+  # AETERNA Starter Kit 0.3 (MIT) and nakara_cargen_fix, from this repository's GitHub releases.
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_core@0.3.0-pilot.1/aeterna_core-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_core.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_uikit@0.3.0-pilot.1/aeterna_uikit-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_uikit.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_notify@0.3.0-pilot.1/aeterna_notify-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_notify.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_layout@0.3.0-pilot.1/aeterna_layout-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_layout.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_hudkit@0.3.0-pilot.1/aeterna_hudkit-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_hudkit.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_phonekit@0.3.0-pilot.1/aeterna_phonekit-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_phonekit.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_invkit@0.3.0-pilot.1/aeterna_invkit-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_invkit.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_radial@0.3.0-pilot.1/aeterna_radial-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_radial.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_phonecall@0.3.0-pilot.1/aeterna_phonecall-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_phonecall.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_camera@0.3.0-pilot.1/aeterna_camera-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_camera.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_loading@0.3.0-pilot.1/aeterna_loading-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_loading.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_testkit@0.3.0-pilot.1/aeterna_testkit-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_testkit.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_firsthour@0.1.0-pilot.1/aeterna_firsthour-0.1.0-pilot.1.zip", "path": "./recipe-cache/aeterna_firsthour.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_thai@0.1.0-pilot.1/aeterna_thai-0.1.0-pilot.1.zip", "path": "./recipe-cache/aeterna_thai.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_guard@0.1.0-pilot.1/aeterna_guard-0.1.0-pilot.1.zip", "path": "./recipe-cache/aeterna_guard.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_gate@0.1.0-pilot.1/aeterna_gate-0.1.0-pilot.1.zip", "path": "./recipe-cache/aeterna_gate.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_pulse@0.1.0-pilot.1/aeterna_pulse-0.1.0-pilot.1.zip", "path": "./recipe-cache/aeterna_pulse.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/nakara_cargen_fix@1.0.0/nakara_cargen_fix-1.0.0.zip", "path": "./recipe-cache/nakara_cargen_fix.zip" }
+  - { "action": "unzip", "src": "./recipe-cache/qbx_core.zip", "dest": "./resources/[qbox]" }
+  - { "action": "unzip", "src": "./recipe-cache/qbx_vehicles.zip", "dest": "./resources/[qbox]" }
+  - { "action": "unzip", "src": "./recipe-cache/ox_lib.zip", "dest": "./resources/[ox]" }
+  - { "action": "unzip", "src": "./recipe-cache/oxmysql.zip", "dest": "./resources/[ox]" }
+  - { "action": "unzip", "src": "./recipe-cache/ox_inventory.zip", "dest": "./resources/[ox]" }
+  # Upstream Lua 5.5 fix (ox_inventory PR 1987): overwrite the four bridge files from the unreleased commit.
+  # Remove these four lines when ox_inventory ships a release after 2.48.2.
+  - { "action": "download_file", "url": "https://raw.githubusercontent.com/overextended/ox_inventory/e93310a0df7847d38c39b8a382235cf1d6177e26/modules/bridge/nd/client.lua", "path": "./resources/[ox]/ox_inventory/modules/bridge/nd/client.lua" }
+  - { "action": "download_file", "url": "https://raw.githubusercontent.com/overextended/ox_inventory/e93310a0df7847d38c39b8a382235cf1d6177e26/modules/bridge/ox/client.lua", "path": "./resources/[ox]/ox_inventory/modules/bridge/ox/client.lua" }
+  - { "action": "download_file", "url": "https://raw.githubusercontent.com/overextended/ox_inventory/e93310a0df7847d38c39b8a382235cf1d6177e26/modules/bridge/qbx/client.lua", "path": "./resources/[ox]/ox_inventory/modules/bridge/qbx/client.lua" }
+  - { "action": "download_file", "url": "https://raw.githubusercontent.com/overextended/ox_inventory/e93310a0df7847d38c39b8a382235cf1d6177e26/modules/bridge/qbx/server.lua", "path": "./resources/[ox]/ox_inventory/modules/bridge/qbx/server.lua" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_core.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_uikit.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_notify.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_layout.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_hudkit.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_phonekit.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_invkit.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_radial.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_phonecall.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_camera.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_loading.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_testkit.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_firsthour.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_thai.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_guard.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_gate.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/aeterna_pulse.zip", "dest": "./resources/[aeterna_kit]" }
+  - { "action": "unzip", "src": "./recipe-cache/nakara_cargen_fix.zip", "dest": "./resources/[nakara]" }
+  # Database and framework SQL.
+  - { "action": "connect_database" }
+  # qbx_core reads this table for the character preview; an appearance resource normally creates it, this
+  # recipe ships none, so it creates an empty table with the columns qbx_core reads.
+  - { "action": "write_file", "file": "./recipe-cache/playerskins.sql", "data": "CREATE TABLE IF NOT EXISTS `playerskins` (\n  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,\n  `citizenid` VARCHAR(50) NOT NULL,\n  `model` VARCHAR(255) NOT NULL,\n  `skin` LONGTEXT NOT NULL,\n  `active` TINYINT(1) NOT NULL DEFAULT 1,\n  PRIMARY KEY (`id`),\n  KEY `citizenid` (`citizenid`),\n  KEY `active` (`active`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n" }
+  - { "action": "query_database", "file": "./recipe-cache/playerskins.sql" }
+  - { "action": "query_database", "file": "./resources/[qbox]/qbx_core/qbx_core.sql" }
+  - { "action": "query_database", "file": "./resources/[qbox]/qbx_vehicles/vehicles.sql" }
+  - { "action": "waste_time", "seconds": 10 }
+  - { "action": "load_vars", "file": "./server.cfg" }
+  - { "action": "remove_path", "path": "./recipe-cache" }

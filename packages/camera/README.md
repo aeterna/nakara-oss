@@ -2,6 +2,8 @@
 
 Camera and Gallery apps inside the AETERNA Starter Kit phone. The Camera is the base game's phone camera (back and selfie) with a thin overlay; photos are taken with `screenshot-basic` when it is started, saved on the server's disk inside this resource's folder, and served by this resource's own HTTP handler ([ADR 0005](../../docs/adr/0005-starter-kit-0-2.md) · [spec](../../docs/specs/aeterna_camera.md)).
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 แอปกล้องและแกลเลอรีในโทรศัพท์ของชุด AETERNA Starter Kit กล้องใช้กล้องโทรศัพท์ของตัวเกม (กล้องหลังและกล้องหน้า) รูปถ่ายด้วย `screenshot-basic` เมื่อเปิดใช้อยู่ เก็บบนดิสก์ของเซิร์ฟเวอร์ในโฟลเดอร์ของทรัพยากรนี้ และเปิดดูผ่าน HTTP handler ของทรัพยากรนี้เอง
 
 ---
@@ -70,7 +72,7 @@ Server exports:
 | Export | Returns | Notes |
 |---|---|---|
 | `getPhoto(id)` | `{ id, who, ts, mode, bytes, path, urlPath }` or `nil` | |
-| `listPhotos(who)` | array of the same, newest first | `who` = `cid:<citizenid>` with `qbx_core`, else `lic:<license>` |
+| `listPhotos(who)` | array of the same, newest first | `who` = `cid:<citizenid>` from the `aeterna_core` framework bridge when a character is loaded, else `lic:<license>` |
 | `removePhoto(id, reason?)` | boolean | For moderation; `reason` ≤ 64 goes into the `removed` event (default `admin`) |
 | `available()` | boolean | `screenshot-basic` is started |
 
@@ -102,7 +104,7 @@ Registered with `aeterna_core` (run from `aeterna_testkit`): `id_and_path_guard`
 ## Support scope / ขอบเขตการรองรับ
 
 - **Tested on / ทดสอบบน:** busted specs only so far; the kit-test FXServer smoke steps in the spec have not been run yet. Which viewfinder natives work on FiveM Enhanced is not verified. / ยังทดสอบด้วย busted เท่านั้น
-- **Supported / รองรับ:** FiveM servers running `aeterna_core`, `aeterna_uikit`, `aeterna_notify` and `aeterna_phonekit`; photos with a pre-built `screenshot-basic`; character keys from `qbx_core` when started; Thai and English.
+- **Supported / รองรับ:** FiveM servers running `aeterna_core`, `aeterna_uikit`, `aeterna_notify` and `aeterna_phonekit`; photos with a pre-built `screenshot-basic`; character keys from `aeterna_core`'s framework bridge (Qbox or ESX) or the license identifier; Thai and English.
 - **Not supported / ไม่รองรับ:** photos without `screenshot-basic`; photo storage outside this resource's folder.
 
 ## Capabilities

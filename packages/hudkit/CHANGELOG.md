@@ -4,7 +4,11 @@ All notable changes to `aeterna_hudkit` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [0.3.0-pilot.1] - 2026-12-06
+
+- `html/fonts/OFL.txt` and `NOTICE` now carry the upstream IBM Plex copyright line with Reserved Font Name "Plex". Font files unchanged.
+- Keep the game's base health and armour bars hidden on every frame while `Config.hideBaseBars` is true, and show the
+  seatbelt state in a vehicle on FXServer Enhanced, where BOOL natives return `1`. Agent: OpenCode CLI - deepseek-v4.1-flash.
 
 ## [0.2.0] - 2026-11-23
 

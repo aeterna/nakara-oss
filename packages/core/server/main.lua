@@ -97,14 +97,15 @@ local function settle(run, item, res)
 end
 
 -- Waits until each test in the batch is final. A test that passes its own deadline settles as a timeout.
+-- A held eye row (answered 'seen') has ended for the order but keeps its row, so it is not waited on here.
 -- A clock that does not move (no scheduler around us) ends the wait; what is still open then times out.
 local function await(run, items)
     while true do
         local open, now = false, GetGameTimer()
         for _, item in ipairs(items) do
-            if not item.done and run.cancelled and item.kind ~= 'mock' then
+            if not item.done and not item.held and run.cancelled and item.kind ~= 'mock' then
                 settle(run, item, { state = 'GAP', detail = 'run cancelled' })
-            elseif not item.done then
+            elseif not item.done and not item.held then
                 if now >= item.deadline then
                     settle(run, item, judge(item, item.eyeWaiting and { gap = 'no answer' } or { timeout = true }))
                 else
@@ -122,10 +123,65 @@ local function await(run, items)
         end
     end
     for _, item in ipairs(items) do
-        if not item.done then
+        if not item.done and not item.held then
             settle(run, item, judge(item, item.eyeWaiting and { gap = 'no answer' } or { timeout = true }))
         end
     end
+end
+
+-- Eye review: every row still held after the last role-A eye test of the client phase gets one answer.
+local function heldRows(run)
+    local rows = {}
+    for _, item in ipairs(run.items) do
+        if item.held and not item.done then rows[#rows + 1] = item end
+    end
+    return rows
+end
+
+-- Sends the review card (in run order, at most 64 items) and waits for its one answer. A row still held when
+-- the review ends without an answer settles GAP 'no answer'; a cancelled run or a gone A settles it too.
+local function startReview(run)
+    local held = heldRows(run)
+    if #held == 0 then return end
+    local names, items = {}, {}
+    for i = 1, #held do
+        local item = held[i]
+        names[item.name] = true
+        if i <= 64 then
+            items[#items + 1] = { name = item.name, ask = item.ask or item.name, expect = item.expect }
+        end
+    end
+    local deadline = GetGameTimer() + 120000
+    run.review = { names = names, deadline = deadline, answered = false }
+    TriggerClientEvent('aeterna_core:cl:eyeReview', run.a, { runId = run.id, items = items })
+    while true do
+        local open, now = false, GetGameTimer()
+        for _, item in ipairs(held) do
+            if not item.done then
+                if run.cancelled then
+                    settle(run, item, { state = 'GAP', detail = 'run cancelled' })
+                elseif run.gone[run.a] then
+                    settle(run, item, { state = 'GAP', detail = 'player left' })
+                elseif now >= deadline then
+                    settle(run, item, { state = 'GAP', detail = 'no answer' })
+                else
+                    open = true
+                end
+            end
+        end
+        if not open then
+            break
+        end
+        local before = GetGameTimer()
+        Wait(50)
+        if GetGameTimer() == before then
+            break
+        end
+    end
+    for _, item in ipairs(held) do
+        if not item.done then settle(run, item, { state = 'GAP', detail = 'no answer' }) end
+    end
+    run.review = nil
 end
 
 -- Server-side judging of one report: a 0.1 ok (true/false), a 0.2 state string, or the extras. 'ready' is client-only.
@@ -244,7 +300,13 @@ local function drivePhases(run)
     for _, group in ipairs(ST.order(run.items)) do
         run.phase = group.phase
         local batch = {}
-        for _, item in ipairs(group.tests) do
+        local lastEye = nil
+        if group.phase == 'client' then
+            for i, item in ipairs(group.tests) do
+                if item.kind == 'eye' and item.players ~= 2 then lastEye = i end
+            end
+        end
+        for i, item in ipairs(group.tests) do
             if not item.done and run.cancelled then
                 settle(run, item, { state = 'GAP', detail = 'run cancelled' })
             elseif not item.done then
@@ -264,6 +326,9 @@ local function drivePhases(run)
                         await(run, { item })
                     end
                 end
+            end
+            if lastEye == i then
+                startReview(run)
             end
         end
         await(run, batch)
@@ -462,7 +527,11 @@ local RESULT_SCHEMA = { type = 'table', fields = {
 local ANSWER_SCHEMA = { type = 'table', fields = {
     runId = { type = 'string', minLen = 1, maxLen = 24 },
     name = { type = 'string', minLen = 1, maxLen = 96 },
-    answer = { type = 'string', enum = { 'pass', 'mismatch', 'skip' } },
+    answer = { type = 'string', enum = { 'pass', 'mismatch', 'skip', 'seen' } },
+} }
+local REVIEW_SCHEMA = { type = 'table', fields = {
+    runId = { type = 'string', minLen = 1, maxLen = 24 },
+    answers = { type = 'table', maxKeys = 64 },
 } }
 
 RegisterNetEvent('aeterna_core:sv:selftestResult')
@@ -499,9 +568,48 @@ AddEventHandler('aeterna_core:sv:eyeAnswer', function(payload)
     local ok, _, p = AeternaCore.validate(payload, ANSWER_SCHEMA)
     if not ok then return end
     local run, item, role = inFlight(src, p.runId, p.name)
-    if not run or item.kind ~= 'eye' or not (item.ready and item.ready[role]) or item.results[role] then return end
+    if not run or item.kind ~= 'eye' or not (item.ready and item.ready[role]) or item.results[role] or item.held then
+        return
+    end
+    if p.answer == 'seen' then
+        -- Role A ends the row for the run's order; its row stays held for the eye review. B's 'seen' is dropped.
+        if role ~= 'A' then return end
+        item.held = true
+        item.eyeWaiting = nil
+        return
+    end
     item.results[role] = judge(item, { answer = p.answer })
     finishClient(run, item)
+end)
+
+-- One review answer settles every row held for the run. Only run A, an active run and an open review are accepted.
+RegisterNetEvent('aeterna_core:sv:eyeReview')
+AddEventHandler('aeterna_core:sv:eyeReview', function(payload)
+    local src = tonumber(source)
+    if not src or not AeternaCore.rateLimit(src, 'core_selftest_review', 3, 5000) then return end
+    if type(payload) ~= 'table' then return end
+    local ok, _, p = AeternaCore.validate(payload, REVIEW_SCHEMA)
+    if not ok then return end
+    local run = activeRuns[p.runId]
+    if not run or run.a ~= src or not run.review or run.review.answered then return end
+    local answers = {}
+    for name, value in pairs(p.answers or {}) do
+        if type(name) ~= 'string' or #name < 1 or #name > 96
+            or (value ~= 'pass' and value ~= 'mismatch' and value ~= 'skip') then
+            return
+        end
+        answers[name] = value
+    end
+    run.review.answered = true
+    for _, item in ipairs(heldRows(run)) do
+        local value = answers[item.name]
+        if value then
+            settle(run, item, judge(item, { answer = value }))
+        else
+            settle(run, item, { state = 'GAP', detail = 'no answer' })
+        end
+    end
+    run.review = nil
 end)
 
 -- A player who leaves turns their in-flight test into GAP 'player left'.
@@ -510,7 +618,9 @@ AddEventHandler('playerDropped', function()
     for _, run in pairs(activeRuns) do
         if src then run.gone[src] = true end
         for _, item in ipairs(run.items) do
-            if not item.done and item.roles then
+            if not item.done and item.held and src == run.a then
+                settle(run, item, { state = 'GAP', detail = 'player left' })
+            elseif not item.done and item.roles then
                 for role, s in pairs(item.roles) do
                     if s == src and not item.results[role] then
                         item.results[role] = { state = 'GAP', detail = 'player left' }
@@ -533,21 +643,28 @@ AddEventHandler('aeterna_core:selftest:report', function(owner, runId, name, ok,
     end
 end)
 
--- Built-in self-test for aeterna_core itself.
+-- Built-in self-tests for aeterna_core itself.
 addSelftestInternal(GetCurrentResourceName(), 'core')
+-- fw detection reads GetResourceState, so only register this test where the runtime can report it.
+if type(GetResourceState) == 'function' then
+    addSelftestInternal(GetCurrentResourceName(), 'fw_detect')
+end
 
 AddEventHandler('aeterna_core:selftest', function(runId, name)
-    local selfTestName = normalizeTestName(GetCurrentResourceName(), 'core')
-    if name ~= selfTestName then
-        return
+    local owner = GetCurrentResourceName()
+    if name == normalizeTestName(owner, 'core') then
+        local lenOk = AeternaCore.text.len('สวัสดี') == 4
+        local valOk = AeternaCore.validate({ id = 'ok_1' }, {
+            type = 'table',
+            fields = { id = { type = 'string', maxLen = 16, pattern = '^[%w_]+$' } },
+        })
+        local ok = lenOk and valOk
+        reportSelftestInternal(owner, runId, name, ok, ok and 'ok' or 'core check failed')
+    elseif name == normalizeTestName(owner, 'fw_detect') then
+        local ok, framework = false, nil
+        if AeternaCore.fw and AeternaCore.fw.name then ok, framework = pcall(AeternaCore.fw.name) end
+        reportSelftestInternal(owner, runId, name, ok, ok and tostring(framework) or 'fw detection failed')
     end
-    local lenOk = AeternaCore.text.len('สวัสดี') == 4
-    local valOk = AeternaCore.validate({ id = 'ok_1' }, {
-        type = 'table',
-        fields = { id = { type = 'string', maxLen = 16, pattern = '^[%w_]+$' } },
-    })
-    local ok = lenOk and valOk
-    reportSelftestInternal(GetCurrentResourceName(), runId, selfTestName, ok, ok and 'ok' or 'core check failed')
 end)
 
 -- Server-local registration for resources without an export edge (owner must be the invoking resource).

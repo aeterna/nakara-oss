@@ -4,7 +4,23 @@ All notable changes to `aeterna_core` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [0.3.0-pilot.1] - 2026-12-06
+
+### Fixed
+
+- `AeternaCore.can` no longer throws for an id that is not a connected player: `IsPlayerAceAllowed` errors on
+  FXServer (e.g. `2147483646` in aeterna_guard's command_tiers self-test), so the native call is wrapped and an
+  error answers `false`.
+
+### Added
+
+- Eye review: role A can answer `seen` to a single eye card, and core then sends one review card
+  (`aeterna_core:cl:eyeReview`) for every held row, answered once through `answerEyeReview` with
+  `pass`/`mismatch`/`skip`.
+- fw bridge adapters and money hooks: `aeterna_core:fw:moneyChanged` after each successful
+  `AeternaCore.fw.money.add`/`remove`, and one pre-check hook through `AeternaCore.fw.setMoneyCheck` /
+  `exports.aeterna_core:fw_set_money_check` (refusal returns `false, 'refused'`; a hook error fails open with one
+  `warn` per resource).
 
 ## [0.2.0] - 2026-11-23
 

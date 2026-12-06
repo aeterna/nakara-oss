@@ -1,0 +1,449 @@
+# aeterna_guard
+
+Written by: Claude Code subagent (general-purpose) for Claude Code - Claude Opus 5.5 · status: draft, 2026-12-05
+
+- Package: `packages/guard` · resource `aeterna_guard` · version 0.1.0 (pilot tag `0.1.0-pilot.1`) · Starter Kit 0.3 ·
+  status spec
+- Depends on: `aeterna_core` (validation, rate limit, ACE, fw bridge, logging, self-tests) —
+  [ADR 0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 5,
+  [ADR 0007](../adr/0007-nakara-guard.md) (what it contains, what stays private, honest limits)
+- Events: [`docs/contracts/events.md`](../contracts/events.md) (`aeterna_guard:violation`)
+
+## Purpose and limits
+
+Standard server-side protection patterns, as one tested default: a safe way to register a net event, targeted
+server-to-client messages, per-player limits on explosions and entity creation, a money ledger with caps, one audit
+record format and one place to drop a player, command tiers, an integrity watchdog, and a recommended `server.cfg`
+block. Written from this spec only (ADR 0007 decision 1).
+
+Every check has two modes, `observe` (record only) and `enforce` (block or drop). **Every check starts in `observe`.**
+Guard changes nothing for players until the owner turns `enforce` on for a check (ADR 0006 decision 9).
+
+### Honest limits (also in the README, ADR 0007 decision 4)
+
+- **Guard is not an anticheat.** It does not detect client-side cheats (aim assistance, wall views, speed, menus). It
+  checks what reaches the server: events, explosions, entity creation, money moved through the kit, commands.
+- **`guard.money` only covers money moved through `AeternaCore.fw.money`.** A resource that calls the framework
+  directly (`AddMoney`, `addAccountMoney`, …) is not blocked, and in 0.1 Guard does not see that change at all: core's
+  `aeterna_core:fw:moneyChanged` fires only for moves made through `AeternaCore.fw.money` (decided 2026-12-05, Orchestrator).
+- `guard.event` protects only events registered through it. Events a resource registers with `RegisterNetEvent`
+  directly are untouched (the devkit lint `guard-required` finds them).
+- Limits and caps below are **defaults, owner-editable**. They are neutral starting points, not tuned against any
+  attack, and a busy server may need higher values. Start in `observe`, read the audit, then raise or enforce.
+- What stays private and is never part of this package, its issues or docs (ADR 0007 decision 3): anticheat
+  heuristics and thresholds, combat and damage forensics, the team's entity census, bait or decoy names of any kind,
+  ban scoring, the red-team catalogue, account and identity checks.
+
+## Install
+
+```cfg
+ensure aeterna_core
+ensure aeterna_guard          # before the resources that use the guard library
+
+# command tiers (ACE); see § Command tiers
+add_ace group.admin aeterna.guard.admin allow
+add_ace group.mod   aeterna.guard.mod allow
+add_principal group.admin group.mod
+```
+
+A server owner's own resource uses the library with:
+
+```lua
+server_script '@aeterna_guard/lib/server.lua'   -- defines the global AeternaGuard in that resource
+```
+
+No `aeterna_*` kit package has an edge to `aeterna_guard` (ADR 0006 decision 5), so kit packages do not load the
+library; they keep their own `AeternaCore.rateLimit` and validation. The library is for the owner's resources.
+
+## Configuration
+
+### Modes (convars, server only, read once at start and on `aeterna_guard_reload`)
+
+| Convar | Default | Values | Check |
+| --- | --- | --- | --- |
+| `aeterna_guard_mode` | `observe` | `observe` · `enforce` | Default for every check below that has no convar of its own |
+| `aeterna_guard_mode_event` | (inherits) | same | `guard.event`: `enforce` = rate-limit and distance/bucket failures also stop the call. A fake source, a payload that fails its schema and a failed ACE check stop the call in both modes (§ guard.event) (decided 2026-12-05, Orchestrator) |
+| `aeterna_guard_mode_explosion` | (inherits) | same | Explosion limits: `enforce` = `CancelEvent()` |
+| `aeterna_guard_mode_entity` | (inherits) | same | Entity creation limits: `enforce` = `CancelEvent()` |
+| `aeterna_guard_mode_money` | (inherits) | same | `guard.money` caps: `enforce` = the move is refused |
+| `aeterna_guard_mode_command` | (inherits) | same | Command rate limit: `enforce` = an over-rate call does nothing and tells the player. The ACE tier is enforced in both modes |
+| `aeterna_guard_drop` | `false` | `true` · `false` | When `true`, a check in `enforce` that marks `drop = true` in its config drops the player through `guard.drop`; when `false`, enforce blocks but never drops |
+| `aeterna_guard_audit_keep` | `500` | 50–5000 | Audit records kept (ring buffer, § Audit) |
+
+A value that does not parse falls back to `observe` (or the default) and logs one `warn`. Convar names contain no
+`token`/`secret`/`password`/`apikey`/`webhook`, so the scanner's `secret-convar` rule does not apply.
+
+There is no command that switches a mode at runtime: modes come from `server.cfg`, so a compromised admin account
+cannot quietly turn enforcement off. `aeterna_guard_reload` (console only) re-reads the convars.
+
+### Limits (`config.lua`, defaults, owner-editable)
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `Config.event.defaultRate` | `{ max = 10, windowMs = 10000 }` | Used by `guard.event` when `opts.rate` is absent |
+| `Config.explosion.perPlayer` | `{ max = 5, windowMs = 10000 }` | Explosions a player's client may report in the window |
+| `Config.explosion.blockTypes` | `{}` | Explosion type ids always rejected (`enforce`) or recorded (`observe`). Empty by default; the README lists the game's type ids from public FiveM documentation for the owner to choose |
+| `Config.explosion.drop` | `false` | Drop on a rejected explosion when `aeterna_guard_drop` is on |
+| `Config.entity.perPlayer` | `{ max = 30, windowMs = 10000 }` | Entities a player's client may create in the window (`entityCreating` with an owner) |
+| `Config.entity.drop` | `false` | As above |
+| `Config.money.perCall` | `{ cash = 50000, bank = 250000 }` | Largest single `add` per account |
+| `Config.money.perWindow` | `{ windowSec = 600, cash = 200000, bank = 1000000 }` | Sum of `add` per player per account in the window |
+| `Config.money.drop` | `false` | As above |
+| `Config.command.defaultRate` | `{ max = 5, windowMs = 10000 }` | Per player per command |
+| `Config.watchdog.resources` | `{}` | Resource names to watch (§ Integrity watchdog) |
+| `Config.watchdog.intervalSec` | `60` | 15–600 |
+
+All values are checked at start with `AeternaCore.validate`; a bad value logs one `error` and that check stays in
+`observe` with its default.
+
+## Library API (`@aeterna_guard/lib/server.lua`, global `AeternaGuard`)
+
+The library runs inside the calling resource. Every rejection and every recorded change is sent to the guard resource
+with the server-local event `aeterna_guard:record` (never a net event), which writes the audit record. The guard
+resource accepts it only when `GetInvokingResource()` is a started resource and the payload passes the audit schema.
+
+### `guard.event`
+
+```lua
+AeternaGuard.event(name, schema, opts, handler)
+-- name:    string, the net event name, must be a literal in the caller's code (§ Devkit)
+-- schema:  AeternaCore.validate schema, or false for "no payload"
+-- opts:    { rate = { max, windowMs }?, ace = 'aeterna.…'?, near = { coords = vec3 | fn-free table, maxDist = number }?,
+--            bucket = boolean?, drop = boolean? }
+-- handler: function(src, clean)   -- clean = the validated copy, never the raw payload
+-- returns: true, or false + err ('name', 'schema', 'opts')
+```
+
+Order of checks for every call; the first that fails stops the call and records `check = 'event'`:
+
+| # | Check | Detail recorded |
+| --- | --- | --- |
+| 1 | `source` is a real connected player (`tonumber(source) > 0` and `GetPlayerName(source) ~= nil`) | `bad source` |
+| 2 | `AeternaCore.validate(payload, schema)` | the validator's `err` (path and rule, never the value) |
+| 3 | `opts.ace`: `AeternaCore.can(src, opts.ace)` | `ace <name>` |
+| 4 | `AeternaCore.rateLimit(src, 'guard:' .. name, rate.max, rate.windowMs)` | `rate <max>/<windowMs>` |
+| 5 | `opts.near`: `guard.near(src, coords, maxDist)`; `opts.bucket`: player and target in the same routing bucket | `far <rounded m>` / `bucket` |
+
+Which checks follow the mode (decided 2026-12-05, Orchestrator):
+
+- **Always enforced (checks 1–3), in both modes:** a fake source, a payload that fails its schema, and a failed ACE
+  check stop the call and are recorded `blocked`. These are correctness and existing access control: a handler never
+  sees invalid data, and an ACE the owner set is never ignored.
+- **Follow `observe` / `enforce` (checks 4–5):** in `observe` the handler runs and the record says
+  `action = 'recorded'`; in `enforce` the call stops (`blocked`). In `enforce` with `opts.drop = true` and
+  `aeterna_guard_drop true`, a failed check 4–5 drops the player.
+
+The same split applies across Guard: rate limits, distance/bucket, explosion and entity limits and the money detector
+follow the mode; source, schema and ACE checks (including command tiers) never do.
+
+### Position and bucket helpers
+
+| Call | Returns | Notes |
+| --- | --- | --- |
+| `AeternaGuard.near(src, coords, maxDist)` | boolean, distance | Server ped position (`GetEntityCoords(GetPlayerPed(src))`); `false` when the ped does not exist |
+| `AeternaGuard.sameBucket(a, b)` | boolean | `GetPlayerRoutingBucket` of two players, or of a player and an entity (`GetEntityRoutingBucket`) |
+
+### `guard.channel`
+
+| Call | Returns | Notes |
+| --- | --- | --- |
+| `AeternaGuard.channel.send(event, targets, ...)` | integer (players sent to) | `targets` = one server id or an array (≤ 256). Each id must be a connected player; others are skipped. `-1` (broadcast) is refused with one `warn` |
+| `AeternaGuard.channel.near(event, coords, radius, ...)` | integer | Sends to players whose server ped is within `radius` (≤ 500) and in bucket 0 or the bucket given in `opts` |
+
+Both call `TriggerClientEvent` per player. They exist so a resource sends private data only to the players who need it.
+
+### `guard.money`
+
+Guard watches every move made through `AeternaCore.fw.money`, from any resource, through two core hooks
+(decided 2026-12-05, Orchestrator):
+
+- **Pre-check hook.** On start, the guard resource calls `AeternaCore.fw.setMoneyCheck(fn)` once. Core calls
+  `fn({ src, account, amount, op = 'add' | 'remove', reason, resource })` before every `fw.money.add`/`remove`, where
+  `resource` is the invoking resource. Guard checks `Config.money.perCall` and `Config.money.perWindow` (adds only).
+  In `enforce`, a move over a cap returns `false, 'cap_call' | 'cap_window'`; core then refuses it and the caller gets
+  `false, 'refused'` (core § fw bridge, error codes); the record says `blocked`. In `observe` the hook always allows
+  and records `recorded`.
+- **Change event.** Guard listens to `aeterna_core:fw:moneyChanged` → `{ src, account, delta, reason, balance }`
+  (core bus, contract) after each successful move and keeps a per-player ledger for the window. The detector uses it
+  for `perWindow`; every change over `perCall` is recorded, whatever the mode.
+
+| Call | Returns | Notes |
+| --- | --- | --- |
+| `AeternaGuard.money.ledger(src, limit?)` | array | Last changes for that player from the guard resource's memory (≤ 50): `{ at, account, delta, reason, resource }` |
+
+Callers keep using `AeternaCore.fw.money.add`/`remove` with a `reason` (≤ 64, `^[%w_:%.%-]+$`); there is no separate
+Guard money call. Only one pre-check hook exists; a second `setMoneyCheck` from another resource is refused by core
+with one `warn`, and the hook is cleared when the guard resource stops. If the hook raises an error or takes no
+answer, core allows the move and logs one `warn` (fail open, so a Guard bug never freezes a server's economy; open
+question: confirm fail-open with lane D, which adds the hook). Removals never overdraw (the bridge's
+`'insufficient'`).
+
+### `guard.audit` and `guard.drop`
+
+| Call | Returns | Notes |
+| --- | --- | --- |
+| `AeternaGuard.audit(check, src, detail, opts?)` | nil | Writes a record for an owner's own check. `check` ≤ 32 `^[%w_%-]+$`; `detail` ≤ 200 |
+| `AeternaGuard.drop(src, reason)` | boolean | Always drops (it is an explicit call, mode does not apply), after writing a record with `action = 'dropped'`. `reason` ≤ 120, shown to the player with the locale prefix `guard.drop.prefix` |
+
+### Command tiers
+
+```lua
+AeternaGuard.command(name, tier, handler, opts?)
+-- name: literal string (§ Devkit) · tier: 'mod' | 'admin' | 'console'
+-- handler: function(src, args) · opts: { rate = { max, windowMs }? }
+```
+
+| Tier | Who may run it |
+| --- | --- |
+| `console` | source 0 only (server console, txAdmin, rcon) |
+| `admin` | ACE `aeterna.guard.admin`, or console |
+| `mod` | ACE `aeterna.guard.mod`, or console |
+
+The tier check uses `AeternaCore.can(src, 'aeterna.guard.' .. tier)` on every call, never only at registration. A
+player without the ACE gets the locale line `guard.command.denied` and a record `check = 'command'`. The command is
+registered with `RegisterCommand(name, fn, false)` (restricted = false, so the ACE check is Guard's own and is recorded).
+In `observe`, a denied call is recorded and **still refused**: an open admin command is never allowed through,
+whatever the mode; `observe` only affects the rate limit of an allowed caller.
+
+## Resource checks (in `aeterna_guard` itself)
+
+### Explosion and entity limits
+
+- `AddEventHandler('explosionEvent', function(sender, ev) … end)`: counts per `sender` in
+  `Config.explosion.perPlayer`; also checks `ev.explosionType` against `Config.explosion.blockTypes`. Over the limit or
+  a blocked type: record `check = 'explosion'`; in `enforce`, `CancelEvent()`.
+- `AddEventHandler('entityCreating', function(entity) … end)`: the owner is `NetworkGetEntityOwner(entity)`; entities
+  with no player owner (server-created) are never counted. Over `Config.entity.perPlayer`: record
+  `check = 'entity'`; in `enforce`, `CancelEvent()`.
+- Records carry the type id or the entity model hash and the count, never coordinates of other players.
+
+### Integrity watchdog
+
+Every `Config.watchdog.intervalSec` and on `onResourceStop` / `onResourceStart`:
+
+- A listed resource whose state is not `started` → one `warn` and a record `check = 'watchdog'`,
+  `detail = 'stopped <name>'`.
+- A listed resource whose manifest file list changed since Guard first saw it (the list of `client_script`,
+  `server_script`, `shared_script`, `file` and `ui_page` entries read with `GetNumResourceMetadata` /
+  `GetResourceMetadata`, compared as a sorted SHA-256 over the names) → record `detail = 'manifest changed <name>'`.
+  FXServer reads a manifest at resource start, so a change should show only after a `refresh` and a restart of that
+  resource; this check reports restarts with a different file list, not edits to files on disk. Verify in lane N live
+  test (decided 2026-12-05, Orchestrator).
+- The watchdog has no `enforce` mode: it records and warns, it never stops or starts a resource (`ExecuteCommand` of
+  `start`/`stop` is forbidden by AGENTS.md rule 4).
+
+## Audit
+
+### Record format
+
+One format for every check, library or resource:
+
+```lua
+{ id      = 'g' .. base36 counter,                         -- ≤ 16
+  at      = unix,                                          -- AeternaCore.time.now()
+  check   = 'event' | 'explosion' | 'entity' | 'money' | 'command' | 'watchdog' | <owner check ≤ 32>,
+  mode    = 'observe' | 'enforce',
+  action  = 'recorded' | 'blocked' | 'dropped',
+  src     = integer | 0,                                   -- 0 for watchdog and console
+  name    = string ≤ 32,                                   -- player name at the time, cleaned and cut
+  license = string | nil,                                  -- 'license:<hex>' of the player; stays on this server
+  resource= string ≤ 64,                                   -- the resource the check ran for
+  subject = string ≤ 96,                                   -- event name, command name, explosion type, model hash, account
+  detail  = string ≤ 200 }                                 -- rule that failed; never the payload, never a convar value
+```
+
+- Kept in memory as a ring buffer of `aeterna_guard_audit_keep` records, and printed as one log line at `warn`
+  (`blocked`, `dropped`) or `info` (`recorded`). Repeated identical records (same `check`, `src`, `subject`,
+  `detail`) within 10 s are folded into one with a `count` field, so a flood does not flood the log.
+- The last 200 records are also written to server-side resource KVP (§ Storage) every 60 s and on resource stop, so an
+  owner can read them after a restart.
+- Each record fires the server-local event `aeterna_guard:violation` per the event contract:
+  `{ src, check, mode, action, detail (≤ 200 chars, no payload dump), at }`.
+- Nothing leaves the server. `aeterna_pulse` may count violations (event contract), never forward records (open
+  question: the contract lists pulse as a listener, but ADR 0006 decision 5 gives `aeterna_pulse` no edge to
+  `aeterna_guard`; see the pulse spec).
+
+### Reading the audit
+
+| Command | Tier | Output |
+| --- | --- | --- |
+| `aeterna_guard_status` | admin | One line per check: mode, records in the last hour, last record time |
+| `aeterna_guard_audit [n] [check]` | admin | Last `n` (≤ 50, default 20) records, optionally of one check |
+| `aeterna_guard_reload` | console | Re-reads the mode convars and `config.lua` limits |
+
+## Recommended `server.cfg` block
+
+The README carries this block with what each line breaks. Guard reads these convars only to report in its self-test
+whether they match; it never sets them.
+
+```cfg
+sv_scriptHookAllowed 0     # client ScriptHookV mods are refused
+sv_entityLockdown relaxed  # client scripts may not create networked entities; see below
+```
+
+| Convar | What it does | What it breaks |
+| --- | --- | --- |
+| `sv_scriptHookAllowed 0` | Clients with ScriptHookV loaded are refused | Single-player trainers players forgot to remove. Nothing a server resource needs |
+| `sv_entityLockdown relaxed` | Entities created by client scripts are refused; the game's own ambient population still spawns. Verify in lane N live test (decided 2026-12-05, Orchestrator) | Every resource that spawns vehicles, peds or objects with client-side `CreateVehicle`/`CreatePed`/`CreateObject` must spawn them on the server. Test every job, garage and prop script before turning it on. `strict` refuses all client-created entities, population included |
+
+
+`sv_authMinTrust` is left out of the 0.1 block: its effect is not measured (decided 2026-12-05, Orchestrator).
+
+Recommended ACE lines (the owner's `server.cfg`, never run by code):
+
+```cfg
+add_ace group.admin aeterna.guard.admin allow
+add_ace group.mod   aeterna.guard.mod allow
+add_principal group.admin group.mod
+```
+
+## Devkit
+
+Two lints in `fivem-devkit` (ADR 0007 decision 2), and one scanner change this spec needs:
+
+- `guard-required` (warn): a server-side `RegisterNetEvent` handler with neither a rate-limit call nor an
+  `AeternaCore.validate` call.
+- `client-surface` (warn): a server net event whose handler calls `AeternaCore.fw.money.add`, `fw.item.add` or a
+  framework money/item export.
+- **Scanner change, lane N (decided 2026-12-05, Orchestrator):** events and commands registered through
+  `AeternaGuard.event('<literal>', …)` and `AeternaGuard.command('<literal>', …)` must be counted as
+  `RegisterNetEvent` / `RegisterCommand` for `undeclared-net-event` and `undeclared-registered-command`, and
+  `AeternaGuard.event` must count as rate-limited for `net-event-rate-limit`. Without this, an event registered through
+  the library escapes the capability check, because the scanner does not read `@aeterna_guard/…` imports. A
+  non-literal name is reported as "built at runtime".
+
+## Events (network)
+
+None of its own. `aeterna_guard` registers no net events; the library registers the caller's events in the caller's
+resource.
+
+## Exports (server)
+
+| Export | Returns | Notes |
+| --- | --- | --- |
+| `mode(check)` | `'observe'` · `'enforce'` | Current mode of a check |
+| `recent(n?, check?)` | array of audit records | ≤ 50; for an owner's admin panel. The caller is responsible for not showing `license` to players |
+
+## NUI messages
+
+None. No `ui_page`.
+
+## Storage
+
+Server-side resource KVP of `aeterna_guard`:
+
+| Key | Value |
+| --- | --- |
+| `aeterna_guard:audit:v1` | array of the last 200 audit records (JSON); estimated ≤ 80 KB. The server KVP value limit is measured in lane G (decided 2026-12-05, Orchestrator); the count kept follows that measurement |
+| `aeterna_guard:watchdog:v1` | `{ [resource] = sha256 of the file list }` |
+
+## Locale keys
+
+`guard.drop.prefix`, `guard.command.denied`, `guard.command.slow`, `guard.status.line`, `guard.audit.line`,
+`guard.audit.empty`, `guard.reload.done`, `guard.cfg.matches`, `guard.cfg.differs`.
+
+## `oss.json` capabilities
+
+```json
+{ "http": [], "commands": [],
+  "registeredCommands": ["aeterna_guard_status", "aeterna_guard_audit", "aeterna_guard_reload"],
+  "convars": { "read": ["aeterna_guard_*", "sv_scriptHookAllowed", "sv_entityLockdown"],
+               "write": [] },
+  "netEvents": { "server": [], "client": [] },
+  "nui": false, "db": { "tables": [], "ddl": false }, "files": { "write": [] } }
+```
+
+No HTTP, no `ExecuteCommand`, no file writes, no net events. `DropPlayer` and `CancelEvent` are plain natives. The
+library file runs in the caller's resource and its RegisterNetEvent/RegisterCommand calls belong to the caller's
+`oss.json` (see § Devkit).
+
+## Tests
+
+busted (pure logic in `shared/logic/`; natives faked):
+
+1. `guard.event` order: a fake source (0, a non-player id) stops at check 1; a schema failure stops at 2 with the
+   validator's path; a missing ACE stops at 3; the 11th call in 10 s and a far position stop in `enforce` and are
+   record-only in `observe`.
+2. Checks 1–3 never reach the handler in either mode; the handler gets `clean`, never the raw table.
+3. Modes: no convar → `observe` everywhere; `aeterna_guard_mode enforce` with `aeterna_guard_mode_money observe` →
+   money observes, the rest enforce; a bad value → `observe` and one `warn`.
+4. Drop: `enforce` + `drop = true` drops only when `aeterna_guard_drop true`; `guard.drop` always drops and records.
+5. Explosions: 6 in 10 s from one sender → recorded; in `enforce` the 6th is cancelled; a type in `blockTypes` is
+   cancelled in `enforce`; server-side explosions (sender 0) are not counted.
+6. Entities: server-owned entities are never counted; the 31st client entity in 10 s is recorded / cancelled.
+7. Money (fake core hooks): the pre-check refuses over `perCall` / `perWindow` in `enforce` and allows with a record
+   in `observe`; `moneyChanged` fills the ledger; the window slides (fake clock); the hook is registered once and
+   cleared on stop.
+8. Commands: `console` tier refuses any player; `admin` without ACE refuses and records in both modes; the rate limit
+   applies to allowed callers.
+9. Audit: every field present and within its length; `detail` over 200 is cut; a payload table is never stringified
+   into `detail`; identical records within 10 s fold into one with `count`; the ring buffer keeps
+   `aeterna_guard_audit_keep`.
+10. Channel: `-1` is refused; disconnected ids are skipped; `near` respects radius and bucket.
+11. Watchdog: a stopped listed resource and a changed file list each record once; an unlisted resource is ignored.
+12. Record intake: `aeterna_guard:record` with an invalid payload is dropped.
+
+Dev-only red-team script (ADR 0007 decision 6, `tools/guard-redteam/`, not shipped in release zips): from a test
+client, calls each guarded path of a demo resource with a fake source id, oversized payloads, wrong types, a flood
+over the rate, a far position and a missing ACE, and checks each is rejected and recorded. It uses only the names of
+the demo resource in this repo.
+
+Smoke (kit-test Qbox server and the ESX Legacy server):
+
+1. Clean start with no Guard convars: `aeterna_guard_status` shows every check in `observe`.
+2. A demo resource with one guarded event: a normal call works; the red-team script's calls are recorded; with
+   `aeterna_guard_mode_event enforce` and a restart the rate and distance failures are blocked too (ACE and schema
+   failures are blocked in both modes).
+3. A test resource's `AeternaCore.fw.money.add` over `perCall`: recorded in `observe`, refused with `'refused'` in
+   `enforce`; the balance proves it.
+4. A `mod`-tier command typed by a player without ACE is refused and recorded.
+5. F9 "Run all": the eight self-tests below report no FAIL.
+
+## Self-tests (0.3)
+
+Exactly eight, registered with `aeterna_core`'s self-test registry (ADR 0007 decision 6).
+
+| name | kind | players | destructive | expect (eye) | skip-when |
+| --- | --- | --- | --- | --- | --- |
+| `aeterna_guard.event_pipeline` | headless | 1 | n | — | — |
+| `aeterna_guard.modes_default` | headless | 1 | n | — | — |
+| `aeterna_guard.audit_record` | headless | 1 | n | — | — |
+| `aeterna_guard.money_caps` | mock | 1 | n | — | — |
+| `aeterna_guard.world_limits` | headless | 1 | n | — | — |
+| `aeterna_guard.command_tiers` | headless | 1 | n | — | — |
+| `aeterna_guard.channel_targeted` | ped | 1 | n | — | — |
+| `aeterna_guard.server_cfg` | headless | 1 | n | — | — |
+
+- `event_pipeline`: registers a temporary guarded event, calls its wrapped handler with a fake source, a payload that
+  fails the schema and 11 calls in the window; expects each rejected at the right check and the real handler never run.
+- `modes_default`: every check reports the mode its convars give; with no Guard convars every check is `observe`.
+  Detail names any check in `enforce` (names only).
+- `audit_record`: writes one record through `AeternaGuard.audit` and reads it back; every field present and within its
+  length; `detail` holds no table dump.
+- `money_caps`: checks that Guard's pre-check hook is registered with core, then runs the cap logic against a fake
+  ledger for the fake key `test:a` (no real player money moves) and reports `restored = true`.
+- `world_limits`: feeds the explosion and entity counters fake events (sender `test`, never a real player) and checks
+  record / cancel decisions per mode.
+- `command_tiers`: checks that a temporary `admin`-tier command refuses a source without ACE and accepts console.
+- `channel_targeted`: sends a temporary channel message to the presser only; the presser's client reports it arrived
+  once; the server checks no other player was targeted.
+- `server_cfg`: compares `sv_scriptHookAllowed` and `sv_entityLockdown` with the recommended block.
+  Always PASS; the detail names the convars that differ, never their values (ADR 0005 decision 7: reports carry no
+  convar values).
+
+## Support scope
+
+- Tested on (pilot): FXServer Enhanced with Qbox and ESX Legacy 1.16.x through `AeternaCore.fw`. The explosion and
+  entity handlers use FXServer events that exist on Legacy too; Legacy is listed as untested in the pilot table until
+  run.
+- Not supported: protection of events not registered through `guard.event`; framework money calls outside
+  `AeternaCore.fw` (not seen, not blocked); client-side cheat detection.
+- Security reports go through `SECURITY.md` (ADR 0007 decision 5).
+- The package is MIT and written fresh from this spec; nothing is copied from private code (ADR 0007 decision 1).
+
+## Done when
+
+All busted cases pass, the red-team script rejects every bad call, `fivem-devkit safety` reports 0 errors and 0
+over-declared items, `check-kit-graph` accepts the single edge to `aeterna_core`, the smoke steps pass on both test
+servers, the eight self-tests report PASS or MOCK, the README carries the honest limits and the `server.cfg` block,
+and the maintainer has recorded the private-code comparison in the handoff (ADR 0007 decision 1).

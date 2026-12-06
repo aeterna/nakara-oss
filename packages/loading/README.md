@@ -2,6 +2,8 @@
 
 A loading screen that shows what is actually happening while a player joins: the map loading, the scripts starting (with a percentage), and the wait for their character. Part of the AETERNA Starter Kit 0.2 ([ADR 0005](../../docs/adr/0005-starter-kit-0-2.md) · [spec](../../docs/specs/aeterna_loading.md)).
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 หน้าจอโหลดที่บอกผู้เล่นว่ากำลังเกิดอะไรขึ้นจริงระหว่างเข้าเซิร์ฟเวอร์ ได้แก่ โหลดแผนที่ เริ่มสคริปต์ (พร้อมเปอร์เซ็นต์) และรอตัวละคร แสดงชื่อเซิร์ฟเวอร์ ภาพพื้นหลัง และเคล็ดลับที่หมุนเวียน ทั้งหมดตั้งค่าจากไฟล์ในโฟลเดอร์ของ resource นี้
 
 ---

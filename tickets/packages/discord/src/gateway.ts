@@ -30,6 +30,102 @@ import type {
   CloseHookContext,
 } from './types.js';
 
+export function getSlashCommands() {
+  return [
+    {
+      name: 'ticket',
+      description: 'Manage tickets',
+      description_localizations: { th: 'จัดการตั๋ว' },
+      options: [
+        {
+          name: 'claim',
+          description: 'Claim this ticket',
+          description_localizations: { th: 'รับเรื่องตั๋วนี้' },
+          type: 1, // Subcommand
+        },
+        {
+          name: 'close',
+          description: 'Close this ticket',
+          description_localizations: { th: 'ปิดตั๋วนี้' },
+          type: 1, // Subcommand
+          options: [
+            {
+              name: 'reason',
+              description: 'Reason for closing',
+              description_localizations: { th: 'เหตุผลในการปิด' },
+              type: 3, // String
+              required: false,
+            },
+          ],
+        },
+        {
+          name: 'reopen',
+          description: 'Reopen this ticket',
+          description_localizations: { th: 'เปิดตั๋วนี้ใหม่' },
+          type: 1, // Subcommand
+        },
+      ],
+    },
+    {
+      name: 'panel',
+      description: 'Manage ticket panels',
+      description_localizations: { th: 'จัดการพาเนลตั๋ว' },
+      options: [
+        {
+          name: 'send',
+          description: 'Send a ticket panel to a channel',
+          description_localizations: { th: 'ส่งพาเนลตั๋วไปยังช่อง' },
+          type: 1, // Subcommand
+          options: [
+            {
+              name: 'category',
+              description: 'Category ID',
+              description_localizations: { th: 'รหัสหมวดหมู่' },
+              type: 3, // String
+              required: true,
+            },
+            {
+              name: 'channel',
+              description: 'Channel to send to',
+              description_localizations: { th: 'ช่องที่ต้องการส่ง' },
+              type: 7, // Channel
+              required: true,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'tag',
+      description: 'Send a predefined snippet or tag',
+      description_localizations: { th: 'ส่งข้อความตอบกลับด่วนหรือแท็กที่กำหนดไว้' },
+      options: [
+        {
+          name: 'name',
+          description: 'Tag name',
+          description_localizations: { th: 'ชื่อแท็ก' },
+          type: 3, // String
+          required: true,
+          autocomplete: true,
+        },
+      ],
+    },
+    {
+      name: 'tickets',
+      description: 'Ticket management commands',
+      description_localizations: { th: 'คำสั่งจัดการตั๋ว' },
+      options: [
+        {
+          name: 'delete-my-data',
+          description: 'Request deletion of your ticket data',
+          description_localizations: { th: 'ขอลบข้อมูลตั๋วของคุณ' },
+          type: 1, // Subcommand
+        },
+      ],
+    },
+  ];
+}
+
 export async function handleInteraction(
   port: DiscordPort,
   deps: StartGatewayDeps,
@@ -164,86 +260,7 @@ export async function startGateway(deps: StartGatewayDeps): Promise<GatewayHandl
 
   const port: DiscordPort = createDiscordPort(client);
 
-  const slashCommands = [
-    {
-      name: 'ticket',
-      description: 'Manage tickets',
-      options: [
-        {
-          name: 'claim',
-          description: 'Claim this ticket',
-          type: 1, // Subcommand
-        },
-        {
-          name: 'close',
-          description: 'Close this ticket',
-          type: 1, // Subcommand
-          options: [
-            {
-              name: 'reason',
-              description: 'Reason for closing',
-              type: 3, // String
-              required: false,
-            },
-          ],
-        },
-        {
-          name: 'reopen',
-          description: 'Reopen this ticket',
-          type: 1, // Subcommand
-        },
-      ],
-    },
-    {
-      name: 'panel',
-      description: 'Manage ticket panels',
-      options: [
-        {
-          name: 'send',
-          description: 'Send a ticket panel to a channel',
-          type: 1, // Subcommand
-          options: [
-            {
-              name: 'category',
-              description: 'Category ID',
-              type: 3, // String
-              required: true,
-            },
-            {
-              name: 'channel',
-              description: 'Channel to send to',
-              type: 7, // Channel
-              required: true,
-            },
-          ],
-        },
-      ],
-    },
-    {
-      name: 'tag',
-      description: 'Send a predefined snippet or tag',
-      options: [
-        {
-          name: 'name',
-          description: 'Tag name',
-          type: 3, // String
-          required: true,
-          autocomplete: true,
-        },
-      ],
-    },
-    {
-      name: 'tickets',
-      description: 'Ticket management commands',
-      options: [
-        {
-          name: 'delete-my-data',
-          description: 'Request deletion of your ticket data',
-          type: 1, // Subcommand
-        },
-      ],
-    },
-  ];
+  const slashCommands = getSlashCommands();
 
   // Guild unauthorized check helper
   const checkGuildAllowed = async (guild: Guild | { id: string; leave: () => Promise<any> }) => {
@@ -393,6 +410,7 @@ export async function startGateway(deps: StartGatewayDeps): Promise<GatewayHandl
         db: deps.db,
         dataKey: deps.dataKey,
         storage: deps.storage,
+        publicOrigin: deps.publicOrigin,
         ticket,
         category,
         guildSettings: settings,

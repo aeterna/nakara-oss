@@ -40,3 +40,16 @@ export function fxVersion(dir) {
     version: src.match(/^\s*version\s+['"]([^'"]+)['"]/m)?.[1],
   };
 }
+
+// Release-notes banner for a pilot pre-release (ADR 0006 decision 11); empty for any other version.
+export function pilotNotice(version) {
+  if (!/-pilot\.\d+$/.test(version ?? '')) return '';
+  const repo = 'https://github.com/aeterna/nakara-oss';
+  return (
+    `> **Pilot release.** Starter Kit 0.3 is released as a pilot without a full live test ` +
+    `([ADR 0006](${repo}/blob/main/docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). ` +
+    `The package README lists what was tested and what was not. Report breakage with the ` +
+    `[Pilot bug](${repo}/issues/new?template=pilot-bug.yml) template; report a vulnerability through ` +
+    `[SECURITY.md](${repo}/blob/main/SECURITY.md), never in a public issue.\n\n`
+  );
+}

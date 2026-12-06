@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   pgTable,
   pgEnum,
@@ -7,10 +8,12 @@ import {
   timestamp,
   uuid,
   jsonb,
+  bigserial,
   customType,
   primaryKey,
   index,
   uniqueIndex,
+  check,
 } from 'drizzle-orm/pg-core';
 
 export const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
@@ -28,6 +31,13 @@ export const gameActionStatusEnum = pgEnum('game_action_status', [
   'done',
   'failed',
   'expired',
+]);
+export const gateStatusEnum = pgEnum('gate_status', [
+  'pending',
+  'approved',
+  'rejected',
+  'revoked',
+  'withdrawn',
 ]);
 
 export const guilds = pgTable('guilds', {
@@ -212,23 +222,6 @@ export const bridgeNonces = pgTable('bridge_nonces', {
   index('bridge_nonces_expires_at_idx').on(t.expires_at),
 ]);
 
-export const gameActions = pgTable('game_actions', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  guild_id: text('guild_id').notNull(),
-  ticket_id: uuid('ticket_id').notNull().references(() => tickets.id, { onDelete: 'cascade' }),
-  server_id: uuid('server_id').notNull().references(() => gameServers.id, { onDelete: 'cascade' }),
-  action: text('action').notNull(),
-  params: jsonb('params'),
-  status: gameActionStatusEnum('status').notNull().default('queued'),
-  requested_by: text('requested_by').notNull(),
-  lease_until: timestamp('lease_until', { withTimezone: true }),
-  expires_at: timestamp('expires_at', { withTimezone: true }).notNull(),
-  result: jsonb('result'),
-  created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-}, (t) => [
-  index('game_actions_server_id_status_idx').on(t.server_id, t.status),
-]);
-
 export const dataRequests = pgTable('data_requests', {
   id: uuid('id').defaultRandom().primaryKey(),
   guild_id: text('guild_id').notNull(),
@@ -257,4 +250,129 @@ export const sessions = pgTable('sessions', {
   created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
   uniqueIndex('sessions_token_hash_idx').on(t.token_hash),
+]);
+
+// Starter Kit 0.3 — Gate (lane G)
+export const gateSettings = pgTable('gate_settings', {
+  guild_id: text('guild_id').primaryKey().references(() => guilds.guild_id, { onDelete: 'cascade' }),
+  enabled: boolean('enabled').notNull().default(false),
+  server_id: uuid('server_id').references(() => gameServers.id, { onDelete: 'set null' }),
+  consent_text: text('consent_text').notNull(),
+  consent_version: integer('consent_version').notNull().default(1),
+  questions: jsonb('questions').$type<any[]>(),
+  apply_open: boolean('apply_open').notNull().default(true),
+  updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const gateLinkCodes = pgTable('gate_link_codes', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  guild_id: text('guild_id').notNull(),
+  server_id: uuid('server_id').notNull().references(() => gameServers.id, { onDelete: 'cascade' }),
+  code_hash: text('code_hash').notNull(),
+  code_enc: bytea('code_enc'),
+  player_hash: text('player_hash').notNull(),
+  name: text('name').notNull(),
+  created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  expires_at: timestamp('expires_at', { withTimezone: true }).notNull(),
+  used_by: text('used_by'),
+  used_at: timestamp('used_at', { withTimezone: true }),
+}, (t) => [
+  uniqueIndex('gate_link_codes_server_id_code_hash_idx').on(t.server_id, t.code_hash),
+]);
+
+export const gateApplications = pgTable('gate_applications', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  guild_id: text('guild_id').notNull(),
+  user_id: text('user_id').notNull(),
+  status: gateStatusEnum('status').notNull().default('pending'),
+  answers_enc: bytea('answers_enc').notNull(),
+  consent_version: integer('consent_version').notNull(),
+  consent_at: timestamp('consent_at', { withTimezone: true }).notNull(),
+  under_20: boolean('under_20').notNull(),
+  guardian_enc: bytea('guardian_enc'),
+  guardian_consent_at: timestamp('guardian_consent_at', { withTimezone: true }),
+  link_code_id: uuid('link_code_id').references(() => gateLinkCodes.id, { onDelete: 'set null' }),
+  approved_identifiers: jsonb('approved_identifiers').$type<string[]>().notNull().default([]),
+  reviewed_by: text('reviewed_by'),
+  reviewed_at: timestamp('reviewed_at', { withTimezone: true }),
+  review_note_enc: bytea('review_note_enc'),
+  created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex('gate_applications_guild_id_user_id_pending_idx')
+    .on(t.guild_id, t.user_id)
+    .where(sql`${t.status} = 'pending'`),
+  index('gate_applications_guild_id_status_created_at_idx').on(t.guild_id, t.status, t.created_at),
+]);
+
+export const gateConsents = pgTable('gate_consents', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  guild_id: text('guild_id').notNull(),
+  application_id: uuid('application_id').notNull().references(() => gateApplications.id, { onDelete: 'cascade' }),
+  consent_version: integer('consent_version').notNull(),
+  consented_at: timestamp('consented_at', { withTimezone: true }).notNull(),
+  guardian: boolean('guardian').notNull().default(false),
+});
+
+// Starter Kit 0.3 — Pulse (lane J)
+export const pulseSettings = pgTable('pulse_settings', {
+  guild_id: text('guild_id').primaryKey().references(() => guilds.guild_id, { onDelete: 'cascade' }),
+  enabled: boolean('enabled').notNull().default(false),
+  retention_days: integer('retention_days').notNull().default(90),
+  tz_offset_minutes: integer('tz_offset_minutes').notNull().default(420),
+  min_cohort: integer('min_cohort').notNull().default(5),
+  updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const pulseEvents = pgTable('pulse_events', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  guild_id: text('guild_id').notNull(),
+  server_id: uuid('server_id').notNull().references(() => gameServers.id, { onDelete: 'cascade' }),
+  type: text('type').notNull(),
+  player_hash: text('player_hash'),
+  at: timestamp('at', { withTimezone: true }).notNull(),
+  data: jsonb('data'),
+  received_at: timestamp('received_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  index('pulse_events_server_id_at_idx').on(t.server_id, t.at),
+  index('pulse_events_server_id_player_hash_at_idx').on(t.server_id, t.player_hash, t.at),
+]);
+
+export const pulsePlayers = pgTable('pulse_players', {
+  server_id: uuid('server_id').notNull().references(() => gameServers.id, { onDelete: 'cascade' }),
+  player_hash: text('player_hash').notNull(),
+  first_seen_at: timestamp('first_seen_at', { withTimezone: true }).notNull(),
+  last_seen_at: timestamp('last_seen_at', { withTimezone: true }).notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.server_id, t.player_hash] }),
+]);
+
+// Starter Kit 0.3 — SLA (lane K)
+export const slaSettings = pgTable('sla_settings', {
+  guild_id: text('guild_id').primaryKey().references(() => guilds.guild_id, { onDelete: 'cascade' }),
+  first_response_minutes: integer('first_response_minutes'),
+  resolve_hours: integer('resolve_hours'),
+  updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const gameActions = pgTable('game_actions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  guild_id: text('guild_id').notNull(),
+  ticket_id: uuid('ticket_id').references(() => tickets.id, { onDelete: 'cascade' }),
+  application_id: uuid('application_id').references(() => gateApplications.id, { onDelete: 'set null' }),
+  server_id: uuid('server_id').notNull().references(() => gameServers.id, { onDelete: 'cascade' }),
+  action: text('action').notNull(),
+  params: jsonb('params'),
+  status: gameActionStatusEnum('status').notNull().default('queued'),
+  requested_by: text('requested_by').notNull(),
+  lease_until: timestamp('lease_until', { withTimezone: true }),
+  expires_at: timestamp('expires_at', { withTimezone: true }).notNull(),
+  result: jsonb('result'),
+  created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  index('game_actions_server_id_status_idx').on(t.server_id, t.status),
+  check(
+    'game_actions_ticket_or_gate_check',
+    sql`(${t.ticket_id} IS NOT NULL OR ${t.action} IN ('gate.approve', 'gate.revoke')) AND NOT (${t.ticket_id} IS NOT NULL AND ${t.application_id} IS NOT NULL)`
+  ),
 ]);

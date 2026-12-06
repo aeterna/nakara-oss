@@ -98,8 +98,17 @@ local END_SCHEMA = { type = 'table', fields = {
     runId = { type = 'string', minLen = 1, maxLen = 24 },
     name = { type = 'string', minLen = 1, maxLen = 96 },
 } }
+local REVIEW_SCHEMA = { type = 'table', fields = {
+    runId = { type = 'string', minLen = 1, maxLen = 24 },
+    items = { type = 'array', maxItems = 64, items = { type = 'table', fields = {
+        name = { type = 'string', minLen = 1, maxLen = 96 },
+        ask = { type = 'string', maxLen = 160, optional = true },
+        expect = { type = 'string', maxLen = 240, optional = true },
+    } } },
+} }
 local RESULT_STATES = { pass = true, fail = true, skip = true, mock = true, ready = true }
 local flights = {} -- ['runId|name'] = { kind, role, expect, ask, ready, final } for tests sent to this client
+local review = nil -- { runId, names = { [name] = true } } for the one open eye review
 
 local function flightKey(runId, name) return tostring(runId) .. '|' .. tostring(name) end
 
@@ -146,7 +155,7 @@ end
 local function answerFlight(runId, name, answer)
     local flight = type(name) == 'string' and flights[flightKey(runId, name)]
     if not flight or flight.kind ~= 'eye' or not flight.ready or flight.final then return false end
-    if answer ~= 'pass' and answer ~= 'mismatch' and answer ~= 'skip' then return false end
+    if answer ~= 'pass' and answer ~= 'mismatch' and answer ~= 'skip' and answer ~= 'seen' then return false end
     flight.final = true
     TriggerServerEvent('aeterna_core:sv:eyeAnswer', { runId = runId, name = name, answer = answer })
     return true
@@ -205,11 +214,40 @@ AddEventHandler('aeterna_core:cl:selftestEnd', function(payload)
     TriggerEvent('aeterna_core:selftestEnd', p.runId, p.name)
 end)
 
+-- Eye review: one card for every row answered 'seen'. Remember its run and names for answerEyeReview.
+RegisterNetEvent('aeterna_core:cl:eyeReview')
+AddEventHandler('aeterna_core:cl:eyeReview', function(payload)
+    local ok, err, p = AeternaCore.validate(payload, REVIEW_SCHEMA)
+    if not ok then
+        AeternaCore.log.debug('eye review refused', { reason = err })
+        return
+    end
+    local names = {}
+    for _, item in ipairs(p.items) do names[item.name] = true end
+    review = { runId = p.runId, names = names }
+    TriggerEvent('aeterna_core:eyeReview', p.runId, p.items)
+end)
+
 exports('reportSelftest', function(runId, name, ok, detail, extra)
     return reportFlight(GetInvokingResource() or GetCurrentResourceName(), runId, name, ok, detail, extra)
 end)
 
 exports('answerEye', answerFlight)
+
+-- Sends the review answer once for the remembered run, keeping only its names and the three single-answer values.
+exports('answerEyeReview', function(runId, answers)
+    if not review or review.runId ~= runId or type(answers) ~= 'table' then return false end
+    local kept = {}
+    for name, value in pairs(answers) do
+        if review.names[name] and (value == 'pass' or value == 'mismatch' or value == 'skip') then
+            kept[name] = value
+        end
+    end
+    local payload = { runId = runId, answers = kept }
+    review = nil
+    TriggerServerEvent('aeterna_core:sv:eyeReview', payload)
+    return true
+end)
 
 AddEventHandler('aeterna_core:selftest:report', function(owner, runId, name, ok, detail, extra)
     if type(owner) == 'string' and owner == GetInvokingResource() then

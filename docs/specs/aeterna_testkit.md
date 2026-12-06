@@ -42,6 +42,7 @@ Player B needs no ACE; B accepts an invite on screen.
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `Config.inviteSeconds` | `30` | How long an invite to player B waits for an answer (10–120) |
+| `Config.eye.watchSeconds` | `6` | How long a role-A eye card stays before it moves on by itself (2–30); see § Eye-check card |
 | `Config.menuEntry` | `true` | Adds an entry to the `aeterna_uikit` menu (ACE `aeterna.testkit.run`) besides the key mapping |
 | `Config.printReport` | `'md'` | What a menu run prints to the server console when it ends: `'md'` · `'json'` · `'none'` |
 
@@ -104,12 +105,29 @@ not closed, and gets its focus back when the card releases after the answer.
   `aeterna_core:eyeAsk` carries only `{ ask, expect, role }`, so the card cannot know how many looks are left. `suite`
   is the test name's part before the first `.`, without `aeterna_`.
 - `ask` and `expect` come from the registering resource, already translated, and are rendered with `textContent`.
-- Pass → `exports.aeterna_core:answerEye(runId, name, 'pass')`; Doesn't match → `'mismatch'`; Skip → `'skip'`.
-  ESC = Skip. Core decides the state: Pass → PASS, Doesn't match → FAIL, Skip → GAP, and GAP after 120 s with no answer.
+- **Role A (watch card, 0.3):** the card shows `ask`, `expect` and a countdown line `testkit.eye.watch` ("Next in
+  {seconds} s") from `Config.eye.watchSeconds` (default 6, clamped 2–30), with the buttons Next · Doesn't match · Skip
+  (Next has focus). The person presses nothing when the look is right: the countdown ending, or Next / Enter, sends
+  `exports.aeterna_core:answerEye(runId, name, 'seen')`, and core holds the row for the review card below. Doesn't match
+  → `'mismatch'` and Skip → `'skip'` are final at once. ESC = Skip.
+- **Role B** keeps the 0.2 card: Pass → `answerEye(runId, name, 'pass')`; Doesn't match → `'mismatch'`; Skip →
+  `'skip'`. ESC = Skip. Core decides the state: Pass → PASS, Doesn't match → FAIL, Skip → GAP, and GAP after 120 s with no answer.
 - The card closes on the answer, on `aeterna_core:selftestEnd` for that test, and on `aeterna_core:focusLost` for its
   own token (counted as no answer; core turns it into GAP after 120 s). Every exit releases the overlay token.
 - Skip, ESC and no answer are never SKIP: a check a person did not confirm is GAP.
 - Player B gets the same card for tests with `role = 'B'`, with the header `testkit.eye.role_b`.
+
+### Review card (one Pass at the end)
+
+When core fires `aeterna_core:eyeReview` → `(runId, items)`, testkit shows one card, centred, 480 px wide, focus in
+overlay mode like the eye card. Title `testkit.review.title` ("Check what you saw"), one line `testkit.review.body`,
+then one row per item in order: `suite` (as in the eye header), `ask`, and `expect` after `testkit.eye.normally`, all
+`textContent`, scrolling past 8 rows. Each row has a state button that cycles Pass → Doesn't match → Skip (locale
+`testkit.eye.pass` / `testkit.eye.mismatch` / `testkit.eye.skip`, default Pass). One primary button
+`testkit.review.pass` ("Pass", focused; Enter presses it) sends every row's state at once with
+`exports.aeterna_core:answerEyeReview(runId, answers)`. ESC sends nothing and closes the card (core turns the rows
+into GAP after 120 s). The card closes on the answer, on ESC and on `aeterna_core:focusLost` for its own token, and
+releases its token once.
 
 ## Two-player A/B flow
 
@@ -275,8 +293,11 @@ Listened to (not net events): `aeterna_core:runProgress`, `aeterna_core:runDone`
 
 The eye card is the only page of this package (`ui_page 'html/index.html'`).
 
-Lua → NUI: `aeterna:theme` (with `preset`), `locale`, `eye:show {header, ask, expect, index, role}`,
-`eye:hide`. NUI → Lua callbacks: `eyeAnswer {answer: enum pass/mismatch/skip}`, `escape {}`, both validated before use.
+Lua → NUI: `aeterna:theme` (with `preset`), `locale`, `eye:show {header, ask, expect, index, role, watch?}`
+(`watch` = seconds, role A only), `eye:hide`, `review:show {title, body, items: [{name, suite, ask, expect}]}`,
+`review:hide`. NUI → Lua callbacks: `eyeAnswer {answer: enum pass/mismatch/skip/seen}` (`seen` only while a watch card
+shows), `reviewAnswer {answers: map name → enum pass/mismatch/skip}` (names must be the shown items; anything else
+refuses the whole answer), `escape {}`, all validated before use.
 
 ## Commands and keys
 
@@ -295,7 +316,8 @@ No KVP and no database. Files: `reports/latest.json` and `reports/latest.md` in 
 `testkit.menu.cancel`, `testkit.menu.report`, `testkit.idle`, `testkit.busy`, `testkit.denied`, `testkit.gate.on`,
 `testkit.gate.off`, `testkit.b.none`, `testkit.b.ready`, `testkit.invite.prompt`, `testkit.invite.body`,
 `testkit.invite.invalid`, `testkit.invite.declined`, `testkit.eye.header`, `testkit.eye.role_b`,
-`testkit.eye.normally`, `testkit.eye.pass`, `testkit.eye.mismatch`, `testkit.eye.skip`, `testkit.report.saved`,
+`testkit.eye.normally`, `testkit.eye.pass`, `testkit.eye.mismatch`, `testkit.eye.skip`, `testkit.eye.next`,
+`testkit.eye.watch`, `testkit.review.title`, `testkit.review.body`, `testkit.review.pass`, `testkit.report.saved`,
 `testkit.report.footer`.
 
 ## `oss.json` capabilities
@@ -322,7 +344,7 @@ Registered with `aeterna_core` like every package.
 | `aeterna_testkit.report_schema` | headless | 1 | n | — (a sample run builds JSON with exactly the schema keys and Markdown with the footer) | — |
 | `aeterna_testkit.save` | headless | 1 | n | — (`SaveResourceFile` of both report paths returns true and `LoadResourceFile` reads them back) | — |
 | `aeterna_testkit.env` | headless (`side = 'client'`) | 1 | n | — (A's client answers `askEnv` with a game build and a resolution in range) | — |
-| `aeterna_testkit.eye_card` | eye | 1 | n | A card in the lower left corner with a question and three buttons: Pass, Doesn't match, Skip. A uikit panel opened behind it stays open | — |
+| `aeterna_testkit.eye_card` | eye | 1 | n | A card in the lower left corner with a question, a countdown and three buttons: Next, Doesn't match, Skip. A uikit panel opened behind it stays open | — |
 | `aeterna_testkit.eye_card_b` | eye | 2 | n | Player B sees the same card, headed "as player B" | — |
 
 `save` writes only this resource's own report files, which is not player or world state, so it is not destructive.
@@ -347,12 +369,16 @@ busted (pure modules `shared/logic/report.lua`, `shared/logic/scrub.lua`, `share
 7. Menu progress updates are throttled to 4 per second; the last update after `runDone` is never dropped.
 8. Console guard: the command handler with `source ~= 0` starts nothing; `--json` prints one line.
 9. Eye card state (pure): it requests focus with `overlay = true`; answer, `selftestEnd` and `focusLost` each close it
-   and release the overlay token exactly once; ESC sends `'skip'`.
+   and release the overlay token exactly once; ESC sends `'skip'`. Watch card: the countdown ending sends `'seen'`
+   once (fake clock), Next sends `'seen'` early, a role-B card never sends `'seen'`.
+10. Review card state (pure): every row starts as `pass`; the state button cycles pass → mismatch → skip → pass; Pass
+   sends one `answerEyeReview` with every shown name; ESC and `focusLost` send nothing; the token is released once.
 
 Smoke (clean qbx server, two clients):
 
 1. Without the ACE, the key mapping opens only the refusal panel; with it, the menu lists every started kit package as a suite.
-2. Run all with no B: headless rows fill in, the presser gets each eye card in turn, two-player rows end as GAP
+2. Run all with no B: headless rows fill in, the presser watches each eye card count down without pressing, then one
+   review card lists every look and one Pass settles them all; two-player rows end as GAP
    `needs player B`, the report prints and both files exist under `reports/`.
 3. Open the phone, then reach an eye test that checks it: the card sits over the phone, the phone stays open, and after
    the answer the phone has focus again.

@@ -10,8 +10,11 @@ import {
   gameActions,
   auditLog,
   tickets,
+  recordGateActionResult,
+  writeAudit,
 } from '@nakara-tickets/db';
 import { normalizePairCode, sha256hex } from '../bridge/pair-code.js';
+import bridgeEvents from './bridge-events.js';
 
 export { normalizePairCode, sha256hex };
 
@@ -95,6 +98,8 @@ export default async function (app: FastifyInstance) {
     }
   });
 
+  app.register(bridgeEvents);
+
   const requireBridgeAuth = async (req: FastifyRequest, reply: FastifyReply) => {
     if (app.requireBridge) {
       await app.requireBridge(req, reply);
@@ -167,6 +172,7 @@ export default async function (app: FastifyInstance) {
         .where(eq(guilds.guild_id, pairCodeRow.guild_id));
 
       return {
+        guildId: pairCodeRow.guild_id,
         serverId: newServer.id,
         secret: rawSecret.toString('base64url'),
         guildName: guild?.name ?? 'Nakara Tickets Guild',
@@ -177,7 +183,19 @@ export default async function (app: FastifyInstance) {
       return reply.code(400).send({ code: 'invalid', message: 'invalid or expired pair code' });
     }
 
-    return reply.code(200).send(txResult);
+    await writeAudit(app.db, {
+      guildId: txResult.guildId,
+      actorId: `game:${txResult.serverId}`,
+      kind: 'server.pair',
+      target: txResult.serverId,
+      detail: null,
+    });
+
+    return reply.code(200).send({
+      serverId: txResult.serverId,
+      secret: txResult.secret,
+      guildName: txResult.guildName,
+    });
   });
 
   // POST /bridge/v1/heartbeat
@@ -398,7 +416,7 @@ export default async function (app: FastifyInstance) {
         UPDATE game_actions
         SET status = ${newStatus}, result = ${JSON.stringify(body)}::jsonb
         WHERE id = ${actionId} AND server_id = ${server.id} AND status = 'leased'
-        RETURNING id, guild_id, ticket_id, action, requested_by;
+        RETURNING id, guild_id, ticket_id, application_id, server_id, action, requested_by;
       `)) as { rows?: any[] };
 
       const updatedRows = updatedRes.rows || [];
@@ -429,7 +447,24 @@ export default async function (app: FastifyInstance) {
         },
       });
 
-      if (app.discord) {
+      const isGateAction =
+        typeof updatedAction.action === 'string' && updatedAction.action.startsWith('gate.');
+
+      if (isGateAction) {
+        await recordGateActionResult(
+          app.db,
+          {
+            id: updatedAction.id,
+            guild_id: updatedAction.guild_id,
+            application_id: updatedAction.application_id ?? null,
+            action: updatedAction.action,
+            server_id: updatedAction.server_id,
+          },
+          body,
+        );
+      }
+
+      if (app.discord && !isGateAction) {
         try {
           const [ticket] = await app.db
             .select({ channel_id: tickets.channel_id })

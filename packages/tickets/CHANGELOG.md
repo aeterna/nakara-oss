@@ -4,7 +4,13 @@ All notable changes to `nakara_tickets` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.2.0-pilot.1 - 2026-12-06
+
+### Changed
+
+- `player.info` reads character data through `aeterna_core`'s `fw_player` export instead of calling a framework
+  directly. When `aeterna_core` is started, the result adds `citizenid` and the full `job` table (`name`, `label`,
+  `grade`, `gradeLabel`, `onDuty`); without it the result is unchanged.
 
 ## 0.1.1 - 2026-11-22
 

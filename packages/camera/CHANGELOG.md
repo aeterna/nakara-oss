@@ -4,7 +4,12 @@ All notable changes to `aeterna_camera` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [0.3.0-pilot.1] - 2026-12-06
+
+- `html/fonts/OFL.txt` and `NOTICE` now carry the upstream IBM Plex copyright line with Reserved Font Name "Plex". Font files unchanged.
+### Changed
+
+- Player identity now comes from `AeternaCore.fw.player` through `aeterna_core`'s framework bridge, and unload follows `aeterna_core:fw:playerUnloaded`. Requires `aeterna_core` 0.3. The stored key shape stays `cid:<citizenid>` or `lic:<license>`, so existing Qbox data still loads.
 
 ## [0.1.0] - 2026-11-23
 

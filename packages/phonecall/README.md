@@ -2,6 +2,8 @@
 
 Phone numbers, text messages and voice calls for the AETERNA Starter Kit, as two apps inside `aeterna_phonekit`: **Phone** (dialer, recent calls, in-call screen) and **Messages** (threads and compose). It ships no phone of its own; every screen is drawn by phonekit ([ADR 0005](../../docs/adr/0005-starter-kit-0-2.md) · [spec](../../docs/specs/aeterna_phonecall.md)).
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 เบอร์โทรศัพท์ ข้อความ และการโทรด้วยเสียงสำหรับชุด AETERNA Starter Kit เป็นแอปสองตัวในโทรศัพท์ของ `aeterna_phonekit`: **โทรศัพท์** (หน้าโทร การโทรล่าสุด หน้าระหว่างคุย) และ **ข้อความ** (ห้องสนทนาและเขียนข้อความใหม่) แพ็กเกจนี้ไม่มีหน้าจอของตัวเอง phonekit เป็นผู้วาดทุกหน้า
 
 ---
@@ -67,7 +69,7 @@ A value out of range falls back to its default with one `warn`. Shared convar re
 
 ## Storage / ที่เก็บข้อมูล
 
-Server-side resource KVP of `aeterna_phonecall`, keyed by character (`cid:<citizenid>` with `qbx_core`, else `lic:<license>`). Nothing is stored on the client, and there are no database tables. Message bodies are sent only to their two parties.
+Server-side resource KVP of `aeterna_phonecall`, keyed by character (`cid:<citizenid>` from the `aeterna_core` framework bridge when a character is loaded, else `lic:<license>`). Nothing is stored on the client, and there are no database tables. Message bodies are sent only to their two parties.
 
 | Key | Value |
 |---|---|
@@ -118,7 +120,7 @@ Registered with `aeterna_core` and run from `aeterna_testkit`: `number_format`, 
 ## Support scope / ขอบเขตการรองรับ
 
 - **Tested on / ทดสอบบน:** busted specs only so far (pure logic and the server scripts against the devkit harness); the kit-test FXServer smoke steps in the spec have not been run yet. / ยังทดสอบด้วย busted เท่านั้น ยังไม่ได้ทดสอบบนเซิร์ฟเวอร์จริง
-- **Supported / รองรับ:** FiveM Enhanced (voice channels) and Legacy with `pma-voice`; `qbx_core` characters or license identifiers; Thai and English.
+- **Supported / รองรับ:** FiveM Enhanced (voice channels) and Legacy with `pma-voice`; framework characters (Qbox or ESX) through `aeterna_core`'s bridge, or license identifiers; Thai and English.
 - **Not supported / ไม่รองรับ:** a phone shell of its own, group calls, the `pma` path verified in game.
 
 ## Capabilities
@@ -138,7 +140,7 @@ What this resource is allowed to do to your server, from [`oss.json`](oss.json).
 | Database tables | none (no DDL) |
 | Files written | none |
 
-`pma-voice` and `qbx_core` exports are reached only after `GetResourceState` says they are started. The voice-channel natives are FXServer server natives called by name.
+`pma-voice` exports are reached only after `GetResourceState` says it is started. Player identity comes from `aeterna_core`'s framework bridge. The voice-channel natives are FXServer server natives called by name.
 
 ## Verify before you install
 

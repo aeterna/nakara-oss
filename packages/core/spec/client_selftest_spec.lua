@@ -259,4 +259,49 @@ describe('aeterna_core client: self-test protocol', function()
         assert.is_true(report('aeterna_demo', 'aeterna_demo.spawn', true, 'seated'))
         assert.are.equal('pass', last(RESULT).state)
     end)
+
+    it('c23. answerEye accepts seen once and closes the flight', function()
+        load_client({})
+        send_test({ kind = 'eye', name = 'aeterna_demo.look', expect = 'Lamp' })
+        assert.is_true(report('aeterna_demo', 'aeterna_demo.look', 'ready'))
+        assert.is_true(answer('aeterna_demo.look', 'seen'))
+        assert.are.same({ runId = 'r1-abcd', name = 'aeterna_demo.look', answer = 'seen' }, last(ANSWER))
+        assert.is_false(answer('aeterna_demo.look', 'pass'))
+        assert.are.equal(1, #sent(ANSWER))
+    end)
+
+    it('c24. cl:eyeReview fires the local review; answerEyeReview sends known names once', function()
+        load_client({})
+        local REVIEW = 'aeterna_core:sv:eyeReview'
+        local seen = {}
+        AddEventHandler('aeterna_core:eyeReview', function(runId, items) seen[#seen + 1] = { runId, items } end)
+        natives.fire('aeterna_core:cl:eyeReview', { runId = 'r2-efgh', items = {
+            { name = 'aeterna_demo.first', ask = 'Lamp?', expect = 'A lamp' },
+            { name = 'aeterna_demo.second', ask = 'Door?', expect = 'A door' },
+        } })
+        assert.are.equal(1, #seen)
+        assert.are.equal('r2-efgh', seen[1][1])
+        assert.are.same({ 'aeterna_demo.first', 'aeterna_demo.second' },
+            { seen[1][2][1].name, seen[1][2][2].name })
+
+        -- A malformed review is dropped and leaves the remembered items alone.
+        natives.fire('aeterna_core:cl:eyeReview', { runId = 'r2-efgh', items = { { name = 5 } } })
+        assert.are.equal(1, #seen)
+
+        as('aeterna_testkit')
+        assert.is_false(exports.aeterna_core:answerEyeReview('r9-zzzz', { ['aeterna_demo.first'] = 'pass' }))
+        assert.is_true(exports.aeterna_core:answerEyeReview('r2-efgh', {
+            ['aeterna_demo.first'] = 'pass',
+            ['aeterna_demo.second'] = 'mismatch',
+            ['aeterna_demo.other'] = 'pass',
+            ['aeterna_demo.bogus'] = 'maybe',
+        }))
+        assert.are.same({ runId = 'r2-efgh', answers = {
+            ['aeterna_demo.first'] = 'pass',
+            ['aeterna_demo.second'] = 'mismatch',
+        } }, last(REVIEW))
+        assert.are.equal(1, #sent(REVIEW))
+        assert.is_false(exports.aeterna_core:answerEyeReview('r2-efgh', { ['aeterna_demo.first'] = 'pass' }))
+        assert.are.equal(1, #sent(REVIEW))
+    end)
 end)

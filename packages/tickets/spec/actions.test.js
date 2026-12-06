@@ -18,10 +18,13 @@ describe('packages/tickets actions execution (g1)', () => {
     mockResourceStates = {
       qbx_medical: 'missing',
       ox_inventory: 'missing',
-      qbx_core: 'missing',
+      aeterna_core: 'missing',
     };
 
     mockExports = {
+      aeterna_core: {
+        fw_player: () => null,
+      },
       qbx_medical: {
         Revive: () => {},
       },
@@ -355,6 +358,123 @@ describe('packages/tickets actions execution (g1)', () => {
       delete globalThis.GetNumPlayerIdentifiers;
       delete globalThis.GetPlayerIdentifier;
     }
+  });
+
+  it('player.info when aeterna_core is started calls fw_player with a number and returns character fields', async () => {
+    mockResourceStates.aeterna_core = 'started';
+
+    let fwPlayerId = null;
+    mockExports.aeterna_core.fw_player = (src) => {
+      fwPlayerId = src;
+      return {
+        src,
+        citizenid: 'citizen-123',
+        name: 'Character Name',
+        job: {
+          name: 'police',
+          label: 'Police',
+          grade: 3,
+          gradeLabel: 'Sergeant',
+          onDuty: true,
+        },
+      };
+    };
+
+    const res = await actions.executeAction({
+      id: 'act-info-fw-started',
+      action: 'player.info',
+      discordId: '111122223333444455',
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.code, 'done');
+    assert.equal(fwPlayerId, 1);
+    assert.equal(typeof fwPlayerId, 'number');
+    assert.equal(res.data.name, 'Character Name');
+    assert.equal(res.data.citizenid, 'citizen-123');
+    assert.deepEqual(res.data.job, {
+      name: 'police',
+      label: 'Police',
+      grade: 3,
+      gradeLabel: 'Sergeant',
+      onDuty: true,
+    });
+  });
+
+  it('player.info without aeterna_core started keeps standalone fields and never calls fw_player', async () => {
+    mockResourceStates.aeterna_core = 'missing';
+
+    const statesAsked = [];
+    globalThis.GetResourceState = (resourceName) => {
+      statesAsked.push(resourceName);
+      return mockResourceStates[resourceName] || 'missing';
+    };
+
+    let fwCalled = false;
+    mockExports.aeterna_core.fw_player = () => {
+      fwCalled = true;
+      return { src: 1, citizenid: 'unexpected', name: 'Unexpected', job: null };
+    };
+
+    const res = await actions.executeAction({
+      id: 'act-info-fw-missing',
+      action: 'player.info',
+      discordId: '111122223333444455',
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.code, 'done');
+    assert.ok(statesAsked.includes('aeterna_core'));
+    assert.equal(fwCalled, false);
+    assert.equal(res.data.name, 'TestPlayer');
+    assert.equal(res.data.job, null);
+    assert.equal(Object.hasOwn(res.data, 'citizenid'), false);
+  });
+
+  it('player.info when fw_player returns nil keeps standalone fields', async () => {
+    mockResourceStates.aeterna_core = 'started';
+
+    let fwCalled = false;
+    mockExports.aeterna_core.fw_player = () => {
+      fwCalled = true;
+      return null;
+    };
+
+    const res = await actions.executeAction({
+      id: 'act-info-fw-nil',
+      action: 'player.info',
+      discordId: '111122223333444455',
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.code, 'done');
+    assert.equal(fwCalled, true);
+    assert.equal(res.data.name, 'TestPlayer');
+    assert.equal(res.data.job, null);
+    assert.equal(Object.hasOwn(res.data, 'citizenid'), false);
+  });
+
+  it('player.info when fw_player throws still returns standalone fields', async () => {
+    mockResourceStates.aeterna_core = 'started';
+
+    let fwCalled = false;
+    mockExports.aeterna_core.fw_player = () => {
+      fwCalled = true;
+      throw new Error('framework unavailable');
+    };
+
+    const res = await actions.executeAction({
+      id: 'act-info-fw-throws',
+      action: 'player.info',
+      discordId: '111122223333444455',
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.code, 'done');
+    assert.equal(fwCalled, true);
+    assert.equal(res.data.name, 'TestPlayer');
+    assert.equal(res.data.job, null);
+    assert.equal(Object.hasOwn(res.data, 'citizenid'), false);
   });
 
   it('give_item when AddItem returns [false, "invalid_inventory"] → returns ok:false, error, message containing invalid_inventory', async () => {

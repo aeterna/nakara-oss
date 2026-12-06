@@ -1,12 +1,12 @@
 # Starter Kit specs
 
-Contracts for the `aeterna_*` Starter Kit packages ([ADR 0004](../adr/0004-aeterna-starter-kit.md), 0.2: [ADR 0005](../adr/0005-starter-kit-0-2.md)). A spec says what a
+Contracts for the `aeterna_*` Starter Kit packages ([ADR 0004](../adr/0004-aeterna-starter-kit.md), 0.2: [ADR 0005](../adr/0005-starter-kit-0-2.md), 0.3: [ADR 0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md) and [ADR 0007](../adr/0007-nakara-guard.md); cross-package events: [`docs/contracts/events.md`](../contracts/events.md)). A spec says what a
 server owner, a player and another resource can see and call. It is written before the code; the code and its tests
 follow it. A change to a released contract is a new major version of that package.
 
 | Spec | Package | Wave | Status |
 | --- | --- | --- | --- |
-| [aeterna_core](aeterna_core.md) | `packages/core` | W1 | released 0.1.0 · spec 0.2.0 |
+| [aeterna_core](aeterna_core.md) | `packages/core` | W1 | released 0.1.0 · spec 0.2.0 · fw bridge draft 0.3.0 |
 | [aeterna_uikit](aeterna_uikit.md) | `packages/uikit` | W1 | released 0.1.0 · spec 0.2.0 |
 | [aeterna_notify](aeterna_notify.md) | `packages/notify` | W2 | released 0.1.0 · spec 0.2.0 |
 | [aeterna_invkit](aeterna_invkit.md) | `packages/invkit` | W2 | released 0.1.0 · spec 0.2.0 |
@@ -18,6 +18,11 @@ follow it. A change to a released contract is a new major version of that packag
 | [aeterna_loading](aeterna_loading.md) | `packages/loading` | 0.2 W1 | spec 0.1.0 |
 | [aeterna_phonecall](aeterna_phonecall.md) | `packages/phonecall` | 0.2 W2 | spec 0.1.0 |
 | [aeterna_camera](aeterna_camera.md) | `packages/camera` | 0.2 W2 | spec 0.1.0 |
+| [aeterna_firsthour](aeterna_firsthour.md) | `packages/firsthour` | 0.3 P1 | draft spec 0.1.0 (pilot) |
+| [aeterna_thai](aeterna_thai.md) | `packages/thai` | 0.3 P1 | draft spec 0.1.0 (pilot) |
+| [aeterna_guard](aeterna_guard.md) | `packages/guard` | 0.3 P1 | draft spec 0.1.0 (pilot) |
+| [aeterna_gate](aeterna_gate.md) | `packages/gate` | 0.3 P1 | draft spec 0.1.0 (pilot) |
+| [aeterna_pulse](aeterna_pulse.md) | `packages/pulse` | 0.3 P1 | draft spec 0.1.0 (pilot) |
 
 ## Conventions every spec follows
 

@@ -10,9 +10,13 @@ export function inGuild<T extends AnyPgTable & { guild_id: AnyPgColumn }>(table:
   return eq(table.guild_id, guildId);
 }
 
+export * from './queries/audit.js';
 export * from './queries/errors.js';
 export * from './queries/guilds.js';
 export * from './queries/categories.js';
 export * from './queries/tickets.js';
 export * from './queries/messages.js';
 export * from './queries/privacy.js';
+export * from './queries/gate.js';
+export * from './queries/pulse.js';
+export * from './queries/sla.js';

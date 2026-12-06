@@ -26,6 +26,8 @@ export const baseTranslations = {
     panel_description: 'เลือกหมวดหมู่ด้านล่างเพื่อเปิดตั๋วสอบถามหรือแจ้งปัญหา',
     submit_button: 'ส่งข้อมูล',
     error: 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง',
+    modal_input_fallback: 'ข้อมูล',
+    unknown_user_fallback: 'ผู้ใช้',
   },
   en: {
     ticket_limit: 'You have reached the maximum number of open tickets.',
@@ -47,6 +49,8 @@ export const baseTranslations = {
     panel_description: 'Select a category below to open a ticket.',
     submit_button: 'Submit',
     error: 'An error occurred. Please try again.',
+    modal_input_fallback: 'Input',
+    unknown_user_fallback: 'User',
   },
 } as const;
 

@@ -1,0 +1,257 @@
+-- aeterna_core fw: esx adapter (ESX Legacy 1.16.x). Calls the public es_extended and ox_inventory exports at
+-- run time; no framework code is copied into this resource. Lua 5.5 safe (no assignment to a loop variable).
+
+AeternaCore = AeternaCore or {}
+AeternaCore._fwAdapters = AeternaCore._fwAdapters or {}
+
+local Adapter = {}
+
+local ACCOUNT = { cash = 'money', bank = 'bank' }
+local MAX_MONEY = 1000000000
+local MAX_ITEMS = 1000
+local shared
+local warnedAt = {}
+
+local function warn(msg, fields)
+    if AeternaCore.log and AeternaCore.log.warn then
+        AeternaCore.log.warn(msg, fields)
+    end
+end
+
+-- One warn per minute per call site, as the 0.3 spec asks.
+local function fail(call, err)
+    local now = type(GetGameTimer) == 'function' and GetGameTimer() or 0
+    if warnedAt[call] == nil or now - warnedAt[call] >= 60000 then
+        warnedAt[call] = now
+        warn('esx adapter call failed', { call = call, err = tostring(err):sub(1, 200) })
+    end
+    return 'framework'
+end
+
+local function resourceStarted(name)
+    if type(GetResourceState) ~= 'function' then return false end
+    local ok, state = pcall(GetResourceState, name)
+    return ok and state == 'started'
+end
+
+-- getSharedObject() once, cached. A started resource that does not expose ESX at all (missing export, empty fake)
+-- has no bridge, so it is 'unsupported'; any other raise is a framework call error.
+local function esx()
+    if not resourceStarted('es_extended') then return nil, 'framework' end
+    if shared then return shared end
+    local ok, object = pcall(function() return exports.es_extended:getSharedObject() end)
+    if not ok then
+        -- The resource does not expose the export at all (an empty fake or a stopped script): there is no ESX
+        -- to bridge to. Any other raise is a framework call error.
+        if tostring(object):find('No such export', 1, true) then return nil, 'unsupported' end
+        return nil, fail('getSharedObject', object)
+    end
+    if type(object) ~= 'table' then return nil, 'unsupported' end
+    shared = object
+    return object
+end
+
+local function playerOf(ESX, src)
+    if type(ESX.GetPlayerFromId) ~= 'function' then return nil, 'framework' end
+    local ok, xPlayer = pcall(ESX.GetPlayerFromId, src) -- verify in live test: called with a dot, as ESX documents
+    if not ok then return nil, fail('GetPlayerFromId', xPlayer) end
+    if type(xPlayer) ~= 'table' then return nil, 'no_player' end
+    return xPlayer
+end
+
+local function nameOf(xPlayer, src)
+    if type(xPlayer.getName) == 'function' then -- verify in live test
+        local ok, value = pcall(xPlayer.getName, xPlayer)
+        if ok and type(value) == 'string' then return value end
+    end
+    if type(xPlayer.name) == 'string' then return xPlayer.name end
+    if type(GetPlayerName) == 'function' then
+        local ok, value = pcall(GetPlayerName, src)
+        if ok then return value end
+    end
+    return ''
+end
+
+local function jobOf(xPlayer)
+    local job = xPlayer.job
+    if type(xPlayer.getJob) == 'function' then -- verify in live test: ESX 1.16.x exposes getJob()
+        local ok, value = pcall(xPlayer.getJob, xPlayer)
+        if ok and type(value) == 'table' then job = value end
+    end
+    if type(job) ~= 'table' then
+        return { name = 'unemployed', label = 'Unemployed', grade = 0, gradeLabel = '', onDuty = true }
+    end
+    local onDuty = job.onDuty
+    if onDuty == nil then onDuty = job.onduty end
+    if onDuty == nil then onDuty = true end
+    return {
+        name = job.name or 'unemployed',
+        label = job.label or job.name or 'Unemployed',
+        grade = tonumber(job.grade) or 0,
+        gradeLabel = job.grade_label or job.gradeLabel or job.grade_name or '',
+        onDuty = onDuty ~= false,
+    }
+end
+
+local function validAmount(value, max)
+    return type(value) == 'number' and value == value and value ~= math.huge and value ~= -math.huge
+        and math.floor(value) == value and value > 0 and value <= max
+end
+
+local function validItem(name)
+    return type(name) == 'string' and #name >= 1 and #name <= 64 and name:match('^[%w_%-%.]+$') ~= nil
+end
+
+local function balanceOf(xPlayer, account)
+    if type(xPlayer.getAccount) ~= 'function' then return nil, 'framework' end
+    local ok, value = pcall(xPlayer.getAccount, xPlayer, account) -- verify in live test
+    if not ok then return nil, fail('getAccount', value) end
+    if type(value) ~= 'table' or type(value.money) ~= 'number' then return nil, 'framework' end
+    return value.money
+end
+
+local function oxStarted()
+    return resourceStarted('ox_inventory')
+end
+
+local function oxCount(src, name)
+    local ok, count = pcall(function() return exports.ox_inventory:Search(src, 'count', name) end) -- verify in live test
+    if not ok then return nil, fail('ox.Search', count) end
+    return tonumber(count) or 0
+end
+
+function Adapter.player(src)
+    local ESX = esx()
+    if not ESX then return nil end
+    local xPlayer = playerOf(ESX, src)
+    if not xPlayer then return nil end
+    return {
+        src = tonumber(src) or src,
+        citizenid = xPlayer.identifier,
+        name = nameOf(xPlayer, src),
+        job = jobOf(xPlayer),
+    }
+end
+
+function Adapter.moneyGet(src, account)
+    local acct = ACCOUNT[account]
+    if not acct then return nil, 'bad_account' end
+    local ESX, ferr = esx()
+    if not ESX then return nil, ferr end
+    local xPlayer, perr = playerOf(ESX, src)
+    if not xPlayer then return nil, perr end
+    return balanceOf(xPlayer, acct)
+end
+
+function Adapter.moneyAdd(src, account, amount, reason)
+    local acct = ACCOUNT[account]
+    if not acct then return false, 'bad_account' end
+    if not validAmount(amount, MAX_MONEY) then return false, 'bad_amount' end
+    local ESX, ferr = esx()
+    if not ESX then return false, ferr end
+    local xPlayer, perr = playerOf(ESX, src)
+    if not xPlayer then return false, perr end
+    if type(xPlayer.addAccountMoney) ~= 'function' then return false, 'framework' end
+    -- ESX 1.16.x addAccountMoney takes (account, amount); it has no reason argument (verify in live test).
+    local ok, err = pcall(xPlayer.addAccountMoney, xPlayer, acct, amount)
+    if not ok then return false, fail('addAccountMoney', err) end
+    return true
+end
+
+function Adapter.moneyRemove(src, account, amount, reason)
+    local acct = ACCOUNT[account]
+    if not acct then return false, 'bad_account' end
+    if not validAmount(amount, MAX_MONEY) then return false, 'bad_amount' end
+    local ESX, ferr = esx()
+    if not ESX then return false, ferr end
+    local xPlayer, perr = playerOf(ESX, src)
+    if not xPlayer then return false, perr end
+    local balance, berr = balanceOf(xPlayer, acct)
+    if balance == nil then return false, berr end
+    if balance < amount then return false, 'insufficient' end
+    if type(xPlayer.removeAccountMoney) ~= 'function' then return false, 'framework' end
+    -- ESX 1.16.x removeAccountMoney takes (account, amount); it has no reason argument (verify in live test).
+    local ok, err = pcall(xPlayer.removeAccountMoney, xPlayer, acct, amount)
+    if not ok then return false, fail('removeAccountMoney', err) end
+    return true
+end
+
+function Adapter.itemCount(src, name)
+    if not validItem(name) then return 0, 'bad_item' end
+    if oxStarted() then
+        local count, err = oxCount(src, name)
+        if count == nil then return 0, err end
+        return count
+    end
+    local ESX, ferr = esx()
+    if not ESX then return 0, ferr end
+    local xPlayer, perr = playerOf(ESX, src)
+    if not xPlayer then
+        if perr == 'no_player' then return 0 end
+        return 0, perr
+    end
+    if type(xPlayer.getInventoryItem) ~= 'function' then return 0, 'framework' end
+    local ok, item = pcall(xPlayer.getInventoryItem, xPlayer, name) -- verify in live test
+    if not ok then return 0, fail('getInventoryItem', item) end
+    if type(item) ~= 'table' then return 0 end
+    return tonumber(item.count) or 0
+end
+
+function Adapter.itemAdd(src, name, count, metadata)
+    if not validItem(name) then return false, 'bad_item' end
+    if not validAmount(count, MAX_ITEMS) then return false, 'bad_amount' end
+    if oxStarted() then
+        local okCan, can = pcall(function() return exports.ox_inventory:CanCarryItem(src, name, count) end) -- verify in live test
+        if not okCan then return false, fail('ox.CanCarryItem', can) end
+        if not can then return false, 'full' end
+        local okAdd, added = pcall(function() return exports.ox_inventory:AddItem(src, name, count, metadata) end) -- verify in live test
+        if not okAdd then return false, fail('ox.AddItem', added) end
+        if added == false then return false, 'framework' end
+        return true
+    end
+    local ESX, ferr = esx()
+    if not ESX then return false, ferr end
+    local xPlayer, perr = playerOf(ESX, src)
+    if not xPlayer then return false, perr end
+    -- The ESX inventory has no metadata: metadata is ox_inventory only (spec 0.3).
+    if type(xPlayer.canCarryItem) == 'function' then -- verify in live test: not present on every ESX fork
+        local okCan, can = pcall(xPlayer.canCarryItem, xPlayer, name, count)
+        if not okCan then return false, fail('canCarryItem', can) end
+        if not can then return false, 'full' end
+    end
+    if type(xPlayer.addInventoryItem) ~= 'function' then return false, 'framework' end
+    local okAdd, added = pcall(xPlayer.addInventoryItem, xPlayer, name, count) -- verify in live test
+    if not okAdd then return false, fail('addInventoryItem', added) end
+    if added == false then return false, 'framework' end
+    return true
+end
+
+function Adapter.itemRemove(src, name, count)
+    if not validItem(name) then return false, 'bad_item' end
+    if not validAmount(count, MAX_ITEMS) then return false, 'bad_amount' end
+    if oxStarted() then
+        local have, herr = oxCount(src, name)
+        if have == nil then return false, herr end
+        if have < count then return false, 'insufficient' end
+        local ok, removed = pcall(function() return exports.ox_inventory:RemoveItem(src, name, count) end) -- verify in live test
+        if not ok then return false, fail('ox.RemoveItem', removed) end
+        if removed == false then return false, 'framework' end
+        return true
+    end
+    local ESX, ferr = esx()
+    if not ESX then return false, ferr end
+    local xPlayer, perr = playerOf(ESX, src)
+    if not xPlayer then return false, perr end
+    if type(xPlayer.getInventoryItem) ~= 'function' then return false, 'framework' end
+    local okGet, item = pcall(xPlayer.getInventoryItem, xPlayer, name) -- verify in live test
+    if not okGet then return false, fail('getInventoryItem', item) end
+    if type(item) ~= 'table' or (tonumber(item.count) or 0) < count then return false, 'insufficient' end
+    if type(xPlayer.removeInventoryItem) ~= 'function' then return false, 'framework' end
+    local okRemove, removed = pcall(xPlayer.removeInventoryItem, xPlayer, name, count) -- verify in live test
+    if not okRemove then return false, fail('removeInventoryItem', removed) end
+    if removed == false then return false, 'framework' end
+    return true
+end
+
+AeternaCore._fwAdapters.esx = Adapter
+return Adapter

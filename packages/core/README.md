@@ -2,6 +2,8 @@
 
 Shared foundation for the AETERNA Starter Kit (`aeterna_*` packages): structured logging, a local event bus, Thai-aware UTF-8 text helpers, locale lookup, timezone-aware civil time, payload schema validation, sliding-window rate limiting, ACE permission checks, versioned client KVP storage, key mappings with no default key, the NUI focus lock, the theme override path, and a server self-test runner.
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 ---
 
 ## What it does
@@ -114,6 +116,28 @@ Prints `[aeterna_<res>] LEVEL msg key=value …`. Values in `fields` are stringi
 | `exports.aeterna_core:reportSelftest(runId, name, ok, detail)` | `boolean` | Reports the outcome of `<resource>.<name>` for `runId` |
 | `exports.aeterna_core:runSelftests()` | `table` | Runs all registered self-tests with a 5 s timeout and returns `{ { name, ok, detail, ms }, … }` |
 | `aeterna_core_selftest` | console output | Server console or players with ACE `aeterna.core.selftest` run all self-tests and print a summary |
+
+### Framework money hooks (server, 0.3)
+
+`aeterna_core` fires `aeterna_core:fw:moneyChanged` after every successful `AeternaCore.fw.money.add` or
+`AeternaCore.fw.money.remove`:
+
+| Field | Meaning |
+|---|---|
+| `src` | Player server id |
+| `account` | `'cash'` or `'bank'` |
+| `delta` | The amount added, or the negative amount removed |
+| `reason` | The reason passed by the caller |
+| `balance` | The account balance read back after the move |
+
+`AeternaCore.fw.setMoneyCheck(fn)` registers the one pre-check hook inside core. Another resource registers through
+`exports.aeterna_core:fw_set_money_check(resourceName)`; `resourceName` must equal `GetInvokingResource()` (a call made
+from inside `aeterna_core` is treated as `aeterna_core`), otherwise the call returns `false, 'not_owner'` and logs one
+`warn`. Core then calls `exports[resourceName]:aeterna_money_check(src, account, delta, reason)`. A hook returns
+`false` to refuse the move, which comes back as `false, 'refused'`. A hook that raises an error lets the move go
+ahead and logs one `warn` for that resource (fail open). A second registration returns `false, 'taken'`;
+`fw_set_money_check(nil)` clears the hook only for the resource that owns it (otherwise `false, 'not_owner'`), and it
+is cleared automatically when the hook's resource stops.
 
 ### Self-test hooks for package authors (server, 0.2)
 

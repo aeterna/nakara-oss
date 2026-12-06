@@ -32,6 +32,7 @@ loadSibling(() => require('./pairing.js'), () => require('./server/js/pairing.js
 const store = loadSibling(() => require('./store.js'), () => require('./server/js/store.js'), './store.js');
 const api = loadSibling(() => require('./api.js'), () => require('./server/js/api.js'), './api.js');
 const actions = loadSibling(() => require('./actions.js'), () => require('./server/js/actions.js'), './actions.js');
+const events = loadSibling(() => require('./events.js'), () => require('./server/js/events.js'), './events.js');
 const players = loadSibling(() => require('./players.js'), () => require('./server/js/players.js'), './players.js');
 
 function sleep(ms) {
@@ -127,6 +128,9 @@ pollActionsLoop().catch(() => {});
 module.exports = {
   collectOnlinePlayers: players.collectOnlinePlayers,
   heartbeatTick,
+  sendEvents: events.sendEvents,
+  isPaired: actions.isPaired,
+  listActions: actions.listActions,
   stop: () => {
     pollingActive = false;
     if (heartbeatInterval) clearInterval(heartbeatInterval);

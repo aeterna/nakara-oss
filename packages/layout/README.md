@@ -2,6 +2,8 @@
 
 Coordinate-based HUD layout editor and client-side layout persistence for the AETERNA Starter Kit ([ADR 0004](../../docs/adr/0004-aeterna-starter-kit.md) · [spec](../../docs/specs/aeterna_layout.md)).
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 ระบบจัดวางตำแหน่งและปรับขนาดองค์ประกอบ HUD สำหรับเซิร์ฟเวอร์ FiveM ในชุด AETERNA Starter Kit ให้ผู้เล่นแต่ละคนลากย้าย ปรับขนาด หรือซ่อนชิ้นส่วน HUD ที่ทรัพยากรอื่นวาดขึ้น และบันทึกไว้ในเครื่องของผู้เล่นเอง
 
 ---

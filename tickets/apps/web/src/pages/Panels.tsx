@@ -158,7 +158,7 @@ export const Panels: React.FC<PanelsProps> = ({ guildId, locale }) => {
       ...prev,
       {
         categoryId: defaultCatId,
-        label: `Button ${prev.length + 1}`,
+        label: `${t('buttonNumber', locale)} ${prev.length + 1}`,
         emoji: '',
         style: 'primary',
       },
@@ -202,11 +202,11 @@ export const Panels: React.FC<PanelsProps> = ({ guildId, locale }) => {
       return;
     }
     if (!title.trim()) {
-      setStatusMessage({ text: 'Title is required', type: 'error' });
+      setStatusMessage({ text: t('titleRequired', locale), type: 'error' });
       return;
     }
     if (totalChars > 6000) {
-      setStatusMessage({ text: 'Total embed characters cannot exceed 6000', type: 'error' });
+      setStatusMessage({ text: t('embedTooLong', locale), type: 'error' });
       return;
     }
     if (buttons.length === 0) {
@@ -226,7 +226,7 @@ export const Panels: React.FC<PanelsProps> = ({ guildId, locale }) => {
       kind,
       buttons: buttons.map((b) => ({
         categoryId: b.categoryId || (categories[0]?.id ?? ''),
-        label: b.label.trim() || 'Ticket',
+        label: b.label.trim() || t('ticketFallback', locale),
         emoji: b.emoji?.trim() || null,
         style: b.style || 'primary',
       })),
@@ -352,9 +352,9 @@ export const Panels: React.FC<PanelsProps> = ({ guildId, locale }) => {
                 className={`panel-list-item ${selectedPanelId === p.id ? 'active' : ''}`}
                 onClick={() => selectPanel(p)}
               >
-                <div className="panel-item-title">{p.embed.title || 'Untitled Panel'}</div>
+                <div className="panel-item-title">{p.embed.title || t('untitledPanel', locale)}</div>
                 <div className="panel-item-channel">
-                  Channel: {channels.find((c) => c.id === p.channelId)?.name ? `#${channels.find((c) => c.id === p.channelId)!.name}` : p.channelId}
+                  {t('channelLabel', locale)}: {channels.find((c) => c.id === p.channelId)?.name ? `#${channels.find((c) => c.id === p.channelId)!.name}` : p.channelId}
                 </div>
                 {p.messageId && (
                   <span className="panel-item-status">✓ {t('sentToDiscordStatus', locale)}</span>
@@ -533,7 +533,7 @@ export const Panels: React.FC<PanelsProps> = ({ guildId, locale }) => {
               {buttons.map((btn, idx) => (
                 <div key={idx} className="panel-button-item" data-testid="panel-button-item">
                   <div className="button-item-header">
-                    <span>Button #{idx + 1}</span>
+                    <span>{t('buttonNumber', locale)} #{idx + 1}</span>
                     <div className="button-item-actions">
                       <button
                         type="button"
@@ -680,8 +680,8 @@ export const Panels: React.FC<PanelsProps> = ({ guildId, locale }) => {
           <div className="discord-preview-card">
             <div className="preview-bot-header">
               <div className="preview-bot-avatar">🤖</div>
-              <span className="preview-bot-name">Nakara Bot</span>
-              <span className="preview-bot-badge">APP</span>
+              <span className="preview-bot-name">{t('previewBotName', locale)}</span>
+              <span className="preview-bot-badge">{t('previewBotBadge', locale)}</span>
             </div>
 
             {/* Embed container with colored left bar */}
@@ -701,7 +701,7 @@ export const Panels: React.FC<PanelsProps> = ({ guildId, locale }) => {
               {imageUrl && (
                 <img
                   src={imageUrl}
-                  alt="Embed Preview"
+                  alt={t('embedPreviewAlt', locale)}
                   className="preview-image"
                   data-testid="preview-image"
                   onError={(e) => {
@@ -743,7 +743,7 @@ export const Panels: React.FC<PanelsProps> = ({ guildId, locale }) => {
                         {btn.emoji && (
                           <span className="preview-button-emoji">{btn.emoji}</span>
                         )}
-                        <span className="preview-button-label">{btn.label || 'Ticket'}</span>
+                        <span className="preview-button-label">{btn.label || t('ticketFallback', locale)}</span>
                       </button>
                     ))}
                   </div>

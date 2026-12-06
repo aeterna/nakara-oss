@@ -5,7 +5,7 @@ lua54 'yes'
 name 'aeterna_core'
 author 'AETERNA'
 description 'Shared foundation for the AETERNA Starter Kit: logging, event bus, Thai-aware text, locales, time, schema validation, rate limiting, ACE checks, versioned KVP, key mappings, NUI focus lock, theme path and self-tests.'
-version '0.2.0'
+version '0.3.0-pilot.1'
 repository 'https://github.com/aeterna/nakara-oss'
 
 shared_scripts {
@@ -27,6 +27,10 @@ client_scripts {
 }
 
 server_scripts {
+    'server/fw/standalone.lua',
+    'server/fw/qbx.lua',
+    'server/fw/esx.lua',
+    'server/fw/init.lua',
     'server/main.lua',
 }
 

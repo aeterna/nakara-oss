@@ -1,0 +1,15 @@
+{
+  "$schema": "../../oss.schema.json",
+  "name": "gate",
+  "resource": "aeterna_gate",
+  "capabilities": {
+    "http": [],
+    "commands": [],
+    "registeredCommands": ["aeterna_gate_approve", "aeterna_gate_revoke", "aeterna_gate_check"],
+    "convars": { "read": ["aeterna_gate_enabled", "aeterna_gate_apply_url"], "write": [] },
+    "netEvents": { "server": [], "client": [] },
+    "nui": false,
+    "db": { "tables": [], "ddl": false },
+    "files": { "write": [] }
+  }
+}

@@ -1,0 +1,197 @@
+# aeterna_guard
+
+Standard server-side protection patterns as one tested default: a safe way to register a net event, targeted
+server-to-client messages, per-player limits on explosions and entity creation, money caps with a ledger, one audit
+record format, command tiers and an integrity watchdog ([spec](../../docs/specs/aeterna_guard.md) ·
+[ADR 0007](../../docs/adr/0007-nakara-guard.md) · [ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md)).
+
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.1.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
+รูปแบบการป้องกันฝั่งเซิร์ฟเวอร์ที่ใช้กันทั่วไป รวมเป็นค่าตั้งต้นชุดเดียวที่มีเทสต์: วิธีลงทะเบียน net event อย่างปลอดภัย
+ข้อความจากเซิร์ฟเวอร์ถึงผู้เล่นแบบเจาะจงตัว เพดานระเบิดและการสร้าง entity ต่อผู้เล่น เพดานเงินพร้อมบัญชีการเคลื่อนไหว
+บันทึก audit รูปแบบเดียว ระดับสิทธิ์ของคำสั่ง และตัวเฝ้าความครบถ้วนของ resource
+
+**Every check starts in `observe` (ทุกการตรวจเริ่มที่โหมดบันทึกอย่างเดียว).** Guard changes nothing for players until you
+turn `enforce` on for a check in `server.cfg`. Start in `observe`, read the audit for a few days, then raise limits or
+enforce.
+
+
+---
+
+## Honest limits / ข้อจำกัดที่ต้องรู้
+
+- **Guard is not an anticheat (Guard ไม่ใช่ระบบกันโกง).** It does not detect client-side cheats (aim assistance, wall
+  views, speed, menus). It checks what reaches the server: events, explosions, entity creation, money moved through the
+  kit, commands.
+- **Money caps cover only money moved through `AeternaCore.fw.money`.** A resource that calls the framework directly
+  (`AddMoney`, `addAccountMoney`, …) is not blocked, and Guard does not see that change at all in 0.1.
+- **`guard.event` protects only events registered through it.** Events registered with `RegisterNetEvent` directly are
+  untouched; the devkit lint `guard-required` lists them.
+- **Limits are neutral defaults, not tuned against any attack.** A busy server may need higher values.
+- The integrity watchdog records and warns only. It never starts or stops a resource and never runs a console command.
+
+## Install / การติดตั้ง
+
+```cfg
+ensure aeterna_core
+ensure aeterna_guard          # before the resources that use the guard library
+
+# command tiers (ACE)
+add_ace group.admin aeterna.guard.admin allow
+add_ace group.mod   aeterna.guard.mod allow
+add_principal group.admin group.mod
+```
+
+Your own resource loads the library with:
+
+```lua
+server_script '@aeterna_guard/lib/server.lua'   -- defines the global AeternaGuard in that resource
+```
+
+```lua
+AeternaGuard.event('myres:sv:buy', {
+    type = 'table',
+    fields = {
+        item = { type = 'string', maxLen = 32 },
+        amount = { type = 'number', integer = true, min = 1, max = 10 },
+    },
+    extra = false,
+}, {
+    rate = { max = 10, windowMs = 10000 },
+}, function(src, clean)
+    -- clean is the validated payload, never the raw table
+end)
+```
+
+The full API (`guard.event` checks and their order, `near` / `bucket`, `channel.send` / `channel.near`, `audit`, `drop`,
+`command`) is in the [spec § Library API](../../docs/specs/aeterna_guard.md#library-api-aeterna_guardlibserverlua-global-aeternaguard).
+No other kit package loads the library; it is for your resources.
+
+## Modes / โหมด
+
+Convars, read at start and on `aeterna_guard_reload`. There is no command that switches a mode at runtime, so a
+compromised admin account cannot quietly turn enforcement off.
+
+| Convar | Default | Check |
+| --- | --- | --- |
+| `aeterna_guard_mode` | `observe` | Default for every check below |
+| `aeterna_guard_mode_event` | inherits | `guard.event`: `enforce` also stops rate and distance/bucket failures. A fake source, a schema failure and a missing ACE stop the call in both modes |
+| `aeterna_guard_mode_explosion` | inherits | Explosion limits: `enforce` cancels the event |
+| `aeterna_guard_mode_entity` | inherits | Entity limits: `enforce` cancels the event |
+| `aeterna_guard_mode_money` | inherits | Money caps: `enforce` refuses the move |
+| `aeterna_guard_mode_command` | inherits | Command rate limit. The ACE tier is enforced in both modes |
+| `aeterna_guard_drop` | `false` | When `true`, a check in `enforce` whose config has `drop = true` drops the player |
+| `aeterna_guard_audit_keep` | `500` | Audit records kept in memory (50–5000); the last 200 are saved to resource KVP |
+
+## Limits / เพดาน (`config.lua`)
+
+| Key | Default |
+| --- | --- |
+| `Config.event.defaultRate` | 10 calls per 10 s |
+| `Config.explosion.perPlayer` | 5 per 10 s · `blockTypes = {}` |
+| `Config.entity.perPlayer` | 30 per 10 s |
+| `Config.money.perCall` | cash 50,000 · bank 250,000 |
+| `Config.money.perWindow` | per 600 s: cash 200,000 · bank 1,000,000 |
+| `Config.command.defaultRate` | 5 per 10 s per player per command |
+| `Config.watchdog.resources` | `{}` (names to watch) · `intervalSec = 60` |
+
+`config.lua` is read when the resource starts. `aeterna_guard_reload` re-reads the mode convars only; restart
+`aeterna_guard` after you change `config.lua`.
+
+## Recommended `server.cfg` block / ค่าที่แนะนำ
+
+Guard only reads these to report in its self-test whether they match; it never sets them.
+
+```cfg
+sv_scriptHookAllowed 0     # client ScriptHookV mods are refused
+sv_entityLockdown relaxed  # client scripts may not create networked entities
+```
+
+| Convar | What it does | What it breaks |
+| --- | --- | --- |
+| `sv_scriptHookAllowed 0` | Clients with ScriptHookV loaded are refused | Single-player trainers players forgot to remove |
+| `sv_entityLockdown relaxed` | Entities created by client scripts are refused; ambient population still spawns | Every resource that spawns vehicles, peds or objects with client-side `CreateVehicle` / `CreatePed` / `CreateObject`. Test every job, garage and prop script first. `strict` also refuses population |
+
+## Commands and exports / คำสั่งและ export
+
+| Command | Tier | Output |
+| --- | --- | --- |
+| `aeterna_guard_status` | admin | One line per check: mode, records in the last hour, last record time |
+| `aeterna_guard_audit [n] [check]` | admin | Last `n` (≤ 50, default 20) records, optionally of one check |
+| `aeterna_guard_reload` | console | Re-reads the mode convars |
+
+Exports (server): `mode(check)` → `'observe'` or `'enforce'` · `recent(n?, check?)` → up to 50 audit records. A record
+can hold the player's license; do not show it to players.
+
+Every record also fires the server-local event `aeterna_guard:violation` (`src`, `check`, `mode`, `action`, `detail`,
+`at`).
+
+## Self-tests / การทดสอบตัวเอง
+
+Eight rows in `aeterna_core`'s self-test runner ([spec § Self-tests](../../docs/specs/aeterna_guard.md#self-tests-03)).
+None of them touches a real player's money, kicks anyone, registers a real net event or command, or changes a mode.
+
+| Name | Kind | What it checks |
+| --- | --- | --- |
+| `event_pipeline` | headless | A guarded handler built with a fake source rejects a bad payload and the 11th call in the window |
+| `modes_default` | headless | Every check reports the mode its convars give (names only) |
+| `audit_record` | headless | One record written and read back with every field within its length |
+| `money_caps` | mock | The per-call and per-window caps refuse on a fake ledger and allow a small move |
+| `world_limits` | headless | The fake sender `test` over the explosion and entity limits is recorded; cancelled only in `enforce` |
+| `command_tiers` | headless | A guarded admin command refuses a source without the ACE and runs for the console |
+| `channel_targeted` | ped | `guard.channel.send` reaches only you once and refuses a broadcast |
+| `server_cfg` | headless | Compares `sv_scriptHookAllowed` / `sv_entityLockdown` with the recommended block; always PASS, names only |
+
+`AeternaGuard._selftestEvent` and `AeternaGuard._selftestCommand` exist only for these self-tests: they build the
+same guarded handler as `guard.event` / `guard.command` without registering anything. Do not use them in your
+resource.
+
+## Capabilities
+
+What this resource is allowed to do to your server, from [`oss.json`](oss.json). Keep this table in sync with
+`oss.json`; widening a capability needs maintainer review.
+
+| Capability | Declared |
+|---|---|
+| HTTP requests | none |
+| `ExecuteCommand` | none |
+| Registered commands | `aeterna_guard_status`, `aeterna_guard_audit`, `aeterna_guard_reload` |
+| Convars read | `aeterna_guard_*`, `sv_scriptHookAllowed`, `sv_entityLockdown` |
+| Convars written | none |
+| Server net events (accepted from clients) | none |
+| Client net events (accepted from the server) | `aeterna_guard:cl:selftestPing` (self-test `channel_targeted` only) |
+| NUI | no |
+| Database tables | none (no DDL) |
+| Files written | none (audit and watchdog state in resource KVP) |
+
+## Verify before you install
+
+Every release zip is built in CI and carries a build-provenance attestation. Check both before you put it on your
+server:
+
+```sh
+gh attestation verify aeterna_guard-<version>.zip --repo aeterna/nakara-oss --signer-workflow aeterna/nakara-oss/.github/workflows/release.yml
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+## Tests
+
+From the repository root:
+
+```sh
+busted --config-file=.busted
+```
+
+A dev-only red-team kit (a demo resource and a client script that sends bad calls) lives in
+[`tools/guard-redteam/`](../../tools/guard-redteam/); it is never part of a release zip.
+
+## Support scope / ขอบเขตการรองรับ
+
+- **Supported / รองรับ:** FXServer Enhanced with `aeterna_core`; Qbox and ESX Legacy 1.16.x through `AeternaCore.fw`
+  for money caps.
+- **Not supported / ไม่รองรับ:** events not registered through `guard.event`; framework money calls outside
+  `AeternaCore.fw`; client-side cheat detection.
+
+## License
+
+MIT. See [LICENSE](../../LICENSE).

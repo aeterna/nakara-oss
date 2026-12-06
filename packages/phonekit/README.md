@@ -2,6 +2,8 @@
 
 A modular phone shell with built-in utility apps, client KVP storage, and an app API for the AETERNA Starter Kit ([ADR 0004](../../docs/adr/0004-aeterna-starter-kit.md) · [spec](../../docs/specs/aeterna_phonekit.md)).
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 ระบบโทรศัพท์พื้นฐานสำหรับเซิร์ฟเวอร์ FiveM ในชุด AETERNA Starter Kit มาพร้อมหน้าจอหลัก, แถบสถานะ, แอปพลิเคชันพื้นฐานในเครื่อง 4 ตัว (เครื่องคิดเลข, บันทึกข้อความ, รายชื่อผู้ติดต่อ, การตั้งค่า) และ App API สำหรับให้นักพัฒนาสร้างแอปพลิเคชันเพิ่มเติมลงในโทรศัพท์โดยไม่ต้องแก้ไขโค้ดของโทรศัพท์
 
 ---
@@ -26,7 +28,7 @@ A modular phone shell with built-in utility apps, client KVP storage, and an app
 
 ### Device modes and battery (0.2) / โหมดอุปกรณ์และแบตเตอรี่
 
-- `Config.devices = 'single'`: every player holds one phone of `Config.singleModel`; battery and fold live in server resource KVP `aeterna_phonekit:device:v1:<who>` (`cid:<character id>` with `qbx_core`, else `lic:<license>`).
+- `Config.devices = 'single'`: every player holds one phone of `Config.singleModel`; battery and fold live in server resource KVP `aeterna_phonekit:device:v1:<who>` (`cid:<citizenid>` from `AeternaCore.fw`, else `lic:<license>`).
 - `Config.devices = 'items'`: the phone is an inventory item. Phonekit never touches an inventory; the resource that owns the items (for example `aeterna_invkit`) answers the open gate with the phones the player carries and stores battery and fold in item metadata when phonekit fires `aeterna_phonekit:deviceSave`. Item definitions and images are added by the server owner in the inventory (see `aeterna_invkit`'s README). With `aeterna_invkit`, turn on both settings together: `Config.devices = 'items'` here and `Config.phone.enabled = true` in invkit; with only one of them on, players get no phone (`Config.ask = true` treats no answer as refused).
 - The server counts the battery: standby drain, more while a screen is on, a call or a camera is up, divided by the model's multiplier; charging in a vehicle or from chargers other resources add. At 0 % every phone surface closes and opening is refused until it is charged.
 
@@ -152,8 +154,8 @@ What this resource is allowed to do to your server, from [`oss.json`](oss.json):
 
 ## Support scope / ขอบเขตการรองรับ
 
-- **Tested on / ทดสอบบน:** FXServer Enhanced & Legacy (cerulean, Lua 5.4), standalone with `aeterna_core`, `aeterna_uikit`, and `aeterna_notify`.
-- **Supported / รองรับ:** Standalone FiveM servers, optional draggable/scalable positioning with `aeterna_layout`, client KVP persistence, custom CSS theme overrides via `setr aeterna_theme`, and Thai/English locales.
+- **Tested on / ทดสอบบน:** FXServer Enhanced & Legacy (cerulean, Lua 5.4), standalone with `aeterna_core`, `aeterna_uikit`, and `aeterna_notify`; the framework cases run against `AeternaCore.fw` fakes.
+- **Supported / รองรับ:** Standalone FiveM servers, Qbox 1.23 and ESX Legacy 1.16 through `aeterna_core` 0.3's `AeternaCore.fw`, optional draggable/scalable positioning with `aeterna_layout`, client KVP persistence, custom CSS theme overrides via `setr aeterna_theme`, and Thai/English locales.
 - **Not supported / ไม่รองรับ:** Voice or call streaming, server-side SMS databases, or execution without `aeterna_core`.
 
 ---

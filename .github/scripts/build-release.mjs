@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { ROOT, fxVersion, validate } from './oss-manifest.mjs';
+import { ROOT, fxVersion, pilotNotice, validate } from './oss-manifest.mjs';
 
 const [pkg, outArg = 'out'] = process.argv.slice(2);
 if (!pkg || !/^[a-z0-9-]+$/.test(pkg)) die('usage: build-release.mjs <package> [outDir]');
@@ -85,6 +85,8 @@ if (!existsSync(path.join(dir, 'fxmanifest.lua')) && existsSync(pj)) {
     .join('\n');
   notes += `\n\n### Capabilities (oss.json)\n\n| capability | declared |\n|---|---|\n${caps}`;
 }
+
+notes = pilotNotice(version) + notes;
 
 const sums = readdirSync(out)
   .filter((f) => !f.startsWith('.'))

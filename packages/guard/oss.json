@@ -1,0 +1,15 @@
+{
+  "$schema": "../../oss.schema.json",
+  "name": "guard",
+  "resource": "aeterna_guard",
+  "capabilities": {
+    "http": [],
+    "commands": [],
+    "registeredCommands": ["aeterna_guard_status", "aeterna_guard_audit", "aeterna_guard_reload"],
+    "convars": { "read": ["aeterna_guard_*", "sv_scriptHookAllowed", "sv_entityLockdown"], "write": [] },
+    "netEvents": { "server": [], "client": ["aeterna_guard:cl:selftestPing"] },
+    "nui": false,
+    "db": { "tables": [], "ddl": false },
+    "files": { "write": [] }
+  }
+}

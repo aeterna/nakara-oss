@@ -51,6 +51,7 @@ export interface StartGatewayDeps {
   pool: pg.Pool;
   dataKey: Buffer;
   storage?: StoragePort;
+  publicOrigin?: string;
   log: {
     info: (msg: string, ...args: any[]) => void;
     warn: (msg: string, ...args: any[]) => void;
@@ -79,6 +80,7 @@ export interface CloseHookContext {
   category: any;
   guildSettings: any;
   actorId: string;
+  publicOrigin?: string;
   log: {
     info: (msg: string, ...args: any[]) => void;
     warn: (msg: string, ...args: any[]) => void;

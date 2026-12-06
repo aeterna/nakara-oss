@@ -4,7 +4,10 @@ All notable changes to `aeterna_radial` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [0.3.0-pilot.1] - 2026-12-06
+
+- `html/fonts/OFL.txt` and `NOTICE` now carry the upstream IBM Plex copyright line with Reserved Font Name "Plex". Font files unchanged.
+- Job conditions use `AeternaCore.fw` (needs `aeterna_core` 0.3). The server reads the job with `AeternaCore.fw.player(src)` for the pick re-check and answers `aeterna_radial:sv:player` with `{ hasFramework, job, grade, onDuty }`; the client caches that answer and refreshes it on `aeterna_core:fw:playerLoaded` (relayed as `aeterna_radial:cl:loaded`). On a server with no framework, job conditions are false and log the one-time warning `this server needs a framework for job conditions`.
 
 ## [0.1.0] - 2026-11-23
 
