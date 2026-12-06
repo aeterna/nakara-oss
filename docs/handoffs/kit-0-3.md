@@ -143,3 +143,13 @@ until the P0 pull request merges.
   eye rows). Temporary access still open: `p3run` trigger resource on both test servers (remove after the join test).
   Seen, not kit bugs: qbx_core warns about optional tables it does not ship; ESX starts `esx_whitelist`
   (check it does not block the ESX join if one is tested). Agent: Claude Code - Claude Opus 5.5.
+- 2026-12-06 — One Pass at the end (the maintainer: "edit all Pass presses down to one Pass at the end"), branch
+  `feat/testkit-one-pass`. Contract in `docs/specs/aeterna_core.md` § Eye review and `docs/specs/aeterna_testkit.md`
+  § Eye-check card / § Review card: role-A eye cards count down `Config.eye.watchSeconds` (default 6) and answer
+  `seen`; core holds those rows and, after the last role-A eye test, sends one review card; one Pass settles every
+  row (missing row, 120 s, A leaves, cancel → GAP). Role B unchanged. Code from engineer runs C1 (core), T1 (testkit),
+  T2 (review fixes). Live on the P3 Qbox server (b180, ox_inventory #1987 patch on the test copy): the maintainer ran
+  F9 → Run all and pressed Pass once — report `r1-maum` PASS 88 · MOCK 10 · SKIP 21 · GAP 3 (player B) · FAIL 0, all
+  28 eye rows PASS through the review card (`testkit.save` SKIP only because the swap emptied `reports/`). Seen in the
+  same log, not kit: qbx_core 1.24.1 needs `qbx_idcard` (SCRIPT ERROR at character create) and logged
+  `character.lua:38 unable to execute a query` — recipe follow-up. Agent: Claude Code - Claude Opus 5.5.
