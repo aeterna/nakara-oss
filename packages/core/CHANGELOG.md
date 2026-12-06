@@ -6,6 +6,12 @@ All notable changes to `aeterna_core` are documented here. The format follows
 
 ## Unreleased
 
+### Fixed
+
+- `AeternaCore.can` no longer throws for an id that is not a connected player: `IsPlayerAceAllowed` errors on
+  FXServer (e.g. `2147483646` in aeterna_guard's command_tiers self-test), so the native call is wrapped and an
+  error answers `false`.
+
 ### Added
 
 - fw bridge adapters and money hooks: `aeterna_core:fw:moneyChanged` after each successful
