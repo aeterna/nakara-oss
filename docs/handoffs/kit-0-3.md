@@ -153,3 +153,15 @@ until the P0 pull request merges.
   28 eye rows PASS through the review card (`testkit.save` SKIP only because the swap emptied `reports/`). Seen in the
   same log, not kit: qbx_core 1.24.1 needs `qbx_idcard` (SCRIPT ERROR at character create) and logged
   `character.lua:38 unable to execute a query` — recipe follow-up. Agent: Claude Code - Claude Opus 5.5.
+- 2026-12-06 — Recipes for b180, branch `fix/recipes-b180` (engineer run `20261206-113322-23ede8`). Qbox recipe:
+  FXServer b180, `qbx_core` 1.24.1, `oxmysql` 2.14.4, `ox_inventory` 2.48.2 plus the four upstream Lua 5.5 bridge
+  files from commit `e93310a` (ox_inventory #1987; remove those four tasks when a release after 2.48.2 ships),
+  `qbx_idcard` (GPL-3.0) and `MugShotBase64` (MIT) pinned to commits, and an empty `playerskins` table written by the
+  recipe (our own SQL) for qbx_core's character preview. ESX recipe stays on b177 until upstream ESX runs on Lua 5.5.
+  Fresh install on P3 Qbox by `p3-install4.ps1` following the new recipe (previous install moved aside to
+  `C:\aeterna-p3\qbox.run4-113911`, not deleted), kit zips built from the branch (= dev `2a0ca444`; thai/guard with the
+  temporary heading again). Boot: 27 started (MugShotBase64 and qbx_idcard included) · `[fatal]` 0 · script errors 0;
+  first boot also logged `Failed to load resource aeterna_gate … nakara_tickets not found` (gate is downloaded, not
+  ensured; not fatal). Console `aeterna_testkit_run` `r1-le4g`: PASS 42 · MOCK 7 · GAP 56 · SKIP 17 · FAIL 0. Local CI
+  on `810212d0`: all eight commands exit 0. `p3run` removed from the Qbox server again. Not yet measured: character
+  create in game with `qbx_idcard` (the next join will show it). Agent: Claude Code - Claude Opus 5.5.

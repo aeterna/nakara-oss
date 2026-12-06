@@ -71,14 +71,17 @@ const ensures = (text) => text.split(/\r?\n/).map((line) => line.match(/^\s*ensu
 function downloadPin(task) {
   if (task.action === 'download_github') return task.ref;
   const match = task.url.match(/\/releases\/download\/([^/]+)\//);
-  return match ? decodeURIComponent(match[1]) : null;
+  if (match) return decodeURIComponent(match[1]);
+  const raw = new URL(task.url);
+  if (raw.hostname === 'raw.githubusercontent.com') return raw.pathname.split('/').filter(Boolean)[2] ?? null;
+  return null;
 }
 
-// cfx-server-data has no release tags; a full commit sha is the pin.
+// A release tag is a pin, and so is a full commit sha (cfx-server-data, qbx_idcard, MugShotBase64, raw overrides).
 function isPinned(task, pin) {
   if (!pin || /^(main|master|latest)$/i.test(pin)) return false;
-  if (/\d+\.\d+/.test(pin)) return true;
-  return task.action === 'download_github' && /cfx-server-data/i.test(task.src) && /^[0-9a-f]{40}$/i.test(pin);
+  if (/^[0-9a-f]{40}$/i.test(pin)) return true;
+  return /\d+\.\d+/.test(pin);
 }
 
 function providedResources(task) {
@@ -242,6 +245,69 @@ test('qbox: server.cfg sets the Qbox bridge and the ox_lib console permissions',
   }
 });
 
+test('qbox: every download_github is pinned to a 40-hex commit', () => {
+  const tasks = parseTasks(readRecipe('qbox'));
+  const sources = tasks.filter((task) => task.action === 'download_github');
+  assert.equal(sources.length, 3, 'expected cfx-server-data, qbx_idcard and MugShotBase64');
+  for (const task of sources) {
+    assert.match(task.ref, /^[0-9a-f]{40}$/i, `${task.src} must be pinned to a commit sha, not ${task.ref}`);
+  }
+});
+
+test('qbox: raw.githubusercontent.com overwrites are pinned to a 40-hex commit', () => {
+  const tasks = parseTasks(readRecipe('qbox'));
+  const raw = tasks.filter((task) => task.action === 'download_file' && /^https:\/\/raw\.githubusercontent\.com\//.test(task.url));
+  assert.equal(raw.length, 4, 'expected four ox_inventory bridge overwrites');
+  for (const task of raw) {
+    const parts = new URL(task.url).pathname.split('/').filter(Boolean);
+    assert.match(parts[2] ?? '', /^[0-9a-f]{40}$/i, `raw URL is not pinned to a commit: ${task.url}`);
+  }
+});
+
+test('qbox: every ensure has a matching download, including MugShotBase64 and qbx_idcard', () => {
+  const tasks = parseTasks(readRecipe('qbox'));
+  const ensured = ensures(readCfg('qbox'));
+  const provided = new Set(tasks.flatMap(providedResources));
+  for (const name of ['MugShotBase64', 'qbx_idcard']) assert.ok(ensured.includes(name), `${name} is not ensured`);
+  for (const name of ensured) {
+    if (CFX_DEFAULTS.has(name)) continue;
+    assert.ok(provided.has(name), `${name} is ensured but no task provides it`);
+  }
+});
+
+test('qbox: creates playerskins with CREATE TABLE IF NOT EXISTS after connect_database', () => {
+  const tasks = parseTasks(readRecipe('qbox'));
+  const connect = tasks.findIndex((task) => task.action === 'connect_database');
+  assert.ok(connect >= 0, 'connect_database is missing');
+  const write = tasks.find((task) => task.action === 'write_file' && task.file === './recipe-cache/playerskins.sql');
+  assert.ok(write, 'playerskins.sql is not written');
+  assert.match(write.data, /CREATE TABLE IF NOT EXISTS `playerskins`/);
+  assert.match(write.data, /`citizenid` VARCHAR\(50\) NOT NULL/);
+  assert.match(write.data, /`active` TINYINT\(1\) NOT NULL DEFAULT 1/);
+  const writeIndex = tasks.indexOf(write);
+  assert.ok(writeIndex > connect, 'playerskins.sql must be written after connect_database');
+  const queryIndex = tasks.findIndex((task) => task.action === 'query_database' && task.file === './recipe-cache/playerskins.sql');
+  assert.ok(queryIndex > writeIndex, 'playerskins.sql must be queried after it is written');
+  const removeIndex = tasks.findIndex((task) => task.action === 'remove_path' && task.path === './recipe-cache');
+  assert.ok(removeIndex > queryIndex, 'playerskins.sql must be imported before recipe-cache is removed');
+});
+
+test('qbox: the four ox_inventory bridge overwrites follow the ox_inventory unzip', () => {
+  const tasks = parseTasks(readRecipe('qbox'));
+  const unzipIndex = tasks.findIndex((task) => task.action === 'unzip' && task.src === './recipe-cache/ox_inventory.zip');
+  assert.ok(unzipIndex >= 0, 'ox_inventory unzip is missing');
+  const commit = 'e93310a0df7847d38c39b8a382235cf1d6177e26';
+  const files = ['modules/bridge/nd/client.lua', 'modules/bridge/ox/client.lua', 'modules/bridge/qbx/client.lua', 'modules/bridge/qbx/server.lua'];
+  const bridge = tasks.filter((task) => task.action === 'download_file' && task.url.includes(`overextended/ox_inventory/${commit}/`));
+  assert.equal(bridge.length, files.length, 'expected four ox_inventory bridge overwrites');
+  for (const file of files) {
+    const task = bridge.find((candidate) => candidate.url.endsWith(`/${file}`));
+    assert.ok(task, `missing bridge overwrite: ${file}`);
+    assert.equal(task.path, `./resources/[ox]/ox_inventory/${file}`, `${file} is written to the wrong path`);
+    assert.ok(tasks.indexOf(task) > unzipIndex, `${file} is overwritten before the ox_inventory unzip`);
+  }
+});
+
 test('esx: server.cfg grants es_extended its console permissions and ensures [core]', () => {
   const lines = readCfg('esx').split(/\r?\n/).map((line) => line.trim());
   for (const line of [
@@ -264,11 +330,13 @@ test('esx: states the FXServer b177 requirement for ESX 1.16.4', () => {
   assert.match(readCfg('esx'), /b177/);
 });
 
-test('README: both recipes require b177 and record the measured P3 smoke', () => {
+test('README: qbox requires b180, ESX stays on b177, and the P3 smoke is measured', () => {
   const readme = readFileSync(path.join(RECIPES, 'README.md'), 'utf8');
+  assert.match(readme, /b180/);
   assert.match(readme, /b177/);
-  assert.match(readme, /attempt to assign to const variable 'weapon'/);
-  assert.match(readme, /attempt to assign to const variable 'account'/);
+  assert.match(readme, /esx_lib table\/shared\.lua:116/);
+  assert.match(readme, /shared\/modules\/debug\.lua:21/);
+  assert.match(readme, /server\/modules\/vehicle\/types\.lua:172/);
   assert.doesNotMatch(readme, /not yet proven/i);
   assert.doesNotMatch(readme, /not proven against/i);
   assert.match(readme, /Measured/);

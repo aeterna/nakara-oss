@@ -6,25 +6,32 @@ template next to `recipe.yaml`.
 
 | Recipe | Framework | Pinned upstream |
 | --- | --- | --- |
-| [`qbox/`](qbox/recipe.yaml) | `qbx_core` 1.23.0 | `qbx_vehicles` 1.4.2 · `ox_lib` 3.40.3 · `oxmysql` 2.14.3 · `ox_inventory` 2.44.0 |
+| [`qbox/`](qbox/recipe.yaml) | `qbx_core` 1.24.1 | `qbx_vehicles` 1.4.2 · `ox_lib` 3.40.3 · `oxmysql` 2.14.4 · `ox_inventory` 2.48.2 + Lua 5.5 bridge fix at e93310a · `qbx_idcard` and `MugShotBase64` at a commit |
 | [`esx/`](esx/recipe.yaml) | `esx_core` 1.16.4 | `oxmysql` 2.14.3 · `ox_lib` 3.40.3 |
 
 ## Requirements
 
 - txAdmin with a MySQL/MariaDB database. The recipe runs `connect_database` and imports the framework SQL.
-- **Both recipes:** FXServer **b177**, not b180 (Lua 5.5). On b180 `qbx_core` 1.23.0 fails with
-  `@qbx_core/bridge/qb/shared/main.lua:21: attempt to assign to const variable 'weapon'`, `ox_inventory` 2.44.0 with
-  `modules/bridge/qbx/server.lua:66: attempt to assign to const variable 'account'`, and ESX Legacy 1.16.4 the same way.
-- **Qbox**: `qbx_core` 1.23.x with the pinned ox releases and `qbx_vehicles` 1.4.2. `qbx_core` 1.24.x is not part of
-  this recipe.
+- **Qbox recipe:** FXServer **b180** (Lua 5.5). The FiveM client refuses b177 servers as an outdated version since
+  2026-12.
+- **ESX recipe:** FXServer **b177** until upstream ESX fixes Lua 5.5. ESX Legacy 1.16.4 still fails on b180 in
+  `esx_lib table/shared.lua:116`, `shared/modules/debug.lua:21` and `server/modules/vehicle/types.lua:172`; the
+  recipe waits for an upstream ESX release that runs on Lua 5.5 (b180).
+- **Qbox on b180:** `ox_inventory` release 2.48.2 still fails at `modules/bridge/qbx/server.lua:74` (assign to
+  const). The recipe overwrites the four bridge files from the unreleased upstream commit `e93310a`; remove the four
+  overwrite lines when `ox_inventory` ships a release after 2.48.2.
+- **Qbox needs `qbx_idcard`:** `qbx_core` 1.24.1 asserts that `qbx_idcard` is started (it needs `MugShotBase64`);
+  character creation logs a SCRIPT ERROR without it. `qbx_core` also reads the `playerskins` table for the character
+  preview: an appearance resource normally creates it, this recipe ships none, so the recipe creates an empty table
+  with the columns `qbx_core` reads.
 - **Gate and Pulse**: `aeterna_gate` and `aeterna_pulse` are downloaded but not started by default. Both need a
   paired `nakara_tickets` (`nakara_tickets pair <code>`) and `aeterna_gate_enabled` / `aeterna_pulse_enabled` set to
   `true` first; their `ensure` lines stay commented in the template until then.
 
 ## Measured
 
-The P3 smoke 2026-12-06 on b177 installed both recipes, started every kit package and logged `[fatal] 0` with the
-fixes above.
+The P3 smoke 2026-12-06 on b177 installed the ESX recipe, started every kit package and logged `[fatal] 0`.
+P3 smoke 2026-12-06 on b180: every kit package started, [fatal] 0, testkit FAIL 0 (Qbox recipe).
 
 ## Install
 
@@ -41,8 +48,9 @@ fixes above.
 Every download in a `recipe.yaml` is pinned to its own release tag; release tags are `<resource>@<version>`. The
 0.3 packages are pinned at `0.3.0-pilot.1`, and packages new in 0.3 (`aeterna_firsthour`, `aeterna_thai`,
 `aeterna_guard`, `aeterna_gate`, `aeterna_pulse`) at `0.1.0-pilot.1`. The kit version is a comment at the top of each
-`recipe.yaml`; bump that comment and every matching URL together. `cfx-server-data` has no release tags, so it is
-pinned to a commit.
+`recipe.yaml`; bump that comment and every matching URL together. `cfx-server-data`, `qbx_idcard` and
+`MugShotBase64` have no release tags, so they are pinned to a commit. The `ox_inventory` bridge overwrites are pinned
+to the upstream commit that carries the Lua 5.5 fix.
 
 `aeterna_gate` and `aeterna_pulse` need a paired `nakara_tickets` and their `aeterna_gate_enabled` /
 `aeterna_pulse_enabled` convar set to `true`; their `ensure` lines stay commented in the template until then.
@@ -51,7 +59,8 @@ pinned to a commit.
 
 The framework and ox resources are downloaded from their upstream tagged sources at install time. They are
 GPL-3.0 or LGPL-3.0 and are **not** copied into this MIT repository; the recipe only calls their published
-downloads. The AETERNA packages and `nakara_cargen_fix` are MIT.
+downloads. `qbx_idcard` is GPL-3.0 and `MugShotBase64` is MIT; both are downloaded at install time, not copied. The
+AETERNA packages and `nakara_cargen_fix` are MIT.
 
 ## Lint
 
@@ -59,6 +68,8 @@ downloads. The AETERNA packages and `nakara_cargen_fix` are MIT.
 node --test recipes/test
 ```
 
-It parses both `recipe.yaml` files and checks that every download is pinned to a release tag (or, for
-`cfx-server-data`, a commit), every `ensure` in a `server.cfg` has a matching download or is a CFX default, and no
-secret-like key carries a literal value.
+It parses both `recipe.yaml` files and checks that every download is pinned to a release tag or a full commit,
+every `download_github` in the Qbox recipe uses a commit `ref`, every `raw.githubusercontent.com` overwrite carries a
+commit in its path, every `ensure` in a `server.cfg` has a matching download or is a CFX default, the Qbox recipe
+creates and imports `playerskins`, the `ox_inventory` bridge overwrites follow its unzip, and no secret-like key
+carries a literal value.
