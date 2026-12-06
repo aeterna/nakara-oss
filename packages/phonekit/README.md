@@ -2,6 +2,8 @@
 
 A modular phone shell with built-in utility apps, client KVP storage, and an app API for the AETERNA Starter Kit ([ADR 0004](../../docs/adr/0004-aeterna-starter-kit.md) · [spec](../../docs/specs/aeterna_phonekit.md)).
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 ระบบโทรศัพท์พื้นฐานสำหรับเซิร์ฟเวอร์ FiveM ในชุด AETERNA Starter Kit มาพร้อมหน้าจอหลัก, แถบสถานะ, แอปพลิเคชันพื้นฐานในเครื่อง 4 ตัว (เครื่องคิดเลข, บันทึกข้อความ, รายชื่อผู้ติดต่อ, การตั้งค่า) และ App API สำหรับให้นักพัฒนาสร้างแอปพลิเคชันเพิ่มเติมลงในโทรศัพท์โดยไม่ต้องแก้ไขโค้ดของโทรศัพท์
 
 ---

@@ -5,7 +5,7 @@ lua54 'yes'
 name 'aeterna_phonecall'
 author 'AETERNA'
 description 'Phone numbers, text messages and voice calls as Phone and Messages apps inside aeterna_phonekit.'
-version '0.1.0'
+version '0.3.0-pilot.1'
 repository 'https://github.com/aeterna/nakara-oss'
 
 dependencies {

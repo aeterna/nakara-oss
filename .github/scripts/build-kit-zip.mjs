@@ -4,7 +4,8 @@
 //   its own GitHub release (already built and attested by release.yml), plus resources.cfg, README.md and LICENSE,
 //   all under one category folder `[aeterna_kit]/`: unzipped into resources/ it is found by FXServer as it is
 //   (a folder without brackets would be taken for a resource and its contents never scanned).
-// plus SHA256SUMS and RELEASE_NOTES.md. The kit version is the newest "## [x.y.z]" of kits/starter/CHANGELOG.md.
+// plus SHA256SUMS and RELEASE_NOTES.md. The kit version is the newest "## [x.y.z]" or "## [x.y.z-pre.N]" of
+// kits/starter/CHANGELOG.md (a pre-release such as 0.3.0-pilot.1, ADR 0006 decision 11).
 // Refuses when: a package release is missing · its zip does not match that release's SHA256SUMS · a package tag is
 // not on the commit being built (all packages must be released from the same commit as the kit).
 // Deterministic like build-release.mjs: sorted entries, fixed mtimes, no extra attrs.
@@ -13,7 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { ROOT, fxVersion } from './oss-manifest.mjs';
+import { ROOT, fxVersion, pilotNotice } from './oss-manifest.mjs';
 
 const KIT = path.join(ROOT, 'kits', 'starter');
 const REPO = process.env.GITHUB_REPOSITORY || 'aeterna/nakara-oss';
@@ -39,7 +40,7 @@ export function kitResources(cfgText) {
 
 // The newest version heading of the kit changelog.
 export function kitVersion(changelog) {
-  const m = changelog.match(/^##\s*\[?(\d+\.\d+\.\d+)\]?/m);
+  const m = changelog.match(/^##\s*\[?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)\]?/m);
   return m ? m[1] : null;
 }
 
@@ -126,7 +127,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const sumsOut = `${sha256(path.join(out, zipName))}  ${zipName}`;
   writeFileSync(path.join(out, 'SHA256SUMS'), sumsOut + '\n');
   const tag = `aeterna-starter-kit@${version}`;
-  let notes = (notesBody || '').trim();
+  let notes = pilotNotice(version) + (notesBody || '').trim();
   notes += `\n\n### What is inside\n\nUnzip into \`resources/\` (you get \`resources/[aeterna_kit]/\`), then copy \`[aeterna_kit]/resources.cfg\` into \`server.cfg\`.\n\n| resource | version | zip sha256 |\n|---|---|---|\n${rows.join('\n')}\n`;
   notes += `\nEach resource is the same zip as its own release (\`<resource>@<version>\`), checked against that release's SHA256SUMS.\n`;
   notes += `\n### Verify before you install\n\n\`\`\`bash\ngh attestation verify ${zipName} --repo aeterna/nakara-oss --signer-workflow aeterna/nakara-oss/.github/workflows/release.yml\nsha256sum -c SHA256SUMS\n\`\`\`\n`;

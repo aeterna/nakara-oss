@@ -2,6 +2,8 @@
 
 Phone numbers, text messages and voice calls for the AETERNA Starter Kit, as two apps inside `aeterna_phonekit`: **Phone** (dialer, recent calls, in-call screen) and **Messages** (threads and compose). It ships no phone of its own; every screen is drawn by phonekit ([ADR 0005](../../docs/adr/0005-starter-kit-0-2.md) · [spec](../../docs/specs/aeterna_phonecall.md)).
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 เบอร์โทรศัพท์ ข้อความ และการโทรด้วยเสียงสำหรับชุด AETERNA Starter Kit เป็นแอปสองตัวในโทรศัพท์ของ `aeterna_phonekit`: **โทรศัพท์** (หน้าโทร การโทรล่าสุด หน้าระหว่างคุย) และ **ข้อความ** (ห้องสนทนาและเขียนข้อความใหม่) แพ็กเกจนี้ไม่มีหน้าจอของตัวเอง phonekit เป็นผู้วาดทุกหน้า
 
 ---

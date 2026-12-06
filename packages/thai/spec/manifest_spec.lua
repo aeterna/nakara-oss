@@ -51,7 +51,7 @@ describe('aeterna_thai package files', function()
         assert.are.equal('gta5', manifest.game)
         assert.are.equal('yes', manifest.lua54)
         assert.are.equal('aeterna_thai', manifest.name)
-        assert.are.equal('0.1.0', manifest.version)
+        assert.are.equal('0.1.0-pilot.1', manifest.version)
         assert.are.same({}, manifest.dependencies)
     end)
 

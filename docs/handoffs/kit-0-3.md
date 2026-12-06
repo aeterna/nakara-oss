@@ -15,7 +15,7 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 | P1 | lanes A B D1 D2 E F G H H′ I J K N L | done on branch `feat/kit03-p1` (engineer runs, one commit per run with `Delegated-Run`; 93 Delegated + 15 Exempt docs commits since P0). H3: ICU 79.1 word list (owner approved the download) + tests |
 | P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | full local CI passed once on `fd0048ad` (npm run ci · busted 1591/0 · nui 74/0 · kit graph · capability · DCO · tickets tsc · tickets vitest 452/452). PR #116 rebased onto `dev` after #115 (tree unchanged). Guard constant comparison: done 2026-12-06, no private constant reused (Log) |
 | P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | console part done 2026-12-06 on `fix/kit03-p3` `6e864548`: both recipes reinstalled fresh, every resource started, `[fatal]` 0, script errors 0, `aeterna_testkit_run` FAIL 0 · MISSING 0 on Qbox and ESX; waits for one player join + F9 Run all (the maintainer, Qbox :30150) |
-| P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | waits |
+| P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | release prep on branch `release/kit03-pilot1` (versions, changelogs, pre-release workflows, Pilot bug template, README and site notices, kit pilot table); then the owner merges, promotes `dev` → `main` and runs the releases (`docs/maintainers/SETUP.md` § Pre-release) |
 | P5 | bug loop → `pilot.N` → `0.3.0` | waits |
 
 ## Rules for other sessions
@@ -165,3 +165,14 @@ until the P0 pull request merges.
   ensured; not fatal). Console `aeterna_testkit_run` `r1-le4g`: PASS 42 · MOCK 7 · GAP 56 · SKIP 17 · FAIL 0. Local CI
   on `810212d0`: all eight commands exit 0. `p3run` removed from the Qbox server again. Not yet measured: character
   create in game with `qbx_idcard` (the next join will show it). Agent: Claude Code - Claude Opus 5.5.
+- 2026-12-06 — P4 release prep, branch `release/kit03-pilot1`. Versions: the twelve 0.2 kit packages
+  `0.3.0-pilot.1`, the five new packages `0.1.0-pilot.1`, `nakara_tickets` (resource + server app) and the devkit
+  `0.2.0-pilot.1`, matching the recipes' pinned URLs. Every Unreleased changelog section became the pilot.1 section
+  (firsthour, gate and pulse folded their never-released 0.1.0 section in); kit changelog `0.3.0-pilot.1`.
+  `release.yml` and `tickets-release.yml` mark a pre-release version as a GitHub pre-release (`--latest=false`);
+  npm publish uses `--tag <pre-release id>`; release notes get a Pilot banner; `build-kit-zip.mjs` accepts a
+  pre-release kit version. New `.github/ISSUE_TEMPLATE/pilot-bug.yml` (label `bug`; no new label created). Pilot
+  notice in all 19 package READMEs, the kit README pilot table (tested and not tested, per package, with run ids)
+  and a pilot block on the TH/EN starter-kit pages. Local: `build-release.mjs` builds all 19 packages and
+  `build-kit-zip.mjs` (offline) builds `aeterna-starter-kit-0.3.0-pilot.1.zip`. The release commit itself was not
+  smoke-tested on the test servers (versions, docs and workflows only). Agent: Claude Code - Claude Opus 5.5.

@@ -2,6 +2,8 @@
 
 Server-owned UI panels, client prompts (`confirm`, `input`, `progress`, `skillCheck`, `keyHints`), and a shared entry-point menu for the AETERNA Starter Kit ([ADR 0004](../../docs/adr/0004-aeterna-starter-kit.md) · [spec](../../docs/specs/aeterna_uikit.md)).
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 ชุดเครื่องมือ UI สำหรับเซิร์ฟเวอร์ FiveM ในชุด AETERNA Starter Kit ประกอบด้วยแผงเมนูที่ฝั่งเซิร์ฟเวอร์ควบคุมทั้งหมด (Panels), กล่องโต้ตอบฝั่งไคลเอนต์ (`confirm`, `input`, `progress`, `skillCheck`, `keyHints`) และระบบเมนูรวมสำหรับเชื่อมทรัพยากรอื่น
 
 ---

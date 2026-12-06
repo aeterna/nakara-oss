@@ -5,7 +5,7 @@ lua54 'yes'
 name 'aeterna_radial'
 author 'AETERNA'
 description 'Radial action menu with nested rings, condition filters, and keyboard/gamepad navigation for the AETERNA Starter Kit.'
-version '0.1.0'
+version '0.3.0-pilot.1'
 repository 'https://github.com/aeterna/nakara-oss'
 
 dependencies {

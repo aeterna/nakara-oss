@@ -1,6 +1,6 @@
 {
   "name": "@aeterna_game/fivem-devkit",
-  "version": "0.1.2",
+  "version": "0.2.0-pilot.1",
   "description": "Static checks, a code-safety scanner and a busted test harness for FiveM Lua/JS resources",
   "license": "MIT",
   "repository": {

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0-pilot.1 - 2026-12-06
 
 - `safety`: count the fxmanifest `loadscreen` key as NUI use, and accept `SaveResourceFile` paths built from a literal prefix covered by a `files.write` glob (e.g. `'photos/' .. id .. '.jpg'` with `photos/*`).
 - `safety`: add the optional `capabilities.httpHandlers` field and the `undeclared-http-handler` rule for `SetHttpHandler`; unused entries are reported as `over-declared`.

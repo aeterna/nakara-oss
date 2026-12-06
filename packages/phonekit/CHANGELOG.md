@@ -4,7 +4,7 @@ All notable changes to `aeterna_phonekit` are documented here. The format follow
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [0.3.0-pilot.1] - 2026-12-06
 
 - `html/fonts/OFL.txt` and `NOTICE` now carry the upstream IBM Plex copyright line with Reserved Font Name "Plex". Font files unchanged.
 - Player identity and the character-unload hook now come from `AeternaCore.fw` (`fw.player(src).citizenid` and `aeterna_core:fw:playerUnloaded`) instead of calling a framework directly (ADR 0006 decisions 1-2); the stored key stays `cid:<citizenid>` or `lic:<license>`. Agent: OpenCode CLI - deepseek-v4.1-flash.

@@ -146,7 +146,11 @@ jobs:
             # build-release.mjs writes the verify line for release.yml; this release is signed by this workflow.
             sed 's#workflows/release\.yml#workflows/tickets-release.yml#' out/RELEASE_NOTES.md
           } > notes.md
+          # A version with a pre-release part (0.2.0-pilot.1) is published as a GitHub pre-release.
+          PRE=()
+          case "$VERSION" in *-*) PRE=(--prerelease --latest=false) ;; esac
           gh release create "$TAG" out/*.zip out/SHA256SUMS \
             --target "$GITHUB_SHA" \
             --title "$TAG" \
-            --notes-file notes.md
+            --notes-file notes.md \
+            "${PRE[@]}"

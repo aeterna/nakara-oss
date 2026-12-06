@@ -2,6 +2,8 @@
 
 Camera and Gallery apps inside the AETERNA Starter Kit phone. The Camera is the base game's phone camera (back and selfie) with a thin overlay; photos are taken with `screenshot-basic` when it is started, saved on the server's disk inside this resource's folder, and served by this resource's own HTTP handler ([ADR 0005](../../docs/adr/0005-starter-kit-0-2.md) · [spec](../../docs/specs/aeterna_camera.md)).
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 แอปกล้องและแกลเลอรีในโทรศัพท์ของชุด AETERNA Starter Kit กล้องใช้กล้องโทรศัพท์ของตัวเกม (กล้องหลังและกล้องหน้า) รูปถ่ายด้วย `screenshot-basic` เมื่อเปิดใช้อยู่ เก็บบนดิสก์ของเซิร์ฟเวอร์ในโฟลเดอร์ของทรัพยากรนี้ และเปิดดูผ่าน HTTP handler ของทรัพยากรนี้เอง
 
 ---

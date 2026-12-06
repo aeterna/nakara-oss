@@ -5,7 +5,7 @@ lua54 'yes'
 name 'aeterna_camera'
 author 'AETERNA'
 description 'Camera and Gallery apps for the AETERNA Starter Kit phone: photos saved on the server disk and served by this resource.'
-version '0.1.0'
+version '0.3.0-pilot.1'
 repository 'https://github.com/aeterna/nakara-oss'
 
 -- screenshot-basic is optional and detected at run time; it is never a dependency.
