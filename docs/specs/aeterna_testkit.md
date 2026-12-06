@@ -344,7 +344,7 @@ Registered with `aeterna_core` like every package.
 | `aeterna_testkit.report_schema` | headless | 1 | n | — (a sample run builds JSON with exactly the schema keys and Markdown with the footer) | — |
 | `aeterna_testkit.save` | headless | 1 | n | — (`SaveResourceFile` of both report paths returns true and `LoadResourceFile` reads them back) | — |
 | `aeterna_testkit.env` | headless (`side = 'client'`) | 1 | n | — (A's client answers `askEnv` with a game build and a resolution in range) | — |
-| `aeterna_testkit.eye_card` | eye | 1 | n | A card in the lower left corner with a question and three buttons: Pass, Doesn't match, Skip. A uikit panel opened behind it stays open | — |
+| `aeterna_testkit.eye_card` | eye | 1 | n | A card in the lower left corner with a question, a countdown and three buttons: Next, Doesn't match, Skip. A uikit panel opened behind it stays open | — |
 | `aeterna_testkit.eye_card_b` | eye | 2 | n | Player B sees the same card, headed "as player B" | — |
 
 `save` writes only this resource's own report files, which is not player or world state, so it is not destructive.
