@@ -95,23 +95,23 @@ local SERVER_TESTS = {
         local steps = { { id = 'a', title = 'Self-test A', kind = 'time', args = { seconds = 10 } } }
         local record = FirsthourProgress.create(100, steps)
         record.done = { 'a' }
-        local passed, detail = false, 'restored=false save=failed'
+        local passed, detail, extra = false, 'save failed', { restored = false }
         if FirsthourStore.save(who, record) then
             local loaded = FirsthourStore.load(who)
             if same(loaded, record) then
                 FirsthourStore.delete(who)
                 if FirsthourStore.load(who) == nil then
-                    passed, detail = true, 'restored=true deleted=true'
+                    passed, detail, extra = true, 'saved, loaded, deleted', { restored = true }
                 else
-                    detail = 'restored=true delete=false'
+                    detail = 'delete failed'
                 end
             else
-                detail = 'restored=false load=mismatch'
+                detail = 'load mismatch'
             end
         end
         -- Always leave no trace, even when a step above failed.
         FirsthourStore.delete(who)
-        return passed, detail
+        return passed, detail, extra
     end,
 
     fw_reachable = function()
@@ -131,8 +131,8 @@ AddEventHandler('aeterna_core:selftest', function(runId, name)
     if GetInvokingResource() ~= 'aeterna_core' then return end -- only core runs tests
     local test = SERVER_TESTS[shortName(name) or '']
     if not test then return end
-    local ok, detail = test()
-    exports.aeterna_core:reportSelftest(runId, name, ok == true, detail)
+    local ok, detail, extra = test()
+    exports.aeterna_core:reportSelftest(runId, name, ok == true, detail, extra)
 end)
 
 -- reward_give is a ped row: core fires selftestStarted before sending the ped test to the presser.
