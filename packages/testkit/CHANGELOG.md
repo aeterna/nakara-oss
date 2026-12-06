@@ -6,6 +6,8 @@ All notable changes to `aeterna_testkit` are documented here. The format follows
 
 ## Unreleased
 
+- `html/fonts/OFL.txt` and `NOTICE` now carry the upstream IBM Plex copyright line with Reserved Font Name "Plex". Font files unchanged.
+
 ## [0.1.0] - 2026-11-23
 
 ### Fixed
