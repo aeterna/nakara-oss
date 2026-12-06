@@ -59,6 +59,9 @@ export const baseTranslations = {
     discordLookupFailed: 'ไม่สามารถโหลดข้อมูลจาก Discord ได้',
     switchToEnglish: 'EN',
     switchToThai: 'TH',
+    // Gate keys (lane G) — add gate.* keys only inside this section.
+    // Pulse keys (lane J) — add pulse.* keys only inside this section.
+    // SLA keys (lane K) — add sla.* keys only inside this section.
   },
   en: {
     appTitle: 'Nakara Tickets',
@@ -111,6 +114,9 @@ export const baseTranslations = {
     discordLookupFailed: 'Failed to load Discord data',
     switchToEnglish: 'EN',
     switchToThai: 'TH',
+    // Gate keys (lane G) — add gate.* keys only inside this section.
+    // Pulse keys (lane J) — add pulse.* keys only inside this section.
+    // SLA keys (lane K) — add sla.* keys only inside this section.
   },
 } as const;
 

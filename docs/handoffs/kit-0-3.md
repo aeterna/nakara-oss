@@ -1,0 +1,64 @@
+# Starter Kit 0.3 handoff (pilot)
+
+Status 2026-12-05: **P0 done on the branch, waiting for the owner** (merge ADR 0006/0007 and PR #115). The owner passed G0 and chose a pilot release. Written by
+Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the owner's plan doc "Nakara OSS — next"
+(sections "ตรวจแผน" and "Pilot release"). ADRs: [0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md),
+[0007](../adr/0007-nakara-guard.md). Event contract: [`docs/contracts/events.md`](../contracts/events.md).
+
+## Where it stands
+
+| Phase | What | State |
+|---|---|---|
+| P0 | ADR 0006 · ADR 0007 · event contract · specs · kit graph rows | done on branch `docs/kit03-p0-contracts` (PR #115) |
+| P0 code (W0) | Tickets schema + migration `0002_kit03` + route mounts + i18n sections + openapi; bridge `POST /bridge/v1/events` + `sendEvents`; `AeternaCore.fw` interface + conformance spec; devkit `doctor`/`scan` registration | done (W0a–W0d engineer runs, PR #115); local CI on `dece62fd` all pass |
+| P0 infra | ESX Legacy 1.16.x test server on pik-windows next to kit-test :30150 | up 2026-12-05: `aeterna-esx-test` :30160, ESX Legacy 1.16.4 on image b177 (ESX fails on b180, Lua 5.5), `[fatal]` 0; shared AETERNA test key |
+| P1 | lanes A B D1 D2 E F G H H′ I J K N L | waits for P0 |
+| P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | waits |
+| P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | waits |
+| P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | waits |
+| P5 | bug loop → `pilot.N` → `0.3.0` | waits |
+
+## Rules for other sessions
+
+- Packages stop calling `qbx_core` directly once `AeternaCore.fw` lands; new code uses `AeternaCore.fw`.
+- New Tickets tables go into the one `0002_kit03` migration while P0 is open. Do not add another migration on `dev`
+  until it merges.
+- Never copy code from `qbx_core`, `es_extended`, `ox_inventory`, `ox_lib` or `oxmysql` (GPL/LGPL); call exports.
+- `aeterna_guard`: nothing from the private anticheat, census, forensics, bait names, ban scoring or red-team
+  catalogue goes into this repo (ADR 0007 decision 3).
+
+## Waiting on the owner
+
+- Merge ADR 0006 and ADR 0007 (proposed until merged).
+- `aeterna_thai`: a second Thai font family or not; IBM Plex font name question; which ICU word list release (spec items marked "owner decides").
+
+## Rollback
+
+The 0.2 releases stay published. The recipe pins versions, so a server can go back to 0.2. Nothing on `dev` changes
+until the P0 pull request merges.
+
+## Log
+
+- 2026-12-05 — Plan, scrutiny (S1–S14) and pilot decision in the owner's plan doc. G0 passed; D1 ESX, D2 Discussions
+  first, D3 rewrite onboarding from ideas, D4 Safe Scan CLI first, D5 all lanes at once, D6 publish Guard per
+  ADR 0007, D7 no release batches (pilot), D8 targets as proposed. ADR 0006, ADR 0007 and the event contract drafted.
+- 2026-12-05 — Supported Qbox pin set to `qbx_core` 1.23.x (the kit-test record shows 1.24.1 failing on FXServer
+  Enhanced). The owner allowed the rongroi FiveM license key as the shared AETERNA test key for every test server.
+- 2026-12-05 — ESX test server up on pik-windows :30160 (b177). ESX 1.16.4 fails on b180 (Lua 5.5 const loop
+  variables); ADR 0006 decision 11 now requires Lua 5.5 safe kit code and a `doctor` warning. Machine notes:
+  `nakara-oss/.claude/esx-test-server/README.md` (outside git).
+- 2026-12-05 — Specs drafted for the five packages and the core bridge (`docs/specs/`). The Orchestrator decided the
+  28 open questions the drafts raised (owner decides fonts, the font name question and the word-list pin). Changes
+  outside the specs: pulse gains optional local-event edges to firsthour, gate and guard (ADR 0006 decision 5, kit
+  graph); Guard's observe mode never relaxes the real-source, payload and ACE checks (ADR 0007); core adds
+  `aeterna_core:fw:moneyChanged` and `AeternaCore.fw.setMoneyCheck` (lane D); migration `0002_kit03` makes
+  `game_actions.ticket_id` nullable with an `application_id`; `nakara_tickets` adds `isPaired()` and `listActions()`.
+- 2026-12-05 — Follow-up rulings: a `gate.*` action may have neither `ticket_id` nor `application_id` (it carries the
+  identifier), so a revoke queued by `deleteUserData` survives the application's deletion; ADR 0007 decision 4 now
+  says Guard does not see framework-direct money changes; the money pre-check fails open with a record; firsthour's
+  "new character" test uses an install-time grace window (`Config.existingGraceHours`, 72) because no framework gives
+  a creation date through the bridge; firsthour draws its own hint toast (uikit has no toast export).
+- 2026-12-05 — W0 landed in PR #115: W0a core fw (second run; the first had a load error and load-time detection),
+  W0b devkit commands, W0c bridge events, W0d schema (migration files regenerated with drizzle-kit: the run's snapshot
+  was a 49-line stub). Local CI on `dece62fd` passes. Fixed a real CI bug in `tickets.yml` (a `grep -q` pipe under
+  pipefail could skip the tickets job). Next: owner merges; then P1 lanes.

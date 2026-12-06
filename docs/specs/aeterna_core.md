@@ -609,3 +609,199 @@ Smoke (clean qbx server):
 All 0.1 and 0.2 busted cases pass in `npm run test:lua`, `fivem-devkit safety` reports 0 errors and 0 over-declared
 items with the 0.2 `oss.json`, the 0.2 smoke steps pass on the test server, and the README documents the new fields,
 states, convars, the source 0 change and its upgrade note.
+
+---
+
+## fw bridge (0.3)
+
+**Added in 0.3.** Written by: Claude Code subagent (general-purpose) for Claude Code - Claude Opus 5.5 · status:
+draft, 2026-12-05. Source: [ADR 0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md) decisions 1–3 and 12.
+
+Everything above stays valid. 0.3 adds one server-side API, `AeternaCore.fw`, so kit packages read a player's
+identity, job, money and items the same way on Qbox, ESX Legacy and a server with no framework. This changes one 0.1
+limit, marked below.
+
+**Changed in 0.3 — core reads framework data.** § Purpose and limits said core "never reads framework data (jobs,
+money, items)", and the README's support scope listed "server-side framework bridges inside `aeterna_core`" as not
+supported. From 0.3 core owns the only framework bridge in the kit. Reason: seven packages called `qbx_core` directly
+and ESX servers could not use them (ADR 0006 context). Upgrade note: a Qbox server needs no config change; packages
+that move to `AeternaCore.fw` need `aeterna_core` 0.3 (ADR 0006 decision 12).
+
+### Rules
+
+- Only `aeterna_core`, only in files under `packages/core/**/fw/**`, may call `qbx_core` and `es_extended` exports
+  beyond read access, only when `GetResourceState` says the resource is `started`, and never as a manifest dependency
+  (AGENTS.md rule 5, ADR 0006 decision 2). `ox_inventory` is reached from the same files under the same conditions.
+- Adapters call public exports at run time. No code from `qbx_core`, `es_extended`, `ox_inventory`, `ox_lib` or
+  `oxmysql` is copied into this repo or bundled (ADR 0006 decision 3).
+- Supported targets: **ESX Legacy 1.16.x** and **`qbx_core` 1.23.x** (ADR 0006 decision 2; 1.24.x waits for its own
+  test). Older ESX 1.x, QBCore and private forks are not supported.
+- Adapter code is Lua 5.5 safe (never assigns to a `for` loop variable) and runs on FXServer b177 and b180 (ADR 0006
+  decision 11). ESX Legacy 1.16.4 itself fails on b180, so the ESX conformance smoke runs on b177.
+
+### Where the adapters run
+
+ADR 0006 decision 1 gives the API through `@aeterna_core/import.lua`. This spec puts the adapters inside the
+`aeterna_core` resource (`server/fw/qbx.lua`, `server/fw/esx.lua`, `server/fw/standalone.lua`) behind server exports
+(`fwName`, `fwPlayer`, `fwMoneyGet`, `fwMoneyAdd`, `fwMoneyRemove`, `fwItemCount`, `fwItemAdd`, `fwItemRemove`), and
+`import.lua`'s `AeternaCore.fw.*` are thin wrappers over them. Reasons: framework calls then happen in one resource,
+core knows the calling resource (`GetInvokingResource()`) for logs and the money hooks, and a framework restart is
+handled in one place. Adapters live inside `aeterna_core` behind exports; `import.lua` exposes `AeternaCore.fw` as a
+thin wrapper (decided 2026-12-05, Orchestrator).
+
+### Adapter selection
+
+Picked once, when `aeterna_core` starts:
+
+1. `setr aeterna_framework <qbx|esx|standalone>` set and valid → that adapter, if its resource is `started` (for `qbx`
+   and `esx`). A named framework that is not started → one `warn` and step 2. Any other non-empty value → one `warn`
+   and step 2.
+2. `GetResourceState('qbx_core') == 'started'` → `qbx`.
+3. else `GetResourceState('es_extended') == 'started'` → `esx`.
+4. else `standalone`.
+
+The choice does not change at run time. If `qbx_core` or `es_extended` starts after core, core logs one `warn`
+("restart aeterna_core to use <name>") and keeps its adapter; the recipe's `resources.cfg` ensures the framework
+before `aeterna_core`. If the chosen framework stops, every call returns `'framework'` (or `nil` for reads) until core
+restarts; one `warn` when it stops.
+
+`ox_inventory` is detected per call (`GetResourceState('ox_inventory') == 'started'`), because it may start after core.
+
+### API (server only)
+
+| Call | Returns | Notes |
+| --- | --- | --- |
+| `AeternaCore.fw.name()` | `'qbx'` · `'esx'` · `'standalone'` | The adapter picked at start |
+| `AeternaCore.fw.player(src)` | `{ src, citizenid, name, job = { name, label, grade, gradeLabel, onDuty } }` or `nil` | `citizenid` = qbx `citizenid` or ESX `identifier`. `name` = character first and last name (qbx `charinfo`, ESX `getName()`). `grade` is always a number. `nil` when the player is not loaded |
+| `AeternaCore.fw.money.get(src, account)` | `number` or `nil` | `account` is `'cash'` or `'bank'`. ESX `money` = `cash`. `nil` for no player, a bad account, or standalone |
+| `AeternaCore.fw.money.add(src, account, amount, reason)` | `ok, err` | `amount` positive integer. `reason` string ≤ 64, passed to the framework where it takes one |
+| `AeternaCore.fw.money.remove(src, account, amount, reason)` | `ok, err` | As `add`, plus `'insufficient'`; never overdraws |
+| `AeternaCore.fw.setMoneyCheck(fn)` | `true` or `false, 'taken'` | One pre-check hook for all `fw.money.add`/`remove` calls, registered by `aeterna_guard` (§ Money hooks) (decided 2026-12-05, Orchestrator) |
+| `AeternaCore.fw.item.count(src, name)` | `number[, err]` | `0` when the player has none or is not loaded. In standalone it returns `0, 'unsupported'` (decided 2026-12-05, Orchestrator) |
+| `AeternaCore.fw.item.add(src, name, count, metadata?)` | `ok, err` | `ox_inventory` when started, else the framework's own inventory. `count` positive integer ≤ 1000. `metadata` table ≤ 2 KB as JSON, `ox_inventory` only (ignored with one `debug` otherwise) |
+| `AeternaCore.fw.item.remove(src, name, count)` | `ok, err` | Removes only when the player has `count`; never partial |
+| Event `aeterna_core:fw:playerLoaded` (core bus) | `src` | Once per load |
+| Event `aeterna_core:fw:playerUnloaded` (core bus) | `src` | Once per unload, only after a `playerLoaded` of the same `src` |
+| Event `aeterna_core:fw:moneyChanged` (core bus) | `{ src, account, delta, reason, balance }` | After each successful `fw.money.add`/`remove`; `delta` is negative for a removal; `balance` is the balance after the move (§ Money hooks) (decided 2026-12-05, Orchestrator) |
+
+`AeternaCore.fw` is server-only. On the client `AeternaCore.fw` is `nil`; client code asks its own server.
+
+### Error codes
+
+| `err` | When |
+| --- | --- |
+| `'no_player'` | `src` is not a connected player, or the framework has no loaded player for it |
+| `'bad_amount'` | `amount`/`count` is not a positive integer, or is over 1,000,000,000 (money) / 1000 (items) |
+| `'bad_account'` | `account` is not `'cash'` or `'bank'` |
+| `'bad_item'` | `name` is not a string of 1–64 `[%w_%-%.]` characters (items only) (decided 2026-12-05, Orchestrator) |
+| `'full'` | `item.add` when the inventory cannot carry the item (`CanCarryItem` / `canCarryItem` false) (decided 2026-12-05, Orchestrator) |
+| `'refused'` | the money pre-check hook refused the move (§ Money hooks) |
+| `'unsupported'` | standalone adapter for money and items |
+| `'insufficient'` | `money.remove` with a balance below `amount`; `item.remove` with fewer than `count` |
+| `'framework'` | the framework call raised an error (`pcall`), returned a failure, or the framework stopped; logged once per minute per call site at `warn` with the error text cut to 200 |
+
+A call never raises: every adapter call is wrapped in `pcall`. Item add on a full inventory returns `'full'`.
+
+### Money hooks
+
+Added for `aeterna_guard` (lane D adds them) (decided 2026-12-05, Orchestrator):
+
+- **Pre-check.** `AeternaCore.fw.setMoneyCheck(fn)` (server export `fwSetMoneyCheck`) stores one hook. Before every
+  `fw.money.add`/`remove` that passed argument checks, core calls
+  `fn({ src, account, amount, op = 'add' | 'remove', reason, resource })` (`resource` = the invoking resource). The
+  hook returns `true` to allow or `false, <reason ≤ 32>` to refuse; a refusal makes the call return
+  `false, 'refused'` and nothing moves. Only one hook exists: a second registration from another resource returns
+  `false, 'taken'` with one `warn`; the hook is cleared when its resource stops. A hook that raises an error allows the
+  move and logs one `warn` (fail open, so a broken hook never stops every payment; open question: lane D confirms
+  fail-open).
+- **Change event.** After each successful `fw.money.add`/`remove`, core emits `aeterna_core:fw:moneyChanged` on the
+  core bus → `{ src, account, delta, reason, balance }`. Changes made by calling a framework directly (not through
+  `AeternaCore.fw`) do not fire it.
+
+### Framework mapping
+
+Behaviour each adapter must show. Export names: verified in lane D1/D2 against the pinned framework versions
+(decided 2026-12-05, Orchestrator).
+
+| Need | qbx adapter | esx adapter | standalone |
+| --- | --- | --- | --- |
+| Player | `exports.qbx_core:GetPlayer(src)` → `PlayerData` | `exports.es_extended:getSharedObject()` once at start, then `ESX.GetPlayerFromId(src)` | `{ src, citizenid = <license identifier>, name = GetPlayerName(src) }`; `job` absent (ADR 0006: no job) |
+| Job | `PlayerData.job.name/label/grade.level/grade.name/onduty` | `xPlayer.getJob()` → `name, label, grade, grade_label`; `onDuty` from the job table when the version provides it, else `true` (decided 2026-12-05, Orchestrator) | — |
+| Money | player functions `AddMoney`/`RemoveMoney`/`GetMoney` with `'cash'`/`'bank'` | `getAccount('money'|'bank').money`, `addAccountMoney`, `removeAccountMoney` | `'unsupported'` |
+| Items | `ox_inventory` when started (`Search` count, `CanCarryItem` + `AddItem`, `RemoveItem`), else `'unsupported'` (Qbox ships no inventory of its own) | `ox_inventory` when started, else `getInventoryItem(name).count`, `canCarryItem` + `addInventoryItem`, `removeInventoryItem` | `'unsupported'` |
+| Loaded | `QBCore:Server:PlayerLoaded` | `esx:playerLoaded` | `playerJoining` |
+| Unloaded | `QBCore:Server:OnPlayerUnload`, `playerDropped` | `esx:playerLogout` (when the version fires it), `playerDropped` | `playerDropped` |
+
+`money.remove` checks the balance first and then trusts the framework's own refusal; a framework that would allow a
+negative balance is stopped by the first check. Core does not serialise calls per player: a race between two
+removals in the same tick is the framework's to handle, and the README says so (decided 2026-12-05, Orchestrator).
+
+### Configuration (0.3)
+
+| Convar | Side | Default | Meaning |
+| --- | --- | --- | --- |
+| `aeterna_framework` | server (`setr`, as ADR 0006 decision 1 says; `set` is enough because only the server reads it) | empty | `qbx` · `esx` · `standalone` · empty = detect |
+
+### Exports (0.3, server)
+
+`fwName()`, `fwPlayer(src)`, `fwMoneyGet(src, account)`, `fwMoneyAdd(src, account, amount, reason)`,
+`fwMoneyRemove(src, account, amount, reason)`, `fwItemCount(src, name)`, `fwItemAdd(src, name, count, metadata)`,
+`fwItemRemove(src, name, count)`, `fwSetMoneyCheck(fn)` — same arguments and results as the `AeternaCore.fw` calls above. Multi-value
+results cross the export boundary as two values from Lua callers; JS callers receive an array (live test
+2026-11-20, fivem workspace AGENTS.md §10.1), so the README documents both.
+
+### `oss.json` capabilities (0.3)
+
+The 0.2 manifest gains `aeterna_framework` in `convars.read`. No HTTP, no commands, no net events, no tables: framework
+exports are calls, not capabilities in `oss.schema.json`. `check-kit-graph` and the safety scanner must accept
+`exports.qbx_core`, `exports.es_extended` and `exports.ox_inventory` only under `packages/core/**/fw/**` (a scanner or
+graph-check change, maintainer path, rule 7).
+
+### Conformance tests (`packages/core/spec/fw_conformance_spec.lua`)
+
+One spec file runs the same cases against each adapter (qbx, esx, standalone) with fakes of each framework's exports
+and events. Expected results differ only where the table says so.
+
+1. Selection: qbx started → `qbx`; only esx started → `esx`; neither → `standalone`; both → `qbx`;
+   `aeterna_framework esx` with both started → `esx`; `aeterna_framework esx` with esx missing → detected adapter and
+   one `warn`; `aeterna_framework foo` → detected adapter and one `warn`.
+2. `player`: loaded player → every field present, `grade` a number (ESX string grade `'2'` from a fake becomes `2`);
+   not loaded → `nil`; standalone → license-based `citizenid`, FiveM name, no job.
+3. `money.get`: `cash` and `bank` match the fake's values (ESX `money` → `cash`); `black_money` and `'Cash'` → `nil`;
+   standalone → `nil`.
+4. `money.add`: success changes the fake balance by `amount` and passes `reason`; `0`, `-5`, `1.5`, `'10'` →
+   `'bad_amount'`; `'black_money'` → `'bad_account'`; unknown `src` → `'no_player'`; standalone → `'unsupported'`.
+5. `money.remove`: balance 100, remove 100 → ok and 0; remove 101 → `'insufficient'` and the balance unchanged.
+6. Framework error: a fake export that raises → `false, 'framework'`, no error escapes, one `warn` (and not a second
+   one within a minute for the same call site).
+7. Items with `ox_inventory` started: `count`, `add` (respects `CanCarryItem`; a full fake → `'full'`), `remove`
+   all-or-nothing.
+8. Items without `ox_inventory`: esx uses its own inventory; qbx → `'unsupported'`; standalone `count` → `0,
+   'unsupported'`, `add`/`remove` → `'unsupported'`.
+9. `bad_item`: empty name, a 65-character name, a name with a space.
+10. Events: one framework load event → exactly one `aeterna_core:fw:playerLoaded`; a duplicate load event for the same
+    `src` → none; drop after load → one `playerUnloaded`; drop without load → none; ESX logout then load → unloaded
+    then loaded.
+11. Framework stops after selection → reads `nil`, writes `'framework'`, one `warn`; core keeps its adapter.
+12. Client: `AeternaCore.fw` is `nil` on the client side of `import.lua`.
+13. Static: no file outside `packages/core/**/fw/**` references `exports.qbx_core`, `exports.es_extended` or
+    `exports.ox_inventory` (a grep over `packages/` in the spec).
+14. Money hooks: a registered pre-check that refuses makes `add` return `false, 'refused'` with the balance
+    unchanged; a second `setMoneyCheck` returns `false, 'taken'`; a hook that raises allows the move with one `warn`;
+    the hook clears when its resource stops; `moneyChanged` fires once per successful move with the right `delta` and
+    `balance`, and never for a refused or failed move.
+
+### Self-tests (0.3)
+
+| Name | Kind | Players | Destructive | Expect | Skip-when |
+| --- | --- | --- | --- | --- | --- |
+| `aeterna_core.fw_detect` | headless | 1 | n | — (PASS with the adapter name in the detail; `standalone` is a PASS) | — |
+| `aeterna_core.fw_player` | ped | 1 | n | — (the presser's `fw.player` has every field; standalone: no job) | — |
+| `aeterna_core.fw_money_roundtrip` | ped | 1 | y | — (add 1 cash, read it, remove it; balance back to the start) | adapter is `standalone` (owner reports SKIP `unsupported`) |
+
+### Done when (0.3)
+
+The conformance spec passes for all three adapters, the 0.1 and 0.2 cases still pass, `fivem-devkit safety` reports 0
+errors and 0 over-declared items with `aeterna_framework` declared, the static check finds no framework export outside
+`fw/`, the F9 run on the kit-test Qbox server and the ESX Legacy server shows the three self-tests with no FAIL, and the
+README's support scope names the supported framework versions and says the package contains no GPL code.

@@ -15,6 +15,13 @@
       "when": 1794669367695,
       "tag": "0001_w2_archive_autoclose",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796439236992,
+      "tag": "0002_kit03",
+      "breakpoints": true
     }
   ]
 }

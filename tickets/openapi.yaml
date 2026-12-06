@@ -727,6 +727,34 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Ack' }
         '401': { $ref: '#/components/responses/Error' }
+  /bridge/v1/events:
+    post:
+      operationId: postBridgeEvents
+      tags: [bridge]
+      security: [{ bridgeHmac: [] }]
+      summary: Send a batch of game-server events of one kind (ADR 0006 decision 7); at most 200 events and 64 KB, rate limited per game server
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, events]
+              properties:
+                kind: { type: string, minLength: 1, maxLength: 64 }
+                events:
+                  type: array
+                  maxItems: 200
+                  items: { type: object }
+      responses:
+        '200':
+          description: Accepted and handled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ack' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /bridge/v1/actions:
     get:
       operationId: getBridgeActions

@@ -8,9 +8,12 @@ import categories from './categories.js';
 import data from './data.js';
 import discordLookup from './discord-lookup.js';
 import gameServers from './game-servers.js';
+import gate from './gate.js';
 import me from './me.js';
 import panels from './panels.js';
+import pulse from './pulse.js';
 import settings from './settings.js';
+import sla from './sla.js';
 import stats from './stats.js';
 import system from './system.js';
 import tags from './tags.js';
@@ -19,7 +22,7 @@ import tickets from './tickets.js';
 export default async function (app: FastifyInstance) {
   for (const plugin of [
     actions, audit, auth, blocks, bridge, categories, data,
-    discordLookup, gameServers, me, panels, settings, stats, system, tags, tickets,
+    discordLookup, gameServers, gate, me, panels, pulse, settings, sla, stats, system, tags, tickets,
   ]) {
     app.register(plugin);
   }
