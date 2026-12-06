@@ -11,7 +11,21 @@ const FRAMEWORKS = ['qbox', 'esx'];
 const KIT_03 = ['aeterna_core', 'aeterna_uikit', 'aeterna_notify', 'aeterna_layout', 'aeterna_hudkit', 'aeterna_phonekit', 'aeterna_invkit', 'aeterna_radial', 'aeterna_phonecall', 'aeterna_camera', 'aeterna_loading', 'aeterna_testkit'];
 const KIT_NEW = ['aeterna_firsthour', 'aeterna_thai', 'aeterna_guard', 'aeterna_gate', 'aeterna_pulse'];
 const CFX_DEFAULTS = new Set(['mapmanager', 'spawnmanager', 'sessionmanager', 'chat', 'webpack', 'monitor', 'rconlog', 'baseevents', 'hardcap']);
+const CFX_FROM_SERVER_DATA = ['mapmanager', 'chat', 'spawnmanager', 'baseevents'];
+const CFX_SHA = 'c6afa3909c763e3327ed76825e78453286c99f05';
 const ESX_CORE = ['es_extended', 'esx_multicharacter', 'esx_menu_default', 'esx_menu_dialog', 'esx_menu_list'];
+// Source tags of these resources ship no built web/dist output, so the recipe must take the release zip.
+const RELEASE_FILES = {
+  qbox: ['qbx_core', 'qbx_vehicles', 'ox_lib', 'oxmysql', 'ox_inventory'],
+  esx: ['ox_lib', 'oxmysql'],
+};
+const RELEASE_DEST = {
+  qbx_core: './resources/[qbox]',
+  qbx_vehicles: './resources/[qbox]',
+  ox_lib: './resources/[ox]',
+  oxmysql: './resources/[ox]',
+  ox_inventory: './resources/[ox]',
+};
 const REQUIRED = ['download_github', 'download_file', 'unzip', 'move_path', 'query_database', 'load_vars', 'connect_database', 'waste_time'];
 const SECRET = /(rcon_password|sv_licensekey|mysql_connection_string|steam_webapikey|token|secret|password|apikey|api_key|webhook)/i;
 
@@ -60,14 +74,23 @@ function downloadPin(task) {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+// cfx-server-data has no release tags; a full commit sha is the pin.
+function isPinned(task, pin) {
+  if (!pin || /^(main|master|latest)$/i.test(pin)) return false;
+  if (/\d+\.\d+/.test(pin)) return true;
+  return task.action === 'download_github' && /cfx-server-data/i.test(task.src) && /^[0-9a-f]{40}$/i.test(pin);
+}
+
 function providedResources(task) {
   if (task.action === 'download_file') {
     const asset = path.basename(new URL(task.url).pathname);
-    return [asset.replace(/-\d+\.\d+.*\.zip$/, '')];
+    return [asset.replace(/\.zip$/i, '').replace(/-\d+\.\d+.*$/, '')];
   }
   if (task.action === 'download_github') {
     const repo = task.src.split('/').filter(Boolean).pop();
-    return repo === 'esx_core' ? ESX_CORE : [repo];
+    if (repo === 'esx_core') return ESX_CORE;
+    if (repo === 'cfx-server-data') return CFX_FROM_SERVER_DATA;
+    return [repo];
   }
   return [];
 }
@@ -79,11 +102,49 @@ for (const fw of FRAMEWORKS) {
     assert.ok(downloads.length > 0, 'recipe has no downloads');
     for (const task of downloads) {
       const pin = downloadPin(task);
-      assert.ok(pin && !/^(main|master|latest)$/i.test(pin) && /\d+\.\d+/.test(pin), `${task.action} is not pinned: ${pin}`);
+      assert.ok(isPinned(task, pin), `${task.action} is not pinned: ${pin}`);
     }
     const actions = new Set(tasks.map((task) => task.action));
     for (const action of REQUIRED) assert.ok(actions.has(action), `missing task: ${action}`);
     assert.match(tasks.find((task) => task.action === 'query_database').file, /\.sql$/, 'query_database does not read a .sql file');
+  });
+
+  test(`${fw}: framework libraries come from release assets, not source tags`, () => {
+    const tasks = parseTasks(readRecipe(fw));
+    const files = tasks.filter((task) => task.action === 'download_file');
+    for (const name of RELEASE_FILES[fw]) {
+      const download = files.find((task) => new RegExp(`/releases/download/[^/]+/${name}\\.zip$`, 'i').test(task.url));
+      assert.ok(download, `${name} must be a download_file of a releases/download URL`);
+      const source = tasks.find((task) => task.action === 'download_github' && task.src.split('/').pop().toLowerCase() === name);
+      assert.equal(source, undefined, `${name} must not use download_github: its source tag has no built files`);
+      const unpack = tasks.find((task) => task.action === 'unzip' && task.src === download.path);
+      assert.ok(unpack, `${name} is downloaded but not unzipped`);
+      assert.equal(unpack.dest, RELEASE_DEST[name], `${name} unzips into the wrong folder`);
+    }
+  });
+
+  test(`${fw}: cfx-server-data is pinned to a commit and provides the default resources`, () => {
+    const tasks = parseTasks(readRecipe(fw));
+    const cfx = tasks.find((task) => task.action === 'download_github' && /citizenfx\/cfx-server-data$/.test(task.src));
+    assert.ok(cfx, 'cfx-server-data download is missing');
+    assert.match(cfx.ref, /^[0-9a-f]{40}$/i, 'cfx-server-data must be pinned to a commit sha');
+    assert.equal(cfx.ref, CFX_SHA, 'cfx-server-data is pinned to the wrong commit');
+    assert.equal(cfx.dest, './recipe-cache/cfx');
+    const move = tasks.find((task) => task.action === 'move_path' && task.src === './recipe-cache/cfx/resources');
+    assert.ok(move, 'cfx-server-data resources are not moved');
+    assert.equal(move.dest, './resources/[cfx-default]');
+  });
+
+  test(`${fw}: CFX defaults start before oxmysql`, () => {
+    const ensured = ensures(readCfg(fw));
+    const index = (name) => ensured.indexOf(name);
+    assert.ok(index('oxmysql') >= 0, 'oxmysql is not ensured');
+    const defaults = fw === 'qbox' ? CFX_FROM_SERVER_DATA : ['chat', 'spawnmanager', 'baseevents'];
+    for (const name of defaults) {
+      assert.ok(index(name) >= 0, `${name} is not ensured`);
+      assert.ok(index(name) < index('oxmysql'), `${name} must be ensured before oxmysql`);
+    }
+    if (fw === 'esx') assert.ok(index('mapmanager') < 0, 'ESX must not ensure mapmanager: resource_guard stops it');
   });
 
   test(`${fw}: kit tags are pinned and every ensure has a download or is a cfx default`, () => {
@@ -157,10 +218,62 @@ for (const fw of FRAMEWORKS) {
   });
 }
 
+test('qbox: qbx_vehicles is installed after qbx_core with its SQL', () => {
+  const tasks = parseTasks(readRecipe('qbox'));
+  const ensured = ensures(readCfg('qbox'));
+  assert.equal(ensured[ensured.indexOf('qbx_core') + 1], 'qbx_vehicles', 'qbx_vehicles must be ensured right after qbx_core');
+  const sql = tasks.filter((task) => task.action === 'query_database').map((task) => task.file);
+  assert.ok(sql.includes('./resources/[qbox]/qbx_core/qbx_core.sql'), 'qbx_core SQL is not imported');
+  assert.ok(sql.includes('./resources/[qbox]/qbx_vehicles/vehicles.sql'), 'qbx_vehicles SQL is not imported');
+});
+
+test('qbox: server.cfg sets the Qbox bridge and the ox_lib console permissions', () => {
+  const lines = readCfg('qbox').split(/\r?\n/).map((line) => line.trim());
+  for (const line of [
+    'setr qbx:enableBridge "true"',
+    'set qbx:acknowledge true',
+    'add_ace resource.qbx_core command allow',
+    'add_ace resource.ox_lib command.add_ace allow',
+    'add_ace resource.ox_lib command.remove_ace allow',
+    'add_ace resource.ox_lib command.add_principal allow',
+    'add_ace resource.ox_lib command.remove_principal allow',
+  ]) {
+    assert.ok(lines.includes(line), `missing line: ${line}`);
+  }
+});
+
+test('esx: server.cfg grants es_extended its console permissions and ensures [core]', () => {
+  const lines = readCfg('esx').split(/\r?\n/).map((line) => line.trim());
+  for (const line of [
+    'add_ace resource.es_extended command.add_ace allow',
+    'add_ace resource.es_extended command.add_principal allow',
+    'add_ace resource.es_extended command.remove_principal allow',
+    'add_ace resource.es_extended command.stop allow',
+  ]) {
+    assert.ok(lines.includes(line), `missing line: ${line}`);
+  }
+  const core = lines.indexOf('ensure [core]');
+  const esExt = lines.indexOf('ensure es_extended');
+  assert.ok(core >= 0, 'ensure [core] is missing');
+  assert.ok(esExt >= 0 && core > esExt, 'ensure [core] must come after ensure es_extended');
+});
+
 test('esx: states the FXServer b177 requirement for ESX 1.16.4', () => {
   assert.match(readRecipe('esx'), /b177/);
   assert.match(readRecipe('esx'), /1\.16\.4/);
   assert.match(readCfg('esx'), /b177/);
+});
+
+test('README: both recipes require b177 and record the measured P3 smoke', () => {
+  const readme = readFileSync(path.join(RECIPES, 'README.md'), 'utf8');
+  assert.match(readme, /b177/);
+  assert.match(readme, /attempt to assign to const variable 'weapon'/);
+  assert.match(readme, /attempt to assign to const variable 'account'/);
+  assert.doesNotMatch(readme, /not yet proven/i);
+  assert.doesNotMatch(readme, /not proven against/i);
+  assert.match(readme, /Measured/);
+  assert.match(readme, /P3 smoke 2026-12-06/);
+  assert.match(readme, /\[fatal\] 0/);
 });
 
 test('README documents both recipes and the lint command', () => {
