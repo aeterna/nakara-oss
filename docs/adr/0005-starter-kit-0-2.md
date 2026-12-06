@@ -1,6 +1,6 @@
 # ADR 0005 — Starter Kit 0.2: a realistic phone, five new packages, and a test kit anyone can run
 
-- Status: proposed (the owner answered every open question on 2026-11-21; accepted when the owner merges it)
+- Status: accepted (the owner answered every open question on 2026-11-21 and merged it in PR #92)
 - Date: 2026-11-21
 - Related: ADR 0004 (all decisions stay in force unless this ADR names one it changes); this repo's `AGENTS.md` hard rules
   3, 4, 5 and 7; `docs/handoffs/starter-kit.md`; plan "Starter Kit 0.2" (owner's review copy, findings in its §8)
