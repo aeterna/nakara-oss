@@ -2,6 +2,8 @@
 
 Personal stashes and a server-validated item-use progress registry around `ox_inventory` for the AETERNA Starter Kit ([ADR 0004](../../docs/adr/0004-aeterna-starter-kit.md) · [spec](../../docs/specs/aeterna_invkit.md)).
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 ระบบตู้เก็บของส่วนตัว (Personal Stash) และระบบลงทะเบียนการใช้งานไอเทมพร้อมหลอดความคืบหน้าและแอนิเมชันสำหรับใช้งานร่วมกับ `ox_inventory` ในชุด AETERNA Starter Kit
 
 ---

@@ -2,6 +2,8 @@
 
 Thai fonts and a Thai word breaker for NUI pages in the AETERNA Starter Kit 0.3 ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) · [spec](../../docs/specs/aeterna_thai.md)). The package serves the IBM Plex Sans Thai faces from one resource, so a server owner's own pages and the kit's pages (through the owner's theme override) can draw Thai without copying font files into every resource.
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.1.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 ฟอนต์ไทยและตัวแบ่งคำไทยสำหรับหน้า NUI ใน AETERNA Starter Kit 0.3 ให้ resource เดียวเสิร์ฟฟอนต์ IBM Plex Sans Thai หน้าเว็บของผู้ดูแลเซิร์ฟเวอร์และหน้าของชุดคิทจึงใช้ฟอนต์ไทยได้โดยไม่ต้องคัดลอกไฟล์ฟอนต์ไปทุก resource
 
 ---

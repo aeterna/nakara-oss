@@ -1,0 +1,52 @@
+name: Pilot bug (Starter Kit 0.3)
+description: Something in a Starter Kit 0.3 pilot release (-pilot.N) does not work
+title: "[pilot] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Starter Kit 0.3 is released as a pilot without a full live test (ADR 0006 decision 11).
+        A report that stops a server from starting or loses data is fixed the same day; other breakage on a
+        supported framework goes into the next `pilot.N`. **A vulnerability goes through SECURITY.md, never here.**
+  - type: input
+    id: package
+    attributes: { label: Package and version, placeholder: "aeterna_core 0.3.0-pilot.1" }
+    validations: { required: true }
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      options:
+        - The server does not start, or a resource fails to start
+        - Data was lost or saved wrong
+        - Something does not work, the server keeps running
+        - Wrong text, layout or translation
+    validations: { required: true }
+  - type: input
+    id: build
+    attributes:
+      label: FXServer build, framework and version
+      placeholder: "FXServer b180 · Qbox 1.24.1 (or ESX Legacy 1.16.4 on b177)"
+    validations: { required: true }
+  - type: dropdown
+    id: install
+    attributes:
+      label: How it was installed
+      options:
+        - txAdmin recipe from this repository
+        - aeterna-starter-kit zip
+        - Single package zip
+        - Other (say how below)
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: "Expected vs actual, and the steps to get there. Paste console logs as text, not screenshots."
+    validations: { required: true }
+  - type: textarea
+    id: testkit
+    attributes:
+      label: F9 self-test result (optional)
+      description: "The summary line of `aeterna_testkit_run` or F9 Run all, and any FAIL rows."

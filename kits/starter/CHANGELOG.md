@@ -5,8 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.3.0-pilot.1] - 2026-12-06
 
-Versions: the five new packages start at 0.1.0. Packages that move to `AeternaCore.fw` need `aeterna_core` 0.3
-(ADR 0006 decision 12); release versions are set with the release.
+Pilot pre-release (ADR 0006 decision 11). Versions: the twelve 0.2 packages are `0.3.0-pilot.1`, the five new
+packages `0.1.0-pilot.1`, `nakara_tickets` and the devkit `0.2.0-pilot.1`. Packages that move to `AeternaCore.fw`
+need `aeterna_core` 0.3 (ADR 0006 decision 12). What was tested and what was not: the pilot table in
+[README.md](README.md#pilot). The zip holds the 15 resources of `resources.cfg`; `aeterna_gate` and `aeterna_pulse`
+need `nakara_tickets` and are released on their own.
 
 ### Added
 

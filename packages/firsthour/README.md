@@ -2,9 +2,10 @@
 
 A first-hour path for new players, written entirely in config: an ordered list of steps, a short hint for the current step, and a small reward when the path is finished. The server decides when a step is done; the client only shows the path ([spec](../../docs/specs/aeterna_firsthour.md) · [ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md)).
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.1.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 เส้นทางชั่วโมงแรกสำหรับผู้เล่นใหม่ ตั้งค่าทั้งหมดได้ในไฟล์ config: รายการขั้นตอนตามลำดับ คำใบ้สั้น ๆ สำหรับขั้นตอนปัจจุบัน และรางวัลเล็ก ๆ เมื่อทำครบ เซิร์ฟเวอร์เป็นผู้ตัดสินว่าขั้นตอนสำเร็จเมื่อใด ฝั่งผู้เล่นมีหน้าที่แสดงผลเท่านั้น
 
-**Pilot:** this package is part of Starter Kit 0.3, released as a pilot without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). Report breakage through the pilot bug template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
 
 ---
 

@@ -2,6 +2,8 @@
 
 A radial menu for the AETERNA Starter Kit: a ring of 4–8 slots around the screen centre, where a slot can open a second ring. Other resources add slots by export, with conditions that decide when each slot shows ([ADR 0005](../../docs/adr/0005-starter-kit-0-2.md) · [spec](../../docs/specs/aeterna_radial.md)).
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 เมนูวงกลมสำหรับชุด AETERNA Starter Kit: ช่องคำสั่ง 4–8 ช่องเรียงรอบกลางจอ ช่องหนึ่งเปิดวงที่สองได้ ทรัพยากรอื่นเพิ่มช่องผ่าน export พร้อมเงื่อนไขว่าช่องนั้นจะแสดงเมื่อใด
 
 ---

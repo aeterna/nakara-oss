@@ -62,3 +62,19 @@ bundles; the publish job waits for your approval in the `release` environment, t
 tags `<resource>@<version>`, and creates the GitHub release (and npm publish for devkit).
 Version + notes come from the package's `fxmanifest.lua`/`package.json` and its CHANGELOG — bump
 those in a normal PR first.
+
+### Pre-release (pilot)
+
+A version with a pre-release part (`0.3.0-pilot.1`, ADR 0006 decision 11) is released the same way. `release.yml`
+and `tickets-release.yml` then mark the GitHub release as a pre-release (never "latest"), the devkit goes to npm
+under the dist-tag named by the pre-release id (`pilot`, so `npm install` without a tag keeps the last stable
+version), and the release notes open with a Pilot banner (`pilotNotice` in `.github/scripts/oss-manifest.mjs`).
+The Pages site lists stable releases only.
+
+Starter Kit order, all from one `main` commit (`build-kit-zip.mjs` refuses a package tag on another commit, so
+nothing may merge into `main` until the kit zip is out):
+
+1. `release` for each package in `kits/starter/resources.cfg` (15), plus `gate`, `pulse` and `devkit`.
+2. `tickets-release` (tag `nakara-tickets@<version>`).
+3. `release` with `package` = `starter-kit` last.
+4. Check that each recipe URL under `recipes/` now downloads (`curl -sfI -L <url>`).

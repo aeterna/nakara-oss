@@ -2,6 +2,8 @@
 
 One button that tests a whole Starter Kit install: a menu that runs every self-test registered with `aeterna_core`, an eye-check card for tests that need a person, a player B invite for two-player tests, and a report you can attach to an issue as it is ([ADR 0005](../../docs/adr/0005-starter-kit-0-2.md) · [spec](../../docs/specs/aeterna_testkit.md)).
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 ปุ่มเดียวสำหรับทดสอบ Starter Kit ทั้งชุด: เมนูที่สั่งรัน self-test ทุกตัวที่ลงทะเบียนไว้กับ `aeterna_core` การ์ดให้คนดูและตอบในข้อที่ต้องใช้สายตา การชวนผู้เล่น B สำหรับข้อที่ต้องใช้สองคน และรายงานที่แนบกับ issue ได้ทันที
 
 ---

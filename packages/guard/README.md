@@ -5,6 +5,8 @@ server-to-client messages, per-player limits on explosions and entity creation, 
 record format, command tiers and an integrity watchdog ([spec](../../docs/specs/aeterna_guard.md) ·
 [ADR 0007](../../docs/adr/0007-nakara-guard.md) · [ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md)).
 
+**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.1.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 รูปแบบการป้องกันฝั่งเซิร์ฟเวอร์ที่ใช้กันทั่วไป รวมเป็นค่าตั้งต้นชุดเดียวที่มีเทสต์: วิธีลงทะเบียน net event อย่างปลอดภัย
 ข้อความจากเซิร์ฟเวอร์ถึงผู้เล่นแบบเจาะจงตัว เพดานระเบิดและการสร้าง entity ต่อผู้เล่น เพดานเงินพร้อมบัญชีการเคลื่อนไหว
 บันทึก audit รูปแบบเดียว ระดับสิทธิ์ของคำสั่ง และตัวเฝ้าความครบถ้วนของ resource
@@ -13,9 +15,6 @@ record format, command tiers and an integrity watchdog ([spec](../../docs/specs/
 turn `enforce` on for a check in `server.cfg`. Start in `observe`, read the audit for a few days, then raise limits or
 enforce.
 
-**Pilot:** this package is part of Starter Kit 0.3, released as a pilot without a full live test
-([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). Report breakage through the pilot
-bug template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
 
 ---
 
