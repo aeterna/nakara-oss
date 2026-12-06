@@ -1,6 +1,6 @@
 # Starter Kit 0.3 handoff (pilot)
 
-Status 2026-12-05: **P0 waits for the owner** (merge ADR 0006/0007 and PR #115) · **P1 done on `feat/kit03-p1`** (on top of P0; draft PR #116, H3 included). The owner passed G0 and chose a pilot release. Written by
+Status 2026-12-06: **P0 merged into `dev`** (PR #115, `3ecc3630`) · **P1 + P2 done on `feat/kit03-p1`** (PR #116 into `dev`, H3 included). The owner passed G0 and chose a pilot release. Written by
 Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the owner's plan doc "Nakara OSS — next"
 (sections "ตรวจแผน" and "Pilot release"). ADRs: [0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md),
 [0007](../adr/0007-nakara-guard.md). Event contract: [`docs/contracts/events.md`](../contracts/events.md).
@@ -9,11 +9,11 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 
 | Phase | What | State |
 |---|---|---|
-| P0 | ADR 0006 · ADR 0007 · event contract · specs · kit graph rows | done on branch `docs/kit03-p0-contracts` (PR #115) |
+| P0 | ADR 0006 · ADR 0007 · event contract · specs · kit graph rows | merged into `dev` 2026-12-06 (PR #115, squash `3ecc3630`) |
 | P0 code (W0) | Tickets schema + migration `0002_kit03` + route mounts + i18n sections + openapi; bridge `POST /bridge/v1/events` + `sendEvents`; `AeternaCore.fw` interface + conformance spec; devkit `doctor`/`scan` registration | done (W0a–W0d engineer runs, PR #115); local CI on `dece62fd` all pass |
 | P0 infra | ESX Legacy 1.16.x test server on pik-windows next to kit-test :30150 | up 2026-12-05: `aeterna-esx-test` :30160, ESX Legacy 1.16.4 on image b177 (ESX fails on b180, Lua 5.5), `[fatal]` 0; shared AETERNA test key |
 | P1 | lanes A B D1 D2 E F G H H′ I J K N L | done on branch `feat/kit03-p1` (engineer runs, one commit per run with `Delegated-Run`; 93 Delegated + 15 Exempt docs commits since P0). H3: ICU 79.1 word list (owner approved the download) + tests |
-| P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | full local CI passed once on `fd0048ad` (npm run ci · busted 1591/0 · nui 74/0 · kit graph · capability · DCO · tickets tsc · tickets vitest 452/452). Draft PR #116 (base = P0 branch; retarget to `dev` after #115 merges). Guard constant comparison: not done yet |
+| P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | full local CI passed once on `fd0048ad` (npm run ci · busted 1591/0 · nui 74/0 · kit graph · capability · DCO · tickets tsc · tickets vitest 452/452). PR #116 rebased onto `dev` after #115 (tree unchanged). Guard constant comparison: done 2026-12-06, no private constant reused (Log) |
 | P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | waits |
 | P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | waits |
 | P5 | bug loop → `pilot.N` → `0.3.0` | waits |
@@ -29,7 +29,7 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 
 ## Waiting on the owner
 
-- Merge ADR 0006 and ADR 0007 (proposed until merged) and PR #115 (P0). P2 opens one PR from `feat/kit03-p1` after it.
+- Merge PR #116 (P1).
 - `aeterna_thai`: a second Thai font family or not; IBM Plex font name question; (spec items marked "owner decides").
 
 ## Not yet tested on a real FXServer (P3 must measure)
@@ -100,3 +100,13 @@ until the P0 pull request merges.
   Tests with the real list from engineer run 20261205-135410-94d7b0 (`spec/words.test.js`, in `test:nui`). Full local
   CI again on `028b689e`: every command exit 0 (busted 1591/0 · nui 85/0 · tickets vitest 452/452 · safety 0 errors).
 - 2026-12-05 — The owner chose to keep the full ICU 79.1 word list (26,383 words, 625 KB). Spec § Dictionary updated.
+- 2026-12-06 — The owner said merge: PR #115 squash-merged into `dev` (`3ecc3630`, owner's-own-PR bypass; every
+  required check green). `feat/kit03-p1` rebased onto it with `git rebase --onto` (113 commits, tree byte-identical to
+  `44a51a31`); PR #116 now targets `dev`.
+- 2026-12-06 — Guard constant comparison against the private code (`nakara-city` `origin/dev` `3fca5dab1`, read on
+  the maintainer's machine; nothing copied): explosions 5 per 10 s here vs a different private value; entities 30 per
+  10 s vs a different private value; event default 10 per 10 s vs a different private default; no money caps per call
+  or per window exist privately (the one equal number, 200,000, is a private per-day income cap in another unit and
+  meaning). Only the 10 s window is shared, a common default. The 94 string literals in `packages/guard` that also
+  appear privately are FiveM natives, event names and plain words (`explosionEvent`, `entityCreating`, `string`, …).
+  No kit package name collides with a private resource.
