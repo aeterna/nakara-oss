@@ -11,6 +11,7 @@ One button that tests a whole Starter Kit install: a menu that runs every self-t
 - **It judges nothing (ไม่ตัดสินผลเอง):** `aeterna_core` owns the registry, the run lock, the destructive gate and every result state. This package is the menu, the eye card, the player B invite and the report.
 - **Menu (เมนู):** a `lg` `aeterna_uikit` panel with the kit versions, the destructive gate of the last run, player B status, progress, counts, one row per suite (`passed/total`, PASS · SKIP · MOCK count as passed), and the buttons Run all · Invite player B · Cancel run (your own run only) · Show report. Picking a suite opens its tests. While another run holds `aeterna_core`, the menu shows the phase and seconds of that run and never a name.
 - **Eye card (การ์ดตรวจด้วยตา):** a small card in the lower left corner (360 px) with the question, "Normally you will see: …" and Pass · Doesn't match · Skip. It takes focus as an `aeterna_core` overlay, so an open phone or panel stays open and gets its focus back after the answer. ESC = Skip. Skip, ESC and no answer are GAP, never SKIP.
+- **Watch card and review card (การ์ดเฝ้าดูและการ์ดตรวจทาน):** a role-A card counts down `Config.eye.watchSeconds` and moves on by itself unless the presser chooses Doesn't match or Skip (Next or Enter sends early). At the end of the run one centred review card lists every look, each row starting as Pass and cycling Pass · Doesn't match · Skip; one **Pass** accepts them all, and ESC leaves them to GAP.
 - **Player B (ผู้เล่น B):** type a server id in the invite panel the server opens; that player sees a confirm with no names on either side, and can leave the role at any time with the key mapping `+aeterna_testkit_leave` or by disconnecting. Without B, every two-player test is GAP `needs player B`.
 - **Report (รายงาน):** JSON (`aeterna_testkit.report/1`, [schema](schema/report-1.schema.json)) and Markdown, printed to the server console and saved to `reports/latest.json` and `reports/latest.md` (each run overwrites both). The name to attach it under is `kit-<core version>-<runId>.md`.
 - **Deliberate limits (ขอบเขตที่จำกัดไว้):** no run history beyond the last report, no upload, no scheduled runs, no single eye test from chat. It registers no self-tests of its own in 0.1.0.
@@ -45,6 +46,7 @@ Tests that give a real player items or write a real player's stored data run onl
 | Key | Default | Meaning / ความหมาย |
 |---|---|---|
 | `Config.inviteSeconds` | `30` | Seconds an invite to player B waits for an answer (`10–120`) / เวลารอคำตอบจากผู้เล่น B (วินาที) |
+| `Config.eye.watchSeconds` | `6` | Seconds a role-A eye card waits before it moves on by itself (`2–30`) / เวลารอการ์ดตรวจด้วยตาของผู้เล่น A ก่อนไปต่อเอง (วินาที) |
 | `Config.menuEntry` | `true` | Adds an entry to the `aeterna_uikit` menu (ACE `aeterna.testkit.run`) besides the key mapping / เพิ่มรายการในเมนูของ `aeterna_uikit` |
 | `Config.printReport` | `'md'` | What a menu run prints to the server console when it ends: `'md'` · `'json'` · `'none'` / สิ่งที่พิมพ์ลงคอนโซลเมื่อรันจากเมนูจบ |
 
@@ -83,7 +85,7 @@ aeterna_testkit_run --only aeterna_phonekit
 | Export | Side | Returns | Notes |
 |---|---|---|---|
 | `exports.aeterna_testkit:lastReport()` | server | table or nil | The last report as the JSON table (already scrubbed; unknown values are absent) |
-| `exports.aeterna_testkit:isOpen()` | client | boolean | Whether the eye card is showing |
+| `exports.aeterna_testkit:isOpen()` | client | boolean | Whether an eye card or the review card is showing |
 
 No export starts a run: runs start from the ACE-checked menu, the console command, or `exports.aeterna_core:startRun` directly.
 
@@ -107,7 +109,7 @@ What this resource is allowed to do to your server, from [`oss.json`](oss.json).
 | Convars written | none |
 | Server net events (accepted from clients) | `aeterna_testkit:sv:open`, `aeterna_testkit:sv:inviteAnswer`, `aeterna_testkit:sv:leave`, `aeterna_testkit:sv:env` |
 | Client net events (accepted from the server) | `aeterna_testkit:cl:invite`, `aeterna_testkit:cl:role`, `aeterna_testkit:cl:askEnv` |
-| NUI | yes (the eye card) |
+| NUI | yes (the eye card and the review card) |
 | Database tables | none (no DDL) |
 | Files written | `reports/latest.json`, `reports/latest.md` |
 
@@ -138,7 +140,7 @@ Registered with `aeterna_core` on start like every kit package, and run from thi
 | `aeterna_testkit.report_schema` | headless | 1 | A sample run builds JSON with exactly the keys of `schema/report-1.schema.json` (top level, `env`, `counts`, each row) and Markdown that ends with the footer |
 | `aeterna_testkit.save` | headless | 1 | `reports/latest.json` and `reports/latest.md` read back as a report (JSON with the report schema id, Markdown with the report header) |
 | `aeterna_testkit.env` | headless, `side = 'client'` | 1 | Player A's askEnv reply (game build and resolution) passes the schema the server checks `aeterna_testkit:sv:env` with |
-| `aeterna_testkit.eye_card` | eye | 1 | The person sees the card in the lower left corner with a question and Pass, Doesn't match, Skip, over the menu panel that stays open |
+| `aeterna_testkit.eye_card` | eye | 1 | The person sees the card in the lower left corner with a question, a countdown and Next, Doesn't match, Skip, over the menu panel that stays open |
 | `aeterna_testkit.eye_card_b` | eye | 2 | Player B sees the same card, headed "as player B" |
 
 `save` only reads: a write inside a test could race the report a finishing run saves. Before the first finished run it is SKIP `no report yet`.

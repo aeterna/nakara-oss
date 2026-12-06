@@ -14,6 +14,9 @@ All notable changes to `aeterna_core` are documented here. The format follows
 
 ### Added
 
+- Eye review: role A can answer `seen` to a single eye card, and core then sends one review card
+  (`aeterna_core:cl:eyeReview`) for every held row, answered once through `answerEyeReview` with
+  `pass`/`mismatch`/`skip`.
 - fw bridge adapters and money hooks: `aeterna_core:fw:moneyChanged` after each successful
   `AeternaCore.fw.money.add`/`remove`, and one pre-check hook through `AeternaCore.fw.setMoneyCheck` /
   `exports.aeterna_core:fw_set_money_check` (refusal returns `false, 'refused'`; a hook error fails open with one
