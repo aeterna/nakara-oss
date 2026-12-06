@@ -389,12 +389,25 @@ before its timeout, and every report passes the judging rules above.
 4. `eye`: the owner sets up what the person must look at, then calls the client `reportSelftest` with `ok = 'ready'`
    (accepted only by the client export and only for `eye` tests; the server export refuses it). Core's client fires client-local
    `aeterna_core:eyeAsk` → `(runId, name, { ask, expect, role })`, which `aeterna_testkit` shows as a card. The answer
-   comes back through client export `answerEye(runId, name, answer)` with `answer = 'pass' | 'mismatch' | 'skip'`,
+   comes back through client export `answerEye(runId, name, answer)` with `answer = 'pass' | 'mismatch' | 'skip' | 'seen'`,
    sent as `aeterna_core:sv:eyeAnswer`. `pass` → PASS, `mismatch` → FAIL `tester saw something else`, `skip` → GAP
-   `skipped by the tester`, no answer in 120 s → GAP `no answer`. Without `aeterna_testkit` nobody listens to
+   `skipped by the tester`, no answer in 120 s → GAP `no answer`. `seen` (role A only; B's `seen` is dropped) ends the
+   test for the run's order — `selftestEnd` fires and the next test starts — but holds its row: the row is judged by
+   the eye review below. Without `aeterna_testkit` nobody listens to
    `eyeAsk`, so eye tests end as GAP. Before `ready`, the owner may end an eye test itself with `'skip'` (with a reason,
    for example a config that turns the feature off) or `'fail'` (it could not set up the view); `pass` and `mock` from
    the owner, and anything after `ready`, are dropped: only the person judges what they see.
+**Eye review (one answer for many looks).** After the last role-A `eye` test of phase `client` (before the
+`players = 2` tests), if any rows are held, server → client A `aeterna_core:cl:eyeReview` with
+`{ runId, items = [{ name, ask, expect }] }` (≤ 64 items, in run order); core's client fires client-local
+`aeterna_core:eyeReview` → `(runId, items)`, which `aeterna_testkit` shows as one review card. The person answers once
+through client export `answerEyeReview(runId, answers)` with `answers = { [name] = 'pass' | 'mismatch' | 'skip' }`,
+sent as `aeterna_core:sv:eyeReview`. Each held row then settles like a single answer (`pass` → PASS, `mismatch` → FAIL
+`tester saw something else`, `skip` → GAP `skipped by the tester`). A held row missing from `answers`, a name that was
+not held (dropped), no review answer within 120 s (GAP `no answer`), A leaving (GAP `player left`) and a cancelled run
+(GAP `run cancelled`) settle every row still held. A second review answer for the same run is dropped. Held rows are
+not counted in `runStatus().done` until they settle. The run deadline adds 120 s when a review is sent.
+
 5. When a test ends for any reason, server → client `aeterna_core:cl:selftestEnd` and client-local
    `aeterna_core:selftestEnd` → `(runId, name)` let the owner tear down what it opened (close the phone, delete the
    prop). Owners must tear down on this event even when they never reported.
@@ -499,9 +512,12 @@ applies after the package restarts or the player reconnects.
 | `aeterna_core:cl:selftest` | server → client | `{ runId: string ≤ 24, name: string ≤ 96, kind: enum headless/mock/ped/eye, role: enum A/B, timeout: integer, destructive: boolean, expect?: string ≤ 240 (client tests that set it), ask?: string ≤ 160 (eye only) }` | — |
 | `aeterna_core:cl:selftestEnd` | server → client | `{ runId, name }` | — |
 | `aeterna_core:sv:selftestResult` | client → server | `{ runId: string ≤ 24, name: string ≤ 96, state: enum pass/fail/skip/mock/ready, detail: string ≤ 300 optional, restored: boolean optional, wrote: boolean optional, step: integer 1–99 optional, expected: string ≤ 80 optional }` | 20 / 10000 ms |
-| `aeterna_core:sv:eyeAnswer` | client → server | `{ runId: string ≤ 24, name: string ≤ 96, answer: enum pass/mismatch/skip }` | 5 / 5000 ms |
+| `aeterna_core:sv:eyeAnswer` | client → server | `{ runId: string ≤ 24, name: string ≤ 96, answer: enum pass/mismatch/skip/seen }` | 5 / 5000 ms |
+| `aeterna_core:cl:eyeReview` | server → client | `{ runId: string ≤ 24, items: array ≤ 64 of { name: string ≤ 96, ask: string ≤ 160, expect: string ≤ 240 } }` | — |
+| `aeterna_core:sv:eyeReview` | client → server | `{ runId: string ≤ 24, answers: map name (string ≤ 96) → enum pass/mismatch/skip, ≤ 64 entries }` | 3 / 5000 ms |
 | `aeterna_core:selftest` | server-local and client-local | `(runId, name, ctx)` | — |
 | `aeterna_core:eyeAsk` | client-local | `(runId, name, { ask, expect, role })` | — |
+| `aeterna_core:eyeReview` | client-local | `(runId, items)` | — |
 | `aeterna_core:selftestEnd` | client-local | `(runId, name)` | — |
 | `aeterna_core:selftest:add` · `:none` | server-local | above | — |
 | `aeterna_core:selftest:report` | server-local and client-local | above | — |
@@ -529,7 +545,7 @@ to in the current run.
 { "http": [], "commands": [], "registeredCommands": ["aeterna_core_selftest"],
   "convars": { "read": ["aeterna_locale", "aeterna_timezone", "aeterna_theme", "aeterna_core_log_level",
                         "aeterna_theme_preset", "aeterna_core_allow_destructive", "sv_master1"], "write": [] },
-  "netEvents": { "server": ["aeterna_core:sv:selftestResult", "aeterna_core:sv:eyeAnswer"],
+  "netEvents": { "server": ["aeterna_core:sv:selftestResult", "aeterna_core:sv:eyeAnswer", "aeterna_core:sv:eyeReview"],
                  "client": ["aeterna_core:cl:selftest", "aeterna_core:cl:selftestEnd"] },
   "nui": true, "db": { "tables": [], "ddl": false }, "files": { "write": [] } }
 ```
