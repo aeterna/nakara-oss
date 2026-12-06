@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { getSettings, updateSettings, TicketError, type TicketsDb } from '@nakara-tickets/db';
+import { getSettings, updateSettings, TicketError, writeAudit, type TicketsDb } from '@nakara-tickets/db';
 
 const snowflakeRegex = /^[0-9]{17,20}$/;
 
@@ -55,7 +55,33 @@ export default async function (app: FastifyInstance) {
       }
 
       try {
+        const before = await getSettings(db, req.guildId);
         const updated = await updateSettings(db, req.guildId, parsed.data);
+
+        const changedFields: string[] = [];
+        if (parsed.data.locale !== before.locale) changedFields.push('locale');
+        if (parsed.data.retentionDays !== before.retention_days) {
+          changedFields.push('retentionDays');
+        }
+        if ((parsed.data.logChannelId ?? null) !== (before.log_channel_id ?? null)) {
+          changedFields.push('logChannelId');
+        }
+        if (parsed.data.ratingDm !== before.rating_dm) changedFields.push('ratingDm');
+        if (
+          Object.prototype.hasOwnProperty.call(parsed.data, 'privacyPolicyUrl') &&
+          (parsed.data.privacyPolicyUrl ?? null) !== (before.privacy_policy_url ?? null)
+        ) {
+          changedFields.push('privacyPolicyUrl');
+        }
+
+        await writeAudit(db, {
+          guildId: req.guildId,
+          actorId: req.user.id,
+          kind: 'settings.update',
+          target: req.guildId,
+          detail: { fields: changedFields },
+        });
+
         return reply.send(updated);
       } catch (err: any) {
         if (

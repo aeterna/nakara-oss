@@ -1,5 +1,5 @@
 import { capMatches } from '../capabilities.js';
-import { literal, netRegistrations, partsText } from './util.js';
+import { isGuardLibrary, literal, netRegistrations, partsText } from './util.js';
 
 export default {
   id: 'undeclared-net-event',
@@ -11,7 +11,10 @@ export default {
   check(f, rctx, emit) {
     for (const reg of netRegistrations(f)) {
       const name = literal(reg.name);
-      if (name === null) { emit(reg.line, `${reg.api}('${partsText(reg.name)}') — event name built at runtime; use a literal`); continue; }
+      if (name === null) {
+        if (!isGuardLibrary(f, rctx)) emit(reg.line, `${reg.api}('${partsText(reg.name)}') — event name built at runtime; use a literal`);
+        continue;
+      }
       const sides = [];
       if (f.isServer) sides.push('server');
       if (f.isClient) sides.push('client');

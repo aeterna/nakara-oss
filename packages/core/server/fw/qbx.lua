@@ -1,17 +1,205 @@
--- aeterna_core fw: qbx adapter placeholder; lane D1 fills in the qbx_core calls.
+-- aeterna_core fw: qbx adapter for qbx_core 1.23.x. Export calls happen at run time, only while the
+-- resource is started; no qbx_core or ox_inventory code is copied into this repository.
 
 AeternaCore = AeternaCore or {}
 AeternaCore._fwAdapters = AeternaCore._fwAdapters or {}
 
 local Adapter = {}
 
-function Adapter.player() return nil end
-function Adapter.moneyGet() return nil, 'unsupported' end
-function Adapter.moneyAdd() return false, 'unsupported' end
-function Adapter.moneyRemove() return false, 'unsupported' end
-function Adapter.itemCount() return 0, 'unsupported' end
-function Adapter.itemAdd() return false, 'unsupported' end
-function Adapter.itemRemove() return false, 'unsupported' end
+local function started(name)
+    if type(GetResourceState) ~= 'function' then return false end
+    local ok, state = pcall(GetResourceState, name)
+    return ok and state == 'started'
+end
+
+local function warn(msg, fields)
+    if AeternaCore.log and type(AeternaCore.log.warn) == 'function' then
+        AeternaCore.log.warn(msg, fields)
+    end
+end
+
+local function validMoneyAmount(amount)
+    return type(amount) == 'number' and amount == amount and amount ~= math.huge and amount ~= -math.huge
+        and math.floor(amount) == amount and amount >= 1 and amount <= 1000000000
+end
+
+local function validItemCount(count)
+    return type(count) == 'number' and count == count and count ~= math.huge and count ~= -math.huge
+        and math.floor(count) == count and count >= 1 and count <= 1000
+end
+
+local function validItemName(name)
+    return type(name) == 'string' and #name >= 1 and #name <= 64 and name:match('^[%w_%-%.]+$') ~= nil
+end
+
+-- A loaded qbx player, or nil, err. A started qbx_core always exports GetPlayer; the missing-export
+-- fallback only covers a resource state that claims started without a usable bridge (and the test harness).
+local function playerObject(src)
+    local id = tonumber(src)
+    if not id then return nil, 'no_player' end
+    if not started('qbx_core') then return nil, 'framework' end
+    local ok, player = pcall(function() return exports.qbx_core:GetPlayer(id) end)
+    if not ok then
+        local text = tostring(player)
+        if text:find('No such export', 1, true) then return nil, 'unsupported' end
+        warn('qbx_core GetPlayer failed', { src = tostring(id), err = text })
+        return nil, 'framework'
+    end
+    if type(player) ~= 'table' then return nil, 'no_player' end
+    return player
+end
+
+local function readMoney(player, account)
+    local functions = type(player.Functions) == 'table' and player.Functions or nil
+    if functions and type(functions.GetMoney) == 'function' then
+        -- verify in live test: qbx Functions.GetMoney returns the account balance.
+        local ok, value = pcall(functions.GetMoney, account)
+        if ok then return tonumber(value) end
+        return nil
+    end
+    local data = type(player.PlayerData) == 'table' and player.PlayerData or nil
+    local money = data and data.money
+    if type(money) == 'table' then return tonumber(money[account]) end
+    return nil
+end
+
+local function moneyFunction(player, name)
+    local functions = type(player.Functions) == 'table' and player.Functions or nil
+    if functions and type(functions[name]) == 'function' then return functions[name] end
+    return nil
+end
+
+function Adapter.player(src)
+    local player = playerObject(src)
+    if not player then return nil end
+    local data = type(player.PlayerData) == 'table' and player.PlayerData or {}
+    local charinfo = type(data.charinfo) == 'table' and data.charinfo or {}
+    local name = ((charinfo.firstname or '') .. ' ' .. (charinfo.lastname or '')):match('^%s*(.-)%s*$')
+    if name == '' and type(GetPlayerName) == 'function' then
+        name = GetPlayerName(tonumber(src) or src) or ''
+    end
+    -- verify in live test: qbx PlayerData.job carries { name, label, grade = { level, name }, onduty }.
+    local job = type(data.job) == 'table' and data.job or {}
+    local grade = job.grade
+    local gradeLevel, gradeLabel = 0, ''
+    if type(grade) == 'table' then
+        gradeLevel = tonumber(grade.level) or 0
+        gradeLabel = type(grade.name) == 'string' and grade.name or ''
+    else
+        gradeLevel = tonumber(grade) or 0
+    end
+    return {
+        src = tonumber(src) or src,
+        citizenid = data.citizenid,
+        name = name,
+        job = {
+            name = type(job.name) == 'string' and job.name or 'unemployed',
+            label = type(job.label) == 'string' and job.label or 'Unemployed',
+            grade = gradeLevel,
+            gradeLabel = gradeLabel,
+            onDuty = job.onduty == true,
+        },
+    }
+end
+
+function Adapter.moneyGet(src, account)
+    if account ~= 'cash' and account ~= 'bank' then return nil, 'bad_account' end
+    local player, err = playerObject(src)
+    if not player then return nil, err or 'no_player' end
+    local balance = readMoney(player, account)
+    if balance == nil then return nil, 'framework' end
+    return balance
+end
+
+function Adapter.moneyAdd(src, account, amount, reason)
+    if account ~= 'cash' and account ~= 'bank' then return false, 'bad_account' end
+    if not validMoneyAmount(amount) then return false, 'bad_amount' end
+    local player, err = playerObject(src)
+    if not player then return false, err or 'no_player' end
+    local add = moneyFunction(player, 'AddMoney')
+    if not add then return false, 'framework' end
+    -- verify in live test: qbx Functions.AddMoney returns true on success (and nothing on failure).
+    local ok, result = pcall(add, account, amount, reason)
+    if not ok or result == false then
+        if not ok then warn('qbx_core AddMoney failed', { src = tostring(src), err = tostring(result) }) end
+        return false, 'framework'
+    end
+    return true
+end
+
+function Adapter.moneyRemove(src, account, amount, reason)
+    if account ~= 'cash' and account ~= 'bank' then return false, 'bad_account' end
+    if not validMoneyAmount(amount) then return false, 'bad_amount' end
+    local player, err = playerObject(src)
+    if not player then return false, err or 'no_player' end
+    local balance = readMoney(player, account)
+    if balance == nil then return false, 'framework' end
+    if balance < amount then return false, 'insufficient' end
+    local remove = moneyFunction(player, 'RemoveMoney')
+    if not remove then return false, 'framework' end
+    -- verify in live test: qbx Functions.RemoveMoney returns true on success (and nothing on failure).
+    local ok, result = pcall(remove, account, amount, reason)
+    if not ok or result == false then
+        if not ok then warn('qbx_core RemoveMoney failed', { src = tostring(src), err = tostring(result) }) end
+        return false, 'framework'
+    end
+    return true
+end
+
+local function oxStarted()
+    return started('ox_inventory')
+end
+
+function Adapter.itemCount(src, name)
+    if not started('qbx_core') then return 0, 'framework' end
+    if not validItemName(name) then return 0, 'bad_item' end
+    if not oxStarted() then return 0, 'unsupported' end
+    -- verify in live test: ox_inventory Search(src, 'count', name) returns the carried count.
+    local ok, count = pcall(function() return exports.ox_inventory:Search(src, 'count', name) end)
+    if not ok then
+        warn('ox_inventory Search failed', { src = tostring(src), item = name, err = tostring(count) })
+        return 0, 'framework'
+    end
+    return tonumber(count) or 0
+end
+
+function Adapter.itemAdd(src, name, count, metadata)
+    if not started('qbx_core') then return false, 'framework' end
+    if not validItemName(name) then return false, 'bad_item' end
+    if not validItemCount(count) then return false, 'bad_amount' end
+    if not oxStarted() then return false, 'unsupported' end
+    -- verify in live test: ox_inventory CanCarryItem(src, name, count) returns false when full.
+    local okCan, can = pcall(function() return exports.ox_inventory:CanCarryItem(src, name, count) end)
+    if not okCan then
+        warn('ox_inventory CanCarryItem failed', { src = tostring(src), item = name, err = tostring(can) })
+        return false, 'framework'
+    end
+    if can == false then return false, 'full' end
+    local okAdd, added = pcall(function() return exports.ox_inventory:AddItem(src, name, count, metadata) end)
+    if not okAdd then
+        warn('ox_inventory AddItem failed', { src = tostring(src), item = name, err = tostring(added) })
+        return false, 'framework'
+    end
+    if added == false then return false, 'framework' end
+    return true
+end
+
+function Adapter.itemRemove(src, name, count)
+    if not started('qbx_core') then return false, 'framework' end
+    if not validItemName(name) then return false, 'bad_item' end
+    if not validItemCount(count) then return false, 'bad_amount' end
+    if not oxStarted() then return false, 'unsupported' end
+    local current, err = Adapter.itemCount(src, name)
+    if err then return false, err end
+    if current < count then return false, 'insufficient' end
+    local ok, removed = pcall(function() return exports.ox_inventory:RemoveItem(src, name, count) end)
+    if not ok then
+        warn('ox_inventory RemoveItem failed', { src = tostring(src), item = name, err = tostring(removed) })
+        return false, 'framework'
+    end
+    if removed == false then return false, 'framework' end
+    return true
+end
 
 AeternaCore._fwAdapters.qbx = Adapter
 return Adapter

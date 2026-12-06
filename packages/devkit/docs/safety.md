@@ -125,6 +125,8 @@ for them (`invalid-allow`).
 | `undeclared-file-write` | `SaveResourceFile` — a literal path, or a path built from a literal prefix that a declared glob covers (`'photos/' .. id .. '.jpg'` with `photos/*`); a prefix containing `..` or starting with `/` is refused; writing into any resource but `GetCurrentResourceName()` is always an error | `capabilities.files.write` |
 | `undeclared-db` | table names after `FROM`/`INTO`/`UPDATE`/`JOIN`/`TABLE` in SQL string literals of server-side code and `.sql` files (best effort; CTE names, `ON DUPLICATE KEY UPDATE`, `FROM JSON_TABLE(…)` excluded); `CREATE`/`ALTER`/`DROP`/`TRUNCATE`/`RENAME`; SQL with a table appended at runtime is a warning | `capabilities.db.tables`, `capabilities.db.ddl: true` |
 
+`AeternaGuard.event(name, schema, opts, handler)` and `AeternaGuard.command(name, tier, handler)` count as `RegisterNetEvent` and `RegisterCommand`: the first argument is checked against `netEvents.*` / `registeredCommands`, and a non-literal name is reported as built at runtime. `AeternaGuard.event` is treated as rate limited, because the library rate-limits every call. The library's own `lib/server.lua` in a resource whose `oss.json` `resource` is `aeterna_guard` registers events and commands from its parameters, so its runtime-built names are not reported; no other file or resource is exempt.
+
 Values must be literal or resolvable: a string literal, concatenation of literals, `('…%s'):format()`
 with the variable parts treated as unknown, an identifier or `Config.x` assigned exactly once from a
 literal (in the same file, or for `Config.x`-style dotted keys anywhere in the resource). A name or

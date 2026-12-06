@@ -1,22 +1,7 @@
-import path from 'node:path';
-import { walk } from '../fs.js';
+import { scanFolder } from '../scan/index.js';
 
-// `fivem-devkit scan` walks a resource folder. The checks land in Kit 0.3 lane I; until then the
-// command still refuses to call a folder clean: escrowed .fxap files are reported as not scanned.
-const FXAP = ['.fxap'];
-
+// `fivem-devkit scan <folder>` keeps the run contract { findings, exitCode, notScanned } and
+// reports escrowed and unreadable files as "not scanned" instead of guessing they are clean.
 export async function run({ cwd = process.cwd(), args = [] } = {}) {
-  const folder = path.resolve(cwd, args[0] ?? '.');
-  const notScanned = walk(folder, { exts: FXAP }).length;
-  return {
-    findings: [
-      {
-        id: 'not-implemented',
-        severity: 'info',
-        message: 'scan: checks arrive in Kit 0.3 lane I',
-      },
-    ],
-    exitCode: 0,
-    notScanned,
-  };
+  return scanFolder({ cwd, folder: args[0] ?? '.' });
 }

@@ -6,6 +6,8 @@ All notable changes to `aeterna_notify` are documented here. The format follows
 
 ## Unreleased
 
+- MOTD loading now goes through `AeternaCore.fw` (needs `aeterna_core` 0.3): the server listens to `aeterna_core:fw:playerLoaded` and relays it to that client as `aeterna_notify:cl:playerLoaded`. The client no longer checks or listens to a framework directly, so ESX and standalone servers get the same MOTD behaviour through the bridge.
+
 ## [0.2.0] - 2026-11-23
 
 - `motion_reduced` forces the page's reduced-motion rules for its run (`selftest:motion`, `:root.reduce-motion`) and takes them off at the end; the card used to ask for a Windows setting the tester could not see (found on a live run: no answer twice; owner 2026-11-23: no manual steps). Agent: Claude Code - Claude Opus 5.5.

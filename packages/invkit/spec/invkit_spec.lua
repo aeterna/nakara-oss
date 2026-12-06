@@ -14,7 +14,7 @@ describe('aeterna_invkit', function()
             L = assert(loadfile(DIR .. '/shared/logic/invkit.lua'))()
         end)
 
-        it('1a. builds character and account stash ids when qbx_core is started', function()
+        it('1a. builds character and account stash ids when a character is loaded', function()
             local charId = L.stashId('character', {
                 qbxStarted = true,
                 citizenid = 'CIT9001',
@@ -30,7 +30,7 @@ describe('aeterna_invkit', function()
             assert.are.equal('aeterna_stash:a:9f8e7d6c5b4a', accId)
         end)
 
-        it('1b. uses license identifier for both scopes when qbx_core is not started', function()
+        it('1b. uses license identifier for both scopes when no character is loaded', function()
             local charNoQbx = L.stashId('character', {
                 qbxStarted = false,
                 citizenid = 'CIT9001',
@@ -457,6 +457,43 @@ describe('aeterna_invkit', function()
             assert.are.equal(1, #warns)
         end)
 
+        it('6d. server: standalone ignores the bridge citizenid and keys the character stash by license', function()
+            natives.reset({ resource = 'aeterna_invkit', side = 'server', invoker = 'house_res' })
+            natives.stub('GetResourceState', function() return 'missing' end)
+            natives.stub('GetPlayerIdentifierByType', function() return 'license:lic_1' end)
+            natives.stub('AeternaCore', {
+                log = {
+                    debug = function() end,
+                    info = function() end,
+                    warn = function() end,
+                    error = function() end,
+                },
+                t = function(k) return k end,
+                lang = function() return 'en' end,
+                rateLimit = function() return true end,
+                fw = {
+                    name = function() return 'standalone' end,
+                    player = function() return { citizenid = 'CIT_STANDALONE' } end,
+                },
+            })
+            natives.spy('RegisterCommand')
+            natives.stub_export('aeterna_core', 'addSelftest', function() return true end)
+            local res = resource.load_resource(DIR, 'server')
+            local core = AeternaCore
+
+            -- standalone: citizenid is nil and qbxStarted is false, so both scopes keep the license key
+            assert.are.equal('aeterna_stash:c:lic_1', res.exports.stashId(1, 'character'))
+            assert.are.equal('aeterna_stash:a:lic_1', res.exports.stashId(1, 'account'))
+
+            -- a framework with a loaded player keys the character stash by citizenid
+            core.fw.name = function() return 'qbx' end
+            assert.are.equal('aeterna_stash:c:CIT_STANDALONE', res.exports.stashId(1, 'character'))
+
+            -- a framework with no loaded player falls back to the license
+            core.fw.player = function() return nil end
+            assert.are.equal('aeterna_stash:c:lic_1', res.exports.stashId(1, 'character'))
+        end)
+
         it('6b. server: opens stashes, checks distance, and runs usable item flow with ox_inventory', function()
             natives.reset({
                 resource = 'aeterna_invkit',
@@ -478,9 +515,6 @@ describe('aeterna_invkit', function()
                 if name == 'ox_inventory' then
                     return oxStarted and 'started' or 'missing'
                 end
-                if name == 'qbx_core' then
-                    return 'started'
-                end
                 return 'missing'
             end)
             natives.stub('GetPlayerIdentifiers', function(src)
@@ -489,8 +523,8 @@ describe('aeterna_invkit', function()
             natives.stub('GetPlayerPed', function(src) return tonumber(src) end)
             natives.spy('RegisterCommand')
 
-            natives.stub_export('qbx_core', 'GetPlayer', function(src)
-                return { PlayerData = { citizenid = 'CID_' .. tostring(src) } }
+            natives.stub_export('aeterna_core', 'fw_player', function(src)
+                return { citizenid = 'CID_' .. tostring(src) }
             end)
             natives.stub_export('ox_inventory', 'RegisterStash', function(id, label, slots, maxWeight, owner)
                 registeredStashes[#registeredStashes + 1] = {
@@ -533,6 +567,13 @@ describe('aeterna_invkit', function()
 
             assert.are.equal('aeterna_stash:c:CID_1', api.stashId(1, 'character'))
             assert.are.equal('aeterna_stash:a:lic_1', api.stashId(1, 'account'))
+
+            -- no bridge player: character scope falls back to the license, as before
+            natives.stub_export('aeterna_core', 'fw_player', function() return nil end)
+            assert.are.equal('aeterna_stash:c:lic_1', api.stashId(1, 'character'))
+            natives.stub_export('aeterna_core', 'fw_player', function(src)
+                return { citizenid = 'CID_' .. tostring(src) }
+            end)
 
             -- openStash registers on first open only, and bypasses distance check
             assert.is_true(api.openStash(1))

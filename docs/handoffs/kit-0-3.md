@@ -1,6 +1,6 @@
 # Starter Kit 0.3 handoff (pilot)
 
-Status 2026-12-05: **P0 done on the branch, waiting for the owner** (merge ADR 0006/0007 and PR #115). The owner passed G0 and chose a pilot release. Written by
+Status 2026-12-06: **P0 merged into `dev`** (PR #115, `3ecc3630`) · **P1 + P2 done on `feat/kit03-p1`** (PR #116 into `dev`, H3 included). The owner passed G0 and chose a pilot release. Written by
 Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the owner's plan doc "Nakara OSS — next"
 (sections "ตรวจแผน" and "Pilot release"). ADRs: [0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md),
 [0007](../adr/0007-nakara-guard.md). Event contract: [`docs/contracts/events.md`](../contracts/events.md).
@@ -9,11 +9,11 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 
 | Phase | What | State |
 |---|---|---|
-| P0 | ADR 0006 · ADR 0007 · event contract · specs · kit graph rows | done on branch `docs/kit03-p0-contracts` (PR #115) |
+| P0 | ADR 0006 · ADR 0007 · event contract · specs · kit graph rows | merged into `dev` 2026-12-06 (PR #115, squash `3ecc3630`) |
 | P0 code (W0) | Tickets schema + migration `0002_kit03` + route mounts + i18n sections + openapi; bridge `POST /bridge/v1/events` + `sendEvents`; `AeternaCore.fw` interface + conformance spec; devkit `doctor`/`scan` registration | done (W0a–W0d engineer runs, PR #115); local CI on `dece62fd` all pass |
 | P0 infra | ESX Legacy 1.16.x test server on pik-windows next to kit-test :30150 | up 2026-12-05: `aeterna-esx-test` :30160, ESX Legacy 1.16.4 on image b177 (ESX fails on b180, Lua 5.5), `[fatal]` 0; shared AETERNA test key |
-| P1 | lanes A B D1 D2 E F G H H′ I J K N L | waits for P0 |
-| P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | waits |
+| P1 | lanes A B D1 D2 E F G H H′ I J K N L | done on branch `feat/kit03-p1` (engineer runs, one commit per run with `Delegated-Run`; 93 Delegated + 15 Exempt docs commits since P0). H3: ICU 79.1 word list (owner approved the download) + tests |
+| P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | full local CI passed once on `fd0048ad` (npm run ci · busted 1591/0 · nui 74/0 · kit graph · capability · DCO · tickets tsc · tickets vitest 452/452). PR #116 rebased onto `dev` after #115 (tree unchanged). Guard constant comparison: done 2026-12-06, no private constant reused (Log) |
 | P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | waits |
 | P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | waits |
 | P5 | bug loop → `pilot.N` → `0.3.0` | waits |
@@ -29,8 +29,27 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 
 ## Waiting on the owner
 
-- Merge ADR 0006 and ADR 0007 (proposed until merged).
-- `aeterna_thai`: a second Thai font family or not; IBM Plex font name question; which ICU word list release (spec items marked "owner decides").
+- Merge PR #116 (P1).
+- `aeterna_thai`: a second Thai font family or not; IBM Plex font name question; (spec items marked "owner decides").
+
+## Not yet tested on a real FXServer (P3 must measure)
+
+Every item passes its spec on plain Lua or Node only. Method: [`docs/maintainers/live-test.md`](../maintainers/live-test.md).
+
+- `sendEvents` of `nakara_tickets` is an async JS export. Whether a Lua caller (gate, pulse) gets a table back or a
+  promise-like value is not measured.
+- `aeterna_guard` entity limits: `NetworkGetEntityOwner` inside `entityCreating`, and how `sv_entityLockdown relaxed`
+  changes what reaches the handler.
+- `aeterna_guard` `near` with a real `vector3` from `GetEntityCoords` (the spec fakes `type()`).
+- The red-team client script in `tools/guard-redteam/` runs a server command through client `ExecuteCommand`; whether
+  the server sees the source as the player is not measured.
+- `aeterna_firsthour` checklist panel through `aeterna_uikit` (menu entry, skip confirm, refresh on state change).
+- Ped self-tests whose result the server sends to the client (`aeterna_firsthour.reward_give`,
+  `aeterna_guard.channel_targeted`): core fires `selftestStarted` before it sends the test to the client, so the
+  client may get the result first. Guard buffers it per run; firsthour reports it on arrival. Whether core accepts
+  that early report is not measured.
+- `nakara_tickets` SLA resolve time uses the ticket's current `closed_at`; time a reopened ticket spent closed is not
+  subtracted in 0.1 (by design, written in `queries/sla.ts`).
 
 ## Rollback
 
@@ -62,3 +81,32 @@ until the P0 pull request merges.
   W0b devkit commands, W0c bridge events, W0d schema (migration files regenerated with drizzle-kit: the run's snapshot
   was a 49-line stub). Local CI on `dece62fd` passes. Fixed a real CI bug in `tickets.yml` (a `grep -q` pipe under
   pipefail could skip the tickets job). Next: owner merges; then P1 lanes.
+- 2026-12-05 — P1 started on `feat/kit03-p1` (the owner said "Start P1 now" before PR #115 merged, so P1 stacks on
+  P0). Lanes ran in parallel through `aeterna-delegate` (OpenCode, `deepseek-v4.1-flash` mostly); each run's diff was
+  read line by line before apply, and a run whose tests left a red commit says so in the commit ("Known red") with a
+  fix lane right after. The Orchestrator wrote only docs: openapi paths for each new route group (the route test
+  requires them), the Guard README and changelog, and this file. Two runs (N2f, F4c2) ended with no patch after two
+  900 s attempt timeouts and an HTTP 404 from the provider; both relaunched unchanged (an engine error, not a test
+  failure).
+- 2026-12-05 — P1 lanes all in except H3. The large self-test lanes (N2f guard, F4c2 firsthour) timed out again while the
+  briefs asked for many files at once; split into small runs naming exact files and line ranges, each finished. The first
+  guard self-test swapped server natives at runtime (safety caught it); replaced by internal builders
+  `AeternaGuard._selftestEvent` / `_selftestCommand` that register nothing. Full local CI once on `fd0048ad`: every
+  command exit 0. Draft PR #116 opened (stacked on #115). Next: owner merges #115, then #116 (retarget to `dev`), then
+  P3 smoke on the Qbox and ESX test servers.
+- 2026-12-05 — H3: the owner said yes to the ICU download. `thaidict.txt` from ICU release-79.1 (git blob
+  854b36e6, Unicode License v3) turned into `packages/thai/html/thai/words.js` (26,383 words, 625 KB; comments and one
+  entry over 40 characters removed, sorted) with `LICENSE-words.txt` and a NOTICE entry (Exempt: generated data).
+  Tests with the real list from engineer run 20261205-135410-94d7b0 (`spec/words.test.js`, in `test:nui`). Full local
+  CI again on `028b689e`: every command exit 0 (busted 1591/0 · nui 85/0 · tickets vitest 452/452 · safety 0 errors).
+- 2026-12-05 — The owner chose to keep the full ICU 79.1 word list (26,383 words, 625 KB). Spec § Dictionary updated.
+- 2026-12-06 — The owner said merge: PR #115 squash-merged into `dev` (`3ecc3630`, owner's-own-PR bypass; every
+  required check green). `feat/kit03-p1` rebased onto it with `git rebase --onto` (113 commits, tree byte-identical to
+  `44a51a31`); PR #116 now targets `dev`.
+- 2026-12-06 — Guard constant comparison against the private code (`nakara-city` `origin/dev` `3fca5dab1`, read on
+  the maintainer's machine; nothing copied): explosions 5 per 10 s here vs a different private value; entities 30 per
+  10 s vs a different private value; event default 10 per 10 s vs a different private default; no money caps per call
+  or per window exist privately (the one equal number, 200,000, is a private per-day income cap in another unit and
+  meaning). Only the 10 s window is shared, a common default. The 94 string literals in `packages/guard` that also
+  appear privately are FiveM natives, event names and plain words (`explosionEvent`, `entityCreating`, `string`, …).
+  No kit package name collides with a private resource.

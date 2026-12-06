@@ -3,6 +3,31 @@
 The kit as a whole. Each package keeps its own changelog in `packages/<name>/CHANGELOG.md`.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] - 2026-12-05
+
+Versions: the five new packages start at 0.1.0. Packages that move to `AeternaCore.fw` need `aeterna_core` 0.3
+(ADR 0006 decision 12); release versions are set with the release.
+
+### Added
+
+- Five new packages, taking the kit from 12 to 17 resources:
+  - `aeterna_firsthour`: a config-driven first-hour path for new players, with steps, hints and a small reward.
+  - `aeterna_thai`: Thai fonts and a Thai word breaker for NUI pages.
+  - `aeterna_guard`: server-side protection patterns; every check starts in `observe` and records without blocking.
+  - `aeterna_gate`: whitelist by Discord application, with a link-code fallback. Needs `nakara_tickets` paired and
+    `aeterna_gate_enabled true`.
+  - `aeterna_pulse`: play-session events for retention numbers, sent to Tickets. Needs `nakara_tickets` paired and
+    `aeterna_pulse_enabled true`.
+- `resources.cfg` lists the three default new packages (`aeterna_firsthour`, `aeterna_guard`, `aeterna_thai`), the
+  commented optional `aeterna_gate` and `aeterna_pulse` lines, and the ACE lines for each package's spec.
+
+### Changed
+
+- `aeterna_core` owns the kit's only framework bridge (`AeternaCore.fw`); the other packages use it instead of calling
+  `qbx_core` directly, so the kit works after either `qbx_core` or `es_extended` (ESX Legacy 1.16.x, ADR 0006).
+- Upgrade from 0.2: a Qbox server needs no config change. Packages that use `AeternaCore.fw` need `aeterna_core` 0.3.
+- ESX note: run FXServer b177. ESX Legacy 1.16.4 fails on Lua 5.5, which is b180 and later.
+
 ## [0.2.0] - 2026-11-23
 
 Versions: `aeterna_core`, `aeterna_uikit`, `aeterna_layout`, `aeterna_notify`, `aeterna_invkit`, `aeterna_hudkit` and

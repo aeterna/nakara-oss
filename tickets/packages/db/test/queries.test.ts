@@ -236,7 +236,7 @@ describe('database queries acceptance tests (pglite)', () => {
     expect(allowed.id).toBeDefined();
   });
 
-  it('(q6) claim→close→reopen updates columns and writes 3 audit rows', async () => {
+  it('(q6) claim→close→reopen updates columns and writes 4 audit rows (open, claim, close, reopen)', async () => {
     await ensureGuild(db, '111111111111111111', 'Guild 1');
 
     const cat = await createCategory(db, '111111111111111111', {
@@ -291,13 +291,22 @@ describe('database queries acceptance tests (pglite)', () => {
     expect(reopened.closed_at).toBeNull();
     expect(reopened.close_reason).toBeNull();
 
-    // Check 3 audit log rows written
+    // Check 4 audit log rows written
     const logs = await db
       .select()
       .from(schema.auditLog)
       .where(eq(schema.auditLog.guild_id, '111111111111111111'));
-    expect(logs).toHaveLength(3);
-    expect(logs.map((l) => l.kind)).toEqual(['ticket.claim', 'ticket.close', 'ticket.reopen']);
+    expect(logs).toHaveLength(4);
+    expect(logs.map((l) => l.kind)).toEqual([
+      'ticket.open',
+      'ticket.claim',
+      'ticket.close',
+      'ticket.reopen',
+    ]);
+
+    // The open row records the opener as actor and the ticket as target
+    expect(logs[0].actor_id).toBe('user_opener');
+    expect(logs[0].target).toBe(ticket.id);
   });
 
   it('(q6b) unclaim by claimer ok, by other → not_claimer', async () => {

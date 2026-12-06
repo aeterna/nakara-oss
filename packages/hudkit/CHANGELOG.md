@@ -6,6 +6,9 @@ All notable changes to `aeterna_hudkit` are documented here. The format follows
 
 ## Unreleased
 
+- Keep the game's base health and armour bars hidden on every frame while `Config.hideBaseBars` is true, and show the
+  seatbelt state in a vehicle on FXServer Enhanced, where BOOL natives return `1`. Agent: OpenCode CLI - deepseek-v4.1-flash.
+
 ## [0.2.0] - 2026-11-23
 
 - The page gets the theme preset (`aeterna_theme_preset`: asphalt, paper, night-market) and sets `data-preset`, as ADR 0005 decision 9 says; it used to get only the owner stylesheet, so `paper` and `night-market` never reached it (found while preparing the owner's 3-preset check). Agent: Claude Code - Claude Opus 5.5.

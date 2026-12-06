@@ -194,13 +194,17 @@ describe('GameServers page acceptance tests (g4)', () => {
     render(<GameServers guildId={guildId} locale="en" />);
 
     await vi.advanceTimersByTimeAsync(0);
-    expect(screen.getByText('Main Roleplay Server')).toBeDefined();
+    await vi.waitFor(() => {
+      expect(screen.getByText('Main Roleplay Server')).toBeDefined();
+    });
     const countAfterInitial = fetchCount;
 
     const createBtn = screen.getByRole('button', { name: /create pair code/i });
     fireEvent.click(createBtn);
     await vi.advanceTimersByTimeAsync(0);
-    expect(screen.getByText(/nakara_tickets pair PAIR123/)).toBeDefined();
+    await vi.waitFor(() => {
+      expect(screen.getByText(/nakara_tickets pair PAIR123/)).toBeDefined();
+    });
 
     await vi.advanceTimersByTimeAsync(5000);
     expect(fetchCount).toBeGreaterThan(countAfterInitial);
@@ -208,8 +212,10 @@ describe('GameServers page acceptance tests (g4)', () => {
     currentServers = [...initialServers, newServer];
     await vi.advanceTimersByTimeAsync(5000);
 
+    await vi.waitFor(() => {
+      expect(screen.getByText('Staging Server')).toBeDefined();
+    });
     expect(screen.queryByText(/nakara_tickets pair PAIR123/)).toBeNull();
-    expect(screen.getByText('Staging Server')).toBeDefined();
 
     const countAfterHidden = fetchCount;
     await vi.advanceTimersByTimeAsync(10000);
@@ -261,7 +267,9 @@ describe('GameServers page acceptance tests (g4)', () => {
     fireEvent.click(createBtn);
 
     await vi.advanceTimersByTimeAsync(0);
-    expect(screen.getByText(/nakara_tickets pair PAIR_NEW_1/)).toBeDefined();
+    await vi.waitFor(() => {
+      expect(screen.getByText(/nakara_tickets pair PAIR_NEW_1/)).toBeDefined();
+    });
 
     await vi.advanceTimersByTimeAsync(5000);
     expect(screen.getByText(/nakara_tickets pair PAIR_NEW_1/)).toBeDefined();

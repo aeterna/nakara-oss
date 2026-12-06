@@ -1,6 +1,7 @@
 export default {
   th: {
     rating_prompt: 'กรุณาประเมินความพึงพอใจในการให้บริการของทีมงานสำหรับตั๋วนี้:',
+    rating_dm_prompt: 'กรุณาประเมินความพึงพอใจในการให้บริการของทีมงานสำหรับตั๋วหมายเลข {ticket} ของเซิร์ฟเวอร์ {guild}:',
     rating_modal_title: 'ความคิดเห็นเพิ่มเติม',
     rating_feedback_label: 'ข้อเสนอแนะหรือความคิดเห็น (ไม่บังคับ)',
     rating_feedback_placeholder: 'ระบุความคิดเห็นของคุณเพื่อนำไปปรับปรุงการบริการ...',
@@ -10,6 +11,7 @@ export default {
   },
   en: {
     rating_prompt: 'Please rate your support experience for this ticket:',
+    rating_dm_prompt: 'Please rate your support experience for ticket #{ticket} in {guild}:',
     rating_modal_title: 'Additional Feedback',
     rating_feedback_label: 'Feedback (Optional)',
     rating_feedback_placeholder: 'Tell us how we can improve our service...',

@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { and, eq, ne, asc } from 'drizzle-orm';
-import { tags, inGuild, type TicketsDb } from '@nakara-tickets/db';
+import { tags, inGuild, writeAudit, type TicketsDb } from '@nakara-tickets/db';
 
 const tagInputSchema = z
   .object({
@@ -92,6 +92,14 @@ export default async function (app: FastifyInstance) {
           })
           .returning();
 
+        await writeAudit(db, {
+          guildId,
+          actorId: req.user.id,
+          kind: 'tag.create',
+          target: inserted.id,
+          detail: { fields: ['name', 'body'] },
+        });
+
         return reply.code(201).send(toApiTag(inserted));
       } catch (err: any) {
         if (err?.code === '23505' || err?.cause?.code === '23505') {
@@ -164,6 +172,18 @@ export default async function (app: FastifyInstance) {
           .where(and(inGuild(tags, guildId), eq(tags.id, tagId)))
           .returning();
 
+        const changedFields: string[] = [];
+        if (existing.name !== name) changedFields.push('name');
+        if (existing.body !== tagContent) changedFields.push('body');
+
+        await writeAudit(db, {
+          guildId,
+          actorId: req.user.id,
+          kind: 'tag.update',
+          target: tagId,
+          detail: { fields: changedFields },
+        });
+
         return reply.send(toApiTag(updated));
       } catch (err: any) {
         if (err?.code === '23505' || err?.cause?.code === '23505') {
@@ -197,6 +217,13 @@ export default async function (app: FastifyInstance) {
           message: 'Tag not found',
         });
       }
+
+      await writeAudit(db, {
+        guildId,
+        actorId: req.user.id,
+        kind: 'tag.delete',
+        target: tagId,
+      });
 
       return reply.code(204).send();
     }

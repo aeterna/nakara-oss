@@ -127,26 +127,36 @@ local function writeKvp(key, value)
     end
 end
 
-local function qbxStarted()
-    return type(GetResourceState) == 'function' and GetResourceState('qbx_core') == 'started'
+local function fwPlayer(src)
+    local fw = AeternaCore and AeternaCore.fw
+    if not fw or type(fw.player) ~= 'function' then return nil end
+    local ok, player = pcall(fw.player, src)
+    if ok and type(player) == 'table' then return player end
+    return nil
 end
 
--- `<who>`: nil while qbx_core runs and no character is loaded yet.
+local function fwName()
+    local fw = AeternaCore and AeternaCore.fw
+    if not fw or type(fw.name) ~= 'function' then return nil end
+    local ok, name = pcall(fw.name)
+    if ok and type(name) == 'string' then return name end
+    return nil
+end
+
+-- `<who>`: in standalone the bridge's citizenid is the license, so ignore it and keep the 0.2 `lic:` key.
+-- Otherwise a framework character keys by citizenid; nil while no character is loaded (never the license).
 local function whoOf(src)
-    local cid
-    if qbxStarted() then
-        local ok, player = pcall(function() return exports.qbx_core:GetPlayer(src) end)
-        if ok and type(player) == 'table' and type(player.PlayerData) == 'table' then
-            cid = player.PlayerData.citizenid
+    if fwName() == 'standalone' then
+        local license
+        if type(GetPlayerIdentifierByType) == 'function' then
+            local ok, id = pcall(GetPlayerIdentifierByType, src, 'license')
+            if ok then license = id end
         end
-        if type(cid) ~= 'string' or cid == '' then return nil end
+        return D.whoKey(nil, license)
     end
-    local license
-    if type(GetPlayerIdentifierByType) == 'function' then
-        local ok, id = pcall(GetPlayerIdentifierByType, src, 'license')
-        if ok then license = id end
-    end
-    return D.whoKey(cid, license)
+    local player = fwPlayer(src)
+    if not player then return nil end
+    return D.whoKey(player.citizenid, nil)
 end
 
 local function activeOf(p)
@@ -1310,8 +1320,8 @@ AddEventHandler('onResourceStop', function(resName)
     end
 end)
 
--- qbx_core character logout: save under the old character key and forget it (the next request loads the next one).
-AddEventHandler('QBCore:Server:OnPlayerUnload', function(src)
+-- framework character unload: save under the old character key and forget it (the next request loads the next one).
+AddEventHandler('aeterna_core:fw:playerUnloaded', function(src)
     local numSrc = tonumber(src or source)
     if numSrc then
         closeServerSide(numSrc)
