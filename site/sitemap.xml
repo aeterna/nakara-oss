@@ -71,4 +71,46 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/starter-kit/theme/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/starter-kit/theme/"/>
   </url>
+  <url>
+    <loc>https://aeterna.github.io/nakara-oss/discord-tickets/</loc>
+    <lastmod>{{site.date}}</lastmod>
+    <xhtml:link rel="alternate" hreflang="th" href="https://aeterna.github.io/nakara-oss/discord-tickets/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/discord-tickets/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/discord-tickets/"/>
+  </url>
+  <url>
+    <loc>https://aeterna.github.io/nakara-oss/en/discord-tickets/</loc>
+    <lastmod>{{site.date}}</lastmod>
+    <xhtml:link rel="alternate" hreflang="th" href="https://aeterna.github.io/nakara-oss/discord-tickets/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/discord-tickets/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/discord-tickets/"/>
+  </url>
+  <url>
+    <loc>https://aeterna.github.io/nakara-oss/free/</loc>
+    <lastmod>{{site.date}}</lastmod>
+    <xhtml:link rel="alternate" hreflang="th" href="https://aeterna.github.io/nakara-oss/free/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/free/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/free/"/>
+  </url>
+  <url>
+    <loc>https://aeterna.github.io/nakara-oss/en/free/</loc>
+    <lastmod>{{site.date}}</lastmod>
+    <xhtml:link rel="alternate" hreflang="th" href="https://aeterna.github.io/nakara-oss/free/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/free/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/free/"/>
+  </url>
+  <url>
+    <loc>https://aeterna.github.io/nakara-oss/showcase/</loc>
+    <lastmod>{{site.date}}</lastmod>
+    <xhtml:link rel="alternate" hreflang="th" href="https://aeterna.github.io/nakara-oss/showcase/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/showcase/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/showcase/"/>
+  </url>
+  <url>
+    <loc>https://aeterna.github.io/nakara-oss/en/showcase/</loc>
+    <lastmod>{{site.date}}</lastmod>
+    <xhtml:link rel="alternate" hreflang="th" href="https://aeterna.github.io/nakara-oss/showcase/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/showcase/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/showcase/"/>
+  </url>
 </urlset>

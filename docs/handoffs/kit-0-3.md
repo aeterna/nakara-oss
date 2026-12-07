@@ -1,6 +1,6 @@
 # Starter Kit 0.3 handoff (pilot)
 
-Status 2026-12-06: **P0 merged into `dev`** (PR #115, `3ecc3630`) · **P1 + P2 done on `feat/kit03-p1`** (PR #116 into `dev`, H3 included). The owner passed G0 and chose a pilot release. Written by
+Status 2026-12-06: **closed through P4.** Starter Kit 0.3 is released as 20 pilot pre-releases from `main` `b2fbd613` (promotion PR #125); P5 (pilot bug loop) is open and waits for reports. Written by
 Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the owner's plan doc "Nakara OSS — next"
 (sections "ตรวจแผน" and "Pilot release"). ADRs: [0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md),
 [0007](../adr/0007-nakara-guard.md). Event contract: [`docs/contracts/events.md`](../contracts/events.md).
@@ -15,7 +15,7 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 | P1 | lanes A B D1 D2 E F G H H′ I J K N L | done on branch `feat/kit03-p1` (engineer runs, one commit per run with `Delegated-Run`; 93 Delegated + 15 Exempt docs commits since P0). H3: ICU 79.1 word list (owner approved the download) + tests |
 | P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | full local CI passed once on `fd0048ad` (npm run ci · busted 1591/0 · nui 74/0 · kit graph · capability · DCO · tickets tsc · tickets vitest 452/452). PR #116 rebased onto `dev` after #115 (tree unchanged). Guard constant comparison: done 2026-12-06, no private constant reused (Log) |
 | P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | console part done 2026-12-06 on `fix/kit03-p3` `6e864548`: both recipes reinstalled fresh, every resource started, `[fatal]` 0, script errors 0, `aeterna_testkit_run` FAIL 0 · MISSING 0 on Qbox and ESX; waits for one player join + F9 Run all (the maintainer, Qbox :30150) |
-| P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | release prep on branch `release/kit03-pilot1` (versions, changelogs, pre-release workflows, Pilot bug template, README and site notices, kit pilot table); then the owner merges, promotes `dev` → `main` and runs the releases (`docs/maintainers/SETUP.md` § Pre-release) |
+| P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | released 2026-12-06: 20 GitHub pre-releases (17 `aeterna_*`, `fivem-devkit@0.2.0-pilot.1`, `nakara-tickets@0.2.0-pilot.1`, `aeterna-starter-kit@0.3.0-pilot.1`), all tagged on `main` `b2fbd613` (promotion PR #125); npm `pilot` = 0.2.0-pilot.1, `latest` stays 0.1.2 |
 | P5 | bug loop → `pilot.N` → `0.3.0` | waits |
 
 ## Rules for other sessions
@@ -29,10 +29,31 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 
 ## Waiting on the owner
 
-- Merge PR #116 (P1).
-- `aeterna_thai` fonts decided 2026-12-06: IBM Plex Sans Thai only for the pilot (a second family only if a pilot server asks); keep the name "Plex" (files are upstream-unmodified); OFL.txt gets the upstream Reserved Font Name line (PR #119).
+- Nothing for P0–P4. Leaving pilot (`0.3.0` / `0.1.0`) needs the owner's word once ADR 0006 decision 11's conditions
+  hold: no blocking report open for 14 days and at least one outside server running the kit.
 
-## Not yet tested on a real FXServer (P3 must measure)
+## P5: how to resume
+
+- Intake: issues from the "Pilot bug" template (title `[pilot] `, label `bug`). Triage by the template's impact field:
+  server does not start or data lost → fix the same day; other breakage on Qbox or ESX → next `pilot.N`; text or
+  layout → backlog. Vulnerabilities come through `SECURITY.md`, never as issues.
+- A `pilot.N` release: bump the affected packages' `fxmanifest.lua` versions and changelog sections (and the specs that
+  pin a version: `packages/notify/spec/notify_02_spec.lua`, `packages/thai/spec/manifest_spec.lua`), update the recipe
+  URLs and the kit README tables, promote, then release in the order in `docs/maintainers/SETUP.md` § Pre-release.
+  The maintainer's release script is outside git (`.claude/p4/release-pilot.sh`): it skips releases whose tag already
+  exists on the target commit, so a stopped run can be started again.
+- Test servers on the maintainer's Windows host (outside git, scripts in `.claude/p3-smoke/`): `aeterna-p3-qbox`
+  (:30150, b180) and `aeterna-p3-esx` (:30160) with their databases, **stopped** 2026-12-06 with data kept; start them
+  again to reproduce a report. Still on that host: earlier installs moved aside as `C:\aeterna-p3\<fw>.run*-*` and the
+  ox_inventory test patch (`*.orig` beside the patched files). No temporary access is open (the `p3run` trigger
+  resource was removed).
+- Follow-ups that wait on something outside this repo:
+  - ESX Legacy 1.16.4 fails on Lua 5.5 (b180+): the ESX recipe stays on b177 until upstream ESX runs on Lua 5.5.
+  - ox_inventory: when a release after 2.48.2 ships, drop the four bridge-file tasks from `recipes/qbox/recipe.yaml`.
+  - Character creation in game with `qbx_idcard` (recipe dependency of qbx_core 1.24.1) is not measured.
+  - Two-player rows (player B) are GAP in every run so far.
+
+## Not yet tested on a real FXServer (written before P3; the F9 runs since cover the self-test rows, the items below stay open)
 
 Every item passes its spec on plain Lua or Node only. Method: [`docs/maintainers/live-test.md`](../maintainers/live-test.md).
 
@@ -176,3 +197,15 @@ until the P0 pull request merges.
   and a pilot block on the TH/EN starter-kit pages. Local: `build-release.mjs` builds all 19 packages and
   `build-kit-zip.mjs` (offline) builds `aeterna-starter-kit-0.3.0-pilot.1.zip`. The release commit itself was not
   smoke-tested on the test servers (versions, docs and workflows only). Agent: Claude Code - Claude Opus 5.5.
+- 2026-12-06 — P4 released. Prep PR #124 merged into `dev` (`1833ec79`), promotion PR #125 merged into `main`
+  (merge commit `b2fbd613`; `ci`, `tickets`, `org-checks`, `pages` success). The owner ran the release script (outside
+  git) twice: the first run stopped silently after 11 releases (no failed run; a transient `gh` error under `set -e`
+  is the likely cause, not confirmed), the second skipped the 11 and made the other 9. Checked afterwards: 20
+  releases, each `isPrerelease` true and `isLatest` false, every tag on `b2fbd613`; the stable latest is still
+  `aeterna-starter-kit@0.2.0`; npm dist-tags `latest` 0.1.2 · `pilot` 0.2.0-pilot.1; image
+  `ghcr.io/aeterna/nakara-tickets:0.2.0-pilot.1` readable anonymously; every release URL in both recipes downloads;
+  the kit zip matches its SHA256SUMS and `gh attestation verify` exits 0. Next: P5 bug loop. Agent: Claude Code -
+  Claude Opus 5.5.
+- 2026-12-06 — Closed through P4. ADR 0006 and ADR 0007 marked accepted (both merged in #115). P3 test containers
+  stopped with data kept. Worktrees of #119–#126 closed out (manifest in the maintainer's workspace
+  `backups/branch-cleanup-2026-12-06/`). P5 resume notes above. Agent: Claude Code - Claude Opus 5.5.

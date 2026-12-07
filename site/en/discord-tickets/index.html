@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Messy Discord tickets on your FiveM server: a self-hosted ticket system with in-game staff actions | nakara-oss</title>
+  <meta name="description" content="A free, self-hosted Discord ticket system for FiveM servers: private-thread tickets, a Thai/English dashboard, and staff actions in game from the ticket over a bridge that opens no port.">
+  <link rel="canonical" href="https://aeterna.github.io/nakara-oss/en/discord-tickets/">
+  <link rel="alternate" hreflang="th" href="https://aeterna.github.io/nakara-oss/discord-tickets/">
+  <link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/discord-tickets/">
+  <link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/discord-tickets/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Messy Discord tickets on your FiveM server: a self-hosted ticket system with in-game staff actions | nakara-oss">
+  <meta property="og:description" content="A free, self-hosted Discord ticket system for FiveM servers: private-thread tickets, a Thai/English dashboard, and staff actions in game from the ticket over a bridge that opens no port.">
+  <meta property="og:url" content="https://aeterna.github.io/nakara-oss/en/discord-tickets/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="th_TH">
+  <meta property="og:image" content="https://aeterna.github.io/nakara-oss/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Messy Discord tickets on your FiveM server: a self-hosted ticket system with in-game staff actions | nakara-oss">
+  <meta name="twitter:description" content="A free, self-hosted Discord ticket system for FiveM servers: private-thread tickets, a Thai/English dashboard, and staff actions in game from the ticket over a bridge that opens no port.">
+  <meta name="twitter:image" content="https://aeterna.github.io/nakara-oss/og.png">
+  <meta name="theme-color" content="#121110">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../../styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Messy Discord tickets: a ticket system you host and can read",
+    "inLanguage": "en",
+    "about": "FiveM",
+    "author": { "@type": "Organization", "name": "Nakara City team" },
+    "dateModified": "{{site.date}}"
+  }
+  </script>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="../"><i>N</i>nakara-oss</a>
+    <nav class="links" aria-label="Main navigation"><a href="../#scan">Scan</a><a href="../#packages">Packages</a><a href="../#trust">Trust Architecture</a><a href="../#limits">Limits</a><a href="../#faq">FAQ</a></nav>
+<a class="nav-btn" href="https://github.com/aeterna/nakara-oss"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a>
+    <a class="lang" href="../../discord-tickets/" hreflang="th">ไทย</a>
+  </div>
+  <div class="progress" aria-hidden="true"></div>
+</header>
+
+<main class="wrap">
+  <article class="article">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="../">Home</a> <span aria-hidden="true">›</span> <span>Discord ticket system</span>
+    </nav>
+    <p class="kicker">Nakara Tickets 0.1.1</p>
+    <h1>Messy Discord tickets: a ticket system you host and can read</h1>
+    <p class="lede">Most FiveM servers take player reports on Discord, then jump between chat channels, an in-game admin menu and notes kept in several places. Nakara Tickets puts those three in one system that runs on your own machine.</p>
+
+    <div class="prose">
+      <h2>What it looks like</h2>
+      <ul>
+        <li>Players DM several admins about the same thing, and nobody knows who picked it up.</li>
+        <li>Ticket channels fill the server until it hits Discord's channel limit.</li>
+        <li>Once a ticket is closed, the conversation is hard to find again.</li>
+        <li>Admins log into the game every time they need to revive or teleport the player who reported.</li>
+        <li>The paid ticket bot you use cannot be self-hosted, and you cannot read its code before you grant it permissions.</li>
+      </ul>
+
+      <h2>What Nakara Tickets does</h2>
+      <ul>
+        <li><strong>Tickets are private threads</strong> by default: no server boost needed, and they do not count toward Discord's 500-channel limit (a category can use channels instead).</li>
+        <li><strong>A web dashboard in Thai and English</strong>, with Discord login.</li>
+        <li><strong>Transcripts are encrypted at rest</strong> (AES-256-GCM) and expire after the retention you set, 90 days by default.</li>
+        <li><strong>Staff act on the player from the ticket</strong> through the <code>nakara_tickets</code> resource: player info, teleport to a configured spot, revive (needs <code>qbx_medical</code>) and give an allowed item (needs <code>ox_inventory</code>). The last two are off until you turn them on.</li>
+        <li><strong>No open port on the game server.</strong> The resource connects out to the ticket server; every request is signed with HMAC-SHA256 and protected against replay.</li>
+      </ul>
+
+      <h2>Check it before you install it</h2>
+      <p>The <code>nakara_tickets</code> resource declares in <code>oss.json</code> which convars it reads and which command it registers. Its only HTTP destination is the <code>nakara_tickets_api</code> value you set, and CI checks on every PR that the code uses nothing more. The bot asks only for the Discord permissions it uses, never Administrator, and leaves any Discord server that is not on your allow list.</p>
+      <p>The reasons behind each decision are in <a href="https://github.com/aeterna/nakara-oss/blob/main/docs/adr/0003-nakara-tickets.md">ADR 0003</a>.</p>
+
+      <h2>Install</h2>
+      <ol>
+        <li>Create a Discord Application as the <a href="https://github.com/aeterna/nakara-oss/blob/main/tickets/deploy/README.md">deployment guide</a> describes (Public Bot off, the intents it lists on).</li>
+        <li>Run the image <code>ghcr.io/aeterna/nakara-tickets:0.1.1</code> with Docker Compose on a VM, or on a container platform that keeps one instance always on.</li>
+        <li>Download the <code>nakara_tickets</code> resource from the <a href="https://github.com/aeterna/nakara-oss/releases/tag/nakara-tickets%400.1.1">release</a>, put it in <code>resources/</code> and <code>ensure nakara_tickets</code>.</li>
+        <li>Pair the game server once from the console: <code>nakara_tickets pair &lt;code&gt;</code>.</li>
+      </ol>
+
+      <h2>Know before you use it</h2>
+      <ul>
+        <li>You need a machine that runs Docker and Postgres all the time.</li>
+        <li>The bot needs the Message Content intent to keep transcripts, and Discord's terms ask you to publish a privacy policy (the guide has a template).</li>
+        <li>The FXServer console shows <code>Invalid state: Reader released</code> at pairing and every 30 seconds; the requests still complete. Details in the <a href="https://github.com/aeterna/nakara-oss/tree/main/packages/tickets">resource README</a>.</li>
+      </ul>
+
+      <div class="cta">
+        <a class="btn btn-p" href="https://github.com/aeterna/nakara-oss/releases/tag/nakara-tickets%400.1.1">Download 0.1.1</a>
+        <a class="btn btn-s" href="https://github.com/aeterna/nakara-oss/blob/main/tickets/deploy/README.md">Read the deployment guide</a>
+      </div>
+    </div>
+  </article>
+
+  <nav class="next" aria-label="Next steps">
+    <a href="https://github.com/aeterna/nakara-oss/releases"><b>Follow releases</b><span>Watch → Custom → Releases on GitHub to hear about new versions</span></a>
+    <a href="../free/#support"><b>Get help</b><span>Free stays free · where to ask and how far we answer</span></a>
+    <a href="https://nakara-city.com/"><b>Who we are</b><span>The Nakara City dev team runs this code in its own city</span></a>
+  </nav>
+  <footer>
+    <span>MIT · Built by the Nakara City team</span>
+    <span><a href="https://github.com/aeterna/nakara-oss">GitHub</a> · Updated {{site.date}}</span>
+  </footer>
+</main>
+</body>
+</html>
