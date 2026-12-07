@@ -4,7 +4,7 @@
 # Host needs Docker Desktop with Linux containers, the two game-server-fxserver-enhanced FXServer images at the
 # tags plan.json pins (one per framework), curl.exe, tar.exe, robocopy and the shared test key file that
 # host-setup.ps1 expects. run.mjs uploads plan.json, server.cfg.template, this script and its siblings, the
-# aeterna_smoke_trigger folder and local kit zips under kit\ into the -In folder.
+# kitsmoke_trigger folder and local kit zips under kit\ into the -In folder.
 param(
   [Parameter(Mandatory)][ValidateSet('qbox', 'esx')][string]$Fw,
   [Parameter(Mandatory)][string]$In
@@ -101,8 +101,8 @@ $cfg = $cfg.Replace('{{serverName}}', "AETERNA kit-smoke $Fw")
 $cfg = $cfg -replace '(?m)^(endpoint_add_(?:tcp|udp) "[^"]*:)30120', ('${1}' + $port)
 $append = @(
   'sv_master1 ""',
-  'ensure aeterna_smoke_trigger',
-  'add_ace resource.aeterna_smoke_trigger command.aeterna_testkit_run allow'
+  'ensure kitsmoke_trigger',
+  'add_ace resource.kitsmoke_trigger command.aeterna_testkit_run allow'
 )
 $cfg = $cfg.TrimEnd() + "`r`n" + ($append -join "`r`n") + "`r`n"
 if ($cfg -match '\{\{') { throw 'install: server.cfg still has an unfilled {{ variable' }
@@ -111,9 +111,9 @@ Set-Content -LiteralPath $cfgPath -Value $cfg -Encoding ascii -NoNewline
 # 5. The test-server-only trigger resource.
 $smokeDir = Join-Path (Join-Path $sd 'resources') '[smoke]'
 [System.IO.Directory]::CreateDirectory($smokeDir) | Out-Null
-$triggerDest = Join-Path $smokeDir 'aeterna_smoke_trigger'
+$triggerDest = Join-Path $smokeDir 'kitsmoke_trigger'
 if (Test-Path -LiteralPath $triggerDest) { Remove-Item -LiteralPath $triggerDest -Recurse -Force }
-Copy-Item -LiteralPath (Join-Path $In 'aeterna_smoke_trigger') -Destination $triggerDest -Recurse -Force
+Copy-Item -LiteralPath (Join-Path $In 'kitsmoke_trigger') -Destination $triggerDest -Recurse -Force
 
 # 6. Run the plan's tasks in order.
 $n = 0

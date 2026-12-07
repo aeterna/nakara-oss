@@ -42,7 +42,7 @@ test('every plan action has a quoted switch handler', () => {
 
 test('reads the uploaded template and trigger folder directly under -In', () => {
   assert.match(script, /Join-Path \$In 'server\.cfg\.template'/, 'template is read as server.cfg.template');
-  assert.match(script, /Join-Path \$In 'aeterna_smoke_trigger'/, 'trigger folder is read directly under -In');
+  assert.match(script, /Join-Path \$In 'kitsmoke_trigger'/, 'trigger folder is read directly under -In');
   assert.equal(script.includes("Join-Path $In 'trigger"), false, 'trigger is not read from a nested trigger folder');
 });
 
@@ -70,8 +70,8 @@ test('MariaDB values are only expanded by sh inside the container', () => {
 test('server.cfg additions, plan values and install ok line are present', () => {
   for (const line of [
     'sv_master1 ""',
-    'ensure aeterna_smoke_trigger',
-    'add_ace resource.aeterna_smoke_trigger command.aeterna_testkit_run allow',
+    'ensure kitsmoke_trigger',
+    'add_ace resource.kitsmoke_trigger command.aeterna_testkit_run allow',
   ]) {
     assert.ok(script.includes(line), `server.cfg gets ${line}`);
   }

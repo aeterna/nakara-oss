@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkLog, expectedFromCfg, redact } from '../log-check.mjs';
+import { checkLog, expectedFromCfg, redact, stripAnsi } from '../log-check.mjs';
 
 const CLI = fileURLToPath(new URL('../log-check.mjs', import.meta.url));
 const tempDir = () => mkdtempSync(join(tmpdir(), 'kit-smoke-log-'));
@@ -18,6 +18,19 @@ test('redact drops secret-looking lines and keeps normal lines', () => {
   assert.equal(redact(`set sv_${licenseWord}${keyWord} abc`), null);
   assert.equal(redact(`set ${mysqlScheme}alice:hunter2@db.example.invalid/nakara`), null);
   assert.equal(redact('Started resource aeterna_core'), 'Started resource aeterna_core');
+});
+
+test('stripAnsi removes FXServer CSI colour codes', () => {
+  const line = `\x1b[32m[11:14:18] [ info]\x1b[0m \x1b[38;5;205m[citizen-server-i]\x1b[0m \x1b[0mStarted resource aeterna_core\x1b[0m`;
+  assert.equal(stripAnsi(line), '[11:14:18] [ info] [citizen-server-i] Started resource aeterna_core');
+});
+
+test('checkLog reads coloured started and fatal lines as plain text', () => {
+  const line = `\x1b[32m[11:14:18] [ info]\x1b[0m \x1b[38;5;205m[citizen-server-i]\x1b[0m \x1b[0mStarted resource kitsmoke_trigger\x1b[0m`;
+  const result = checkLog(line, { expected: ['kitsmoke_trigger'] });
+  assert.deepEqual([result.started, result.missing, result.ok], [['kitsmoke_trigger'], [], true]);
+  const fatal = checkLog('\x1b[31m[11:14:18] [fatal]\x1b[0m boom', { expected: [] });
+  assert.deepEqual([fatal.fatal, fatal.ok], [1, false]);
 });
 
 test('expectedFromCfg skips comments, category folders and duplicates', () => {

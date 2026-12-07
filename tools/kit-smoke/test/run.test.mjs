@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,7 @@ const read = (path) => readFileSync(path, 'utf8');
 
 function goodLog(fw) {
   const cfg = read(join(ROOT, 'recipes', fw, 'server.cfg'));
-  return [...expectedFromCfg(cfg), 'aeterna_smoke_trigger'].map((name) => `Started resource ${name}`).join('\n');
+  return [...expectedFromCfg(cfg), 'kitsmoke_trigger'].map((name) => `Started resource ${name}`).join('\n');
 }
 
 function passingReport(overrides = {}) {
@@ -91,10 +91,22 @@ test('parseArgs rejects missing and unknown frameworks and unknown options', () 
   assert.throws(() => parseArgs(['--fw', 'qbox', '--timeout-min', '0']), /positive/);
 });
 
+test('no file under tools/kit-smoke mentions the old trigger resource name', () => {
+  const oldName = 'aeterna_' + 'smoke_trigger';
+  const root = join(ROOT, 'tools', 'kit-smoke');
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name);
+    return entry.isDirectory() ? walk(full) : [full];
+  });
+  for (const file of walk(root)) {
+    assert.equal(read(file).includes(oldName), false, `${file} mentions ${oldName}`);
+  }
+});
+
 test('main happy path passes, writes the summary and redacted log, and tears down', async () => {
   const out = outDir();
   const { deps, calls, files } = makeDeps({
-    log: `${goodLog('qbox')}\nset sv_licenseKey hidden-value`,
+    log: `${goodLog('qbox')}\n\x1b[32m[11:14:18] [ info]\x1b[0m booted\nset sv_licenseKey hidden-value`,
     report: JSON.stringify(passingReport()),
   });
   const code = await main(['--fw', 'qbox', '--out', out], deps);
@@ -102,6 +114,7 @@ test('main happy path passes, writes the summary and redacted log, and tears dow
   assert.ok(files.get(join(out, 'summary.md')).includes('Log: PASS'));
   assert.ok(files.get(join(out, 'summary.md')).includes('**PASS**'));
   assert.equal(files.get(join(out, 'server.log')).includes('hidden-value'), false);
+  assert.equal(files.get(join(out, 'server.log')).includes('\x1b'), false);
   assert.ok(files.has(join(out, 'latest.json')));
   const teardown = calls.find((call) => call.file === 'ssh' && call.args.join(' ').includes('teardown.ps1'));
   assert.ok(teardown, 'ssh runs teardown.ps1 without --keep');
@@ -109,7 +122,7 @@ test('main happy path passes, writes the summary and redacted log, and tears dow
   const scp = calls.filter((call) => call.file === 'scp');
   const destinations = scp.map((call) => call.args[call.args.length - 1]);
   assert.ok(destinations.includes('pik-windows:C:/aeterna-smoke/qbox-in/server.cfg.template'), 'uploads server.cfg.template');
-  const triggerUpload = scp.find((call) => call.args.some((arg) => String(arg).endsWith(join('trigger', 'aeterna_smoke_trigger'))));
+  const triggerUpload = scp.find((call) => call.args.some((arg) => String(arg).endsWith(join('trigger', 'kitsmoke_trigger'))));
   assert.ok(triggerUpload, 'uploads the trigger folder');
   assert.equal(triggerUpload.args[triggerUpload.args.length - 1], 'pik-windows:C:/aeterna-smoke/qbox-in/',
     'trigger folder lands directly under -In');

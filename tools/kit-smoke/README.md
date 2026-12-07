@@ -9,7 +9,7 @@ Automated smoke gate for the AETERNA Starter Kit. It reads an FXServer console l
   Markdown summary.
 - `plan.mjs` — turn a txAdmin recipe into the smoke plan: parse the one-line JSON tasks, pin the framework's port and
   FXServer image, and swap kit release downloads for local files when a kit directory provides them.
-- `trigger/aeterna_smoke_trigger/` — test-server-only resource that starts the kit's test suite from the server
+- `trigger/kitsmoke_trigger/` — test-server-only resource that starts the kit's test suite from the server
   console, so the gate needs no person in the game. Never released; only installed by the smoke runner.
 
 ## Commands
@@ -63,8 +63,8 @@ A pure library, no I/O in the exported functions:
   `kitZips` becomes `{ action: 'local_file', name, path }`; every other task is kept as it is.
 - `releaseZipNames(tasks)` — the nakara-oss release zip names a parsed recipe downloads, in order.
 
-## Smoke trigger (`trigger/aeterna_smoke_trigger`)
+## Smoke trigger (`trigger/kitsmoke_trigger`)
 
 Server-only resource for the test server. Every 2 s it reads its own `trigger.txt`, and for each new id matching
 `^%w[%w%-]*$` it runs `ExecuteCommand('aeterna_testkit_run')` exactly once and prints
-`[aeterna_smoke_trigger] <id> run`. It cannot run any other command, whatever the file contains.
+`[kitsmoke_trigger] <id> run`. It cannot run any other command, whatever the file contains.

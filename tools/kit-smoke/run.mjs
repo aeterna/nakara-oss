@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { checkLog, expectedFromCfg, redact } from './log-check.mjs';
+import { checkLog, expectedFromCfg, redact, stripAnsi } from './log-check.mjs';
 import { parseRecipe, releaseZipNames, toPlan } from './plan.mjs';
 import { checkReport, toMarkdown } from './report-check.mjs';
 
@@ -108,9 +108,9 @@ export async function main(argv, deps = {}) {
   const remoteIn = `C:\\aeterna-smoke\\${fw}-in`;
   const remoteScp = `${host}:C:/aeterna-smoke/${fw}-in/`;
   const remoteData = `C:\\aeterna-smoke\\${fw}\\server-data`;
-  const remoteTrigger = `${remoteData}\\resources\\[smoke]\\aeterna_smoke_trigger\\trigger.txt`;
+  const remoteTrigger = `${remoteData}\\resources\\[smoke]\\kitsmoke_trigger\\trigger.txt`;
   const remoteReport = `${remoteData}\\resources\\[aeterna_kit]\\aeterna_testkit\\reports\\latest.json`;
-  const expected = [...expectedFromCfg(template), 'aeterna_smoke_trigger'];
+  const expected = [...expectedFromCfg(template), 'kitsmoke_trigger'];
   const ok = (result) => Boolean(result) && result.status === 0;
   const text = (result) => String((result && result.stdout) || '');
   let uploaded = false;
@@ -127,7 +127,7 @@ export async function main(argv, deps = {}) {
       scp([planPath], remoteScp),
       scp([join(ROOT, 'recipes', fw, 'server.cfg')], `${remoteScp}server.cfg.template`),
       scp(listSuffix(join(ROOT, 'tools', 'kit-smoke', 'win'), '.ps1'), remoteScp),
-      scp([join(ROOT, 'tools', 'kit-smoke', 'trigger', 'aeterna_smoke_trigger')], remoteScp),
+      scp([join(ROOT, 'tools', 'kit-smoke', 'trigger', 'kitsmoke_trigger')], remoteScp),
     ];
     if (Object.keys(kitZips).length) uploads.push(scp(Object.values(kitZips), `${remoteScp}kit/`));
     if (uploads.some((result) => !ok(result))) { d.log('kit-smoke: upload failed'); return 3; }
@@ -149,7 +149,7 @@ export async function main(argv, deps = {}) {
       if (d.now() - logStart >= LOG_WAIT_MS) { logTimedOut = true; break; }
       await d.sleep(POLL_MS);
     }
-    const redacted = logText.split(/\r?\n/).map(redact).filter((line) => line !== null).join('\n');
+    const redacted = logText.split(/\r?\n/).map((line) => redact(stripAnsi(line))).filter((line) => line !== null).join('\n');
     d.writeFile(join(out, 'server.log'), redacted ? `${redacted}\n` : '');
     d.writeFile(join(out, 'log-check.json'), `${JSON.stringify(logResult, null, 2)}\n`);
     if (logTimedOut) { d.log('kit-smoke: server log did not settle within 8 minutes'); return 3; }

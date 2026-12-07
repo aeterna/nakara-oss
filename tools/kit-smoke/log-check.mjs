@@ -3,6 +3,11 @@ import { pathToFileURL } from 'node:url';
 
 const SECRET_PATTERNS = [/license\s?key/i, /mysql:\/\//i, /(?:rcon_)?password/i];
 
+/** Remove ANSI CSI colour codes so console text can be matched as plain text. */
+export function stripAnsi(line) {
+  return line.replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '');
+}
+
 /** Return null for a secret-looking console line, otherwise the line unchanged. */
 export function redact(line) {
   return SECRET_PATTERNS.some((pattern) => pattern.test(line)) ? null : line;
@@ -27,7 +32,7 @@ export function checkLog(text, { expected = [] } = {}) {
   const started = [];
   const couldntStart = [];
   for (const raw of text.split(/\r?\n/)) {
-    const line = redact(raw);
+    const line = redact(stripAnsi(raw));
     if (line === null) continue;
     if (/\[fatal\]/i.test(line)) fatal += 1;
     if (/SCRIPT ERROR|Error loading script|stack traceback/.test(line)) scriptErrors += 1;
