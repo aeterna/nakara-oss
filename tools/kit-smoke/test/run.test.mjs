@@ -28,14 +28,28 @@ function makeDeps(overrides = {}) {
   const calls = [];
   const files = new Map();
   const logs = [];
+  let triggered = false;
+  let reportReads = 0;
   const exec = (file, args, options = {}) => {
     calls.push({ file, args, options });
     const cmd = args.join(' ');
+    if (cmd.includes('Set-Content')) triggered = true;
     if (file === 'git') return { status: 0, stdout: 'abcdef123456\n', stderr: '' };
     if (file === 'scp') return { status: 0, stdout: '', stderr: '' };
     if (cmd.includes('install.ps1')) return { status: 0, stdout: 'install ok qbox port 30170 image test\n', stderr: '' };
-    if (cmd.includes('docker logs')) return { status: 0, stdout: overrides.log ?? '', stderr: '' };
-    if (cmd.includes('type ') && overrides.report !== undefined) return { status: 0, stdout: overrides.report, stderr: '' };
+    if (cmd.includes('docker logs')) return { status: 0, stdout: overrides.log ?? '', stderr: overrides.logStderr ?? '' };
+    if (cmd.includes('type ') && overrides.reports !== undefined) {
+      const value = overrides.reports[Math.min(reportReads, overrides.reports.length - 1)];
+      reportReads += 1;
+      return value === undefined
+        ? { status: 1, stdout: '', stderr: 'not found' }
+        : { status: 0, stdout: value, stderr: '' };
+    }
+    if (cmd.includes('type ') && overrides.report !== undefined) {
+      return triggered
+        ? { status: 0, stdout: overrides.report, stderr: '' }
+        : { status: 1, stdout: '', stderr: 'not found' };
+    }
     if (cmd.includes('type ')) return { status: 1, stdout: '', stderr: 'not found' };
     return { status: 0, stdout: '', stderr: '' };
   };
@@ -89,7 +103,16 @@ test('main happy path passes, writes the summary and redacted log, and tears dow
   assert.ok(files.get(join(out, 'summary.md')).includes('**PASS**'));
   assert.equal(files.get(join(out, 'server.log')).includes('hidden-value'), false);
   assert.ok(files.has(join(out, 'latest.json')));
-  assert.ok(calls.some((call) => call.args.join(' ').includes('teardown.ps1')));
+  const teardown = calls.find((call) => call.file === 'ssh' && call.args.join(' ').includes('teardown.ps1'));
+  assert.ok(teardown, 'ssh runs teardown.ps1 without --keep');
+  assert.equal(teardown.args.join(' ').includes('--keep'), false);
+  const scp = calls.filter((call) => call.file === 'scp');
+  const destinations = scp.map((call) => call.args[call.args.length - 1]);
+  assert.ok(destinations.includes('pik-windows:C:/aeterna-smoke/qbox-in/server.cfg.template'), 'uploads server.cfg.template');
+  const triggerUpload = scp.find((call) => call.args.some((arg) => String(arg).endsWith(join('trigger', 'aeterna_smoke_trigger'))));
+  assert.ok(triggerUpload, 'uploads the trigger folder');
+  assert.equal(triggerUpload.args[triggerUpload.args.length - 1], 'pik-windows:C:/aeterna-smoke/qbox-in/',
+    'trigger folder lands directly under -In');
   assertSafe(calls);
 });
 
@@ -137,7 +160,49 @@ test('main skips teardown with --keep', async () => {
   const { deps, calls } = makeDeps({ log: goodLog('qbox'), report: JSON.stringify(passingReport()) });
   const code = await main(['--fw', 'qbox', '--out', out, '--keep'], deps);
   assert.equal(code, 0);
-  assert.equal(calls.some((call) => call.args.join(' ').includes('teardown.ps1')), false);
+  assert.equal(calls.some((call) => call.file === 'ssh' && call.args.join(' ').includes('teardown.ps1')), false);
+});
+
+test('main ignores a stale report whose runId did not change', async () => {
+  const out = outDir();
+  let clock = 1000000;
+  const stale = JSON.stringify(passingReport({ runId: 'run-1', startedAt: '2030-01-01T00:00:00Z' }));
+  const { deps } = makeDeps({
+    log: goodLog('qbox'),
+    reports: [stale, stale],
+    now: () => { clock += 1000; return clock; },
+  });
+  const code = await main(['--fw', 'qbox', '--out', out], deps);
+  assert.equal(code, 3);
+});
+
+test('main accepts a new runId even when its startedAt is older', async () => {
+  const out = outDir();
+  const { deps, files } = makeDeps({
+    log: goodLog('qbox'),
+    reports: [
+      JSON.stringify(passingReport({ runId: 'run-old', startedAt: '2030-01-01T00:00:00Z' })),
+      JSON.stringify(passingReport({ runId: 'run-new', startedAt: '1969-12-31T23:59:00Z' })),
+    ],
+  });
+  const code = await main(['--fw', 'qbox', '--out', out], deps);
+  assert.equal(code, 0);
+  assert.equal(JSON.parse(files.get(join(out, 'latest.json'))).runId, 'run-new');
+});
+
+test('main reads Started resource lines from docker logs stderr too', async () => {
+  const out = outDir();
+  let clock = 1000000;
+  const lines = goodLog('qbox').split('\n');
+  const half = Math.ceil(lines.length / 2);
+  const { deps } = makeDeps({
+    log: lines.slice(0, half).join('\n'),
+    logStderr: lines.slice(half).join('\n'),
+    report: JSON.stringify(passingReport()),
+    now: () => { clock += 1000; return clock; },
+  });
+  const code = await main(['--fw', 'qbox', '--out', out], deps);
+  assert.equal(code, 0);
 });
 
 test('main returns 2 and names the missing kit zip', async () => {

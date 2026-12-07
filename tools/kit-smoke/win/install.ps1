@@ -3,8 +3,8 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File C:\aeterna-smoke\<fw>-in\install.ps1 -Fw <qbox|esx> -In C:\aeterna-smoke\<fw>-in
 # Host needs Docker Desktop with Linux containers, the two game-server-fxserver-enhanced FXServer images at the
 # tags plan.json pins (one per framework), curl.exe, tar.exe, robocopy and the shared test key file that
-# host-setup.ps1 expects. run.mjs uploads plan.json, the server.cfg template, this script and its siblings, the
-# trigger folder and local kit zips under kit\ into the -In folder.
+# host-setup.ps1 expects. run.mjs uploads plan.json, server.cfg.template, this script and its siblings, the
+# aeterna_smoke_trigger folder and local kit zips under kit\ into the -In folder.
 param(
   [Parameter(Mandatory)][ValidateSet('qbox', 'esx')][string]$Fw,
   [Parameter(Mandatory)][string]$In
@@ -89,7 +89,7 @@ if (Test-Path -LiteralPath $root) { Rename-Item -LiteralPath $root -NewName ($Fw
 
 # 2. server-data with the uploaded template.
 [System.IO.Directory]::CreateDirectory($sd) | Out-Null
-Copy-Item -LiteralPath (Join-Path $In 'server.cfg') -Destination (Join-Path $sd 'server.cfg') -Force
+Copy-Item -LiteralPath (Join-Path $In 'server.cfg.template') -Destination (Join-Path $sd 'server.cfg') -Force
 
 # 3. The private host files and the two server.cfg lines that point at them.
 & "$PSScriptRoot\host-setup.ps1" -Root $root -DbHost "aeterna-smoke-$Fw-db" -DbName $dbName
@@ -113,7 +113,7 @@ $smokeDir = Join-Path (Join-Path $sd 'resources') '[smoke]'
 [System.IO.Directory]::CreateDirectory($smokeDir) | Out-Null
 $triggerDest = Join-Path $smokeDir 'aeterna_smoke_trigger'
 if (Test-Path -LiteralPath $triggerDest) { Remove-Item -LiteralPath $triggerDest -Recurse -Force }
-Copy-Item -LiteralPath (Join-Path $In 'trigger\aeterna_smoke_trigger') -Destination $triggerDest -Recurse -Force
+Copy-Item -LiteralPath (Join-Path $In 'aeterna_smoke_trigger') -Destination $triggerDest -Recurse -Force
 
 # 6. Run the plan's tasks in order.
 $n = 0

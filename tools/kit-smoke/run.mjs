@@ -33,6 +33,10 @@ function stamp(ms) {
   return `${d.getUTCFullYear()}${two(d.getUTCMonth() + 1)}${two(d.getUTCDate())}-${two(d.getUTCHours())}${two(d.getUTCMinutes())}${two(d.getUTCSeconds())}`;
 }
 
+function runIdOf(value) {
+  return value && typeof value === 'object' && value.runId !== undefined ? value.runId : null;
+}
+
 function listZips(dir) {
   const zips = {};
   for (const name of readdirSync(dir).sort()) {
@@ -139,7 +143,7 @@ export async function main(argv, deps = {}) {
     let logTimedOut = false;
     for (;;) {
       const logged = d.exec('ssh', [host, 'docker', 'logs', '--tail', '20000', `aeterna-smoke-${fw}`], { timeout: DOCKER_TIMEOUT });
-      if (ok(logged)) logText = text(logged);
+      if (ok(logged)) logText = `${text(logged)}\n${String(logged.stderr || '')}`;
       logResult = checkLog(logText, { expected });
       if (logResult.ok || logResult.fatal > 0 || logResult.missing.length === 0) break;
       if (d.now() - logStart >= LOG_WAIT_MS) { logTimedOut = true; break; }
@@ -152,6 +156,13 @@ export async function main(argv, deps = {}) {
     if (!logResult.ok) {
       d.log(`kit-smoke: log check failed (fatal ${logResult.fatal}, script errors ${logResult.scriptErrors}, missing ${logResult.missing.join(', ') || '0'})`);
       return 1;
+    }
+
+    const previousRead = d.exec('ssh', [host, 'type', remoteReport], { timeout: SSH_TIMEOUT });
+    let previousRunId = null;
+    if (ok(previousRead)) {
+      try { previousRunId = runIdOf(JSON.parse(text(previousRead))); }
+      catch { /* the testkit has not written the report yet */ }
     }
 
     const writtenMs = d.now();
@@ -169,7 +180,7 @@ export async function main(argv, deps = {}) {
         const json = text(read);
         try {
           const candidate = JSON.parse(json);
-          if (candidate && typeof candidate === 'object' && new Date(candidate.startedAt).getTime() > writtenMs) {
+          if (candidate && typeof candidate === 'object' && runIdOf(candidate) !== previousRunId) {
             report = candidate;
             reportText = json;
             break;

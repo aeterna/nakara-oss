@@ -40,6 +40,12 @@ test('every plan action has a quoted switch handler', () => {
   }
 });
 
+test('reads the uploaded template and trigger folder directly under -In', () => {
+  assert.match(script, /Join-Path \$In 'server\.cfg\.template'/, 'template is read as server.cfg.template');
+  assert.match(script, /Join-Path \$In 'aeterna_smoke_trigger'/, 'trigger folder is read directly under -In');
+  assert.equal(script.includes("Join-Path $In 'trigger"), false, 'trigger is not read from a nested trigger folder');
+});
+
 test('private host files are never read or printed', () => {
   for (const [index, line] of lines.entries()) {
     const privateName = /\bhost\.cfg\b|\bdb\.cfg\b/.test(line) ||
