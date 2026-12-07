@@ -136,6 +136,31 @@ Facts from this repo (`origin/dev` `73d9e468`) that shape the decisions:
 12. **Upgrade from 0.2.** Packages that move to `AeternaCore.fw` need `aeterna_core` 0.3. `kits/starter` gets a
     0.2 → 0.3 note: what changed, and that a Qbox server needs no config change.
 
+## Amendment 2026-12-07: leaving the pilot
+
+The owner chose these on 2026-12-07 (plan "Nakara OSS — Release pilot → latest", D1–D4). They refine decision 11.
+
+1. **Count the 14 days from the latest pilot.** A report that blocks a server from starting, loses data or is a
+   vulnerability resets the count: it starts again on the day the `pilot.N` that fixes it is released. Other reports
+   go into the next `pilot.N` and do not reset it.
+2. **The devkit leaves the pilot on its own.** `@aeterna_game/fivem-devkit` is a tool for code, not a server resource,
+   so "an outside server runs it" does not fit. It leaves when `nakara-city` CI passes with the pilot version, no
+   blocking report has stayed open for 7 days, and the owner says so. It is then released alone as `0.2.0`; it is not
+   in the kit zip.
+3. **If no outside server is found by day 14, keep waiting** and review every 14 days. Dropping that criterion needs
+   a new owner decision written here.
+4. **ESX.** The stable kit release goes ahead while ESX Legacy 1.16.4 still fails on Lua 5.5 (b180+). The kit's
+   tested-on table says ESX needs FXServer b177 until upstream fixes it; the kit code itself runs on b177 and b180.
+5. **No person joins the game to test a release.** The smoke test in decision 11 ("F9 Run all with no FAIL, one player
+   joins") becomes an automated gate, `tools/kit-smoke`: a fresh recipe install on Qbox (b180) and ESX (b177), a
+   clean start (every `ensure`d resource started, `[fatal]` 0, script errors 0) and `aeterna_testkit_run` from the
+   console with FAIL 0 and MISSING 0. Client-side self-tests run only if an automated client can join; otherwise they
+   are reported as GAP. Eye-check cards and player-B tests stay GAP and do not block. The report is attached to the
+   release pull request. The owner's part is the T4 steps only: saying the pilot is over, merging, and approving the
+   `release` environment.
+6. **Stable versions are new releases.** Leaving the pilot means releasing `0.3.0` / `0.1.0` / `0.2.0` through the same
+   workflows from one `main` commit. A pilot version is never moved to the npm `latest` dist-tag by hand.
+
 ## Consequences
 
 - ESX servers can use the kit, at the cost of testing two frameworks on every release.

@@ -4,6 +4,9 @@ Tooling for FiveM resource authors and server owners:
 
 **Pilot:** this package ships with Starter Kit 0.3, released as a pilot (pre-release `0.2.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
 
+Try the pilot: `npx @aeterna_game/fivem-devkit@pilot check`. Without `@pilot`, `npx` and `npm install` get the last
+stable version (`0.1.2`).
+
 - **`check`** — static checks for bugs that luacheck and the FiveM runtime stay silent about
   (missing exports, dead NUI callbacks, NUI focus with no way out, Lua's 200-locals limit, …).
   See [docs/checks.md](docs/checks.md).
