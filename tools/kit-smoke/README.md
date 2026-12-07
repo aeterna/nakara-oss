@@ -7,6 +7,10 @@ Automated smoke gate for the AETERNA Starter Kit. It reads an FXServer console l
   errors, script errors, started/couldn't-start resources and missing expected resources.
 - `report-check.mjs` — validate the `aeterna_testkit.report/1` report shape, collect failures and gaps, and render a
   Markdown summary.
+- `plan.mjs` — turn a txAdmin recipe into the smoke plan: parse the one-line JSON tasks, pin the framework's port and
+  FXServer image, and swap kit release downloads for local files when a kit directory provides them.
+- `trigger/aeterna_smoke_trigger/` — test-server-only resource that starts the kit's test suite from the server
+  console, so the gate needs no person in the game. Never released; only installed by the smoke runner.
 
 ## Commands
 
@@ -22,3 +26,23 @@ node tools/kit-smoke/report-check.mjs <latest.json> --fw <name> --sha <sha>
 - `2` — usage error, unreadable file or invalid JSON.
 
 Run the tests with `node --test tools/kit-smoke/test`.
+
+## Plan (`plan.mjs`)
+
+A pure library, no I/O in the exported functions:
+
+- `parseRecipe(text)` — every one-line JSON task after `tasks:`, in order. Header and comment lines are ignored; a
+  task line that fails to parse throws an error naming the line number.
+- `toPlan(tasks, { fw, kitZips })` — returns `{ fw, port, image, tasks }`. `fw` is `qbox` (port `30170`, image
+  `game-server-fxserver-enhanced:b180`) or `esx` (port `30180`, image `game-server-fxserver-enhanced:b177`).
+  Only the ten recipe actions the runner implements are allowed — any other action throws, so the runner can never
+  skip a recipe step silently — and every `path`, `dest`, `src` (when not a URL) and `file` value must start with
+  `./` and never contain `..`. A `download_file` from this repository's releases whose zip name is a key of
+  `kitZips` becomes `{ action: 'local_file', name, path }`; every other task is kept as it is.
+- `releaseZipNames(tasks)` — the nakara-oss release zip names a parsed recipe downloads, in order.
+
+## Smoke trigger (`trigger/aeterna_smoke_trigger`)
+
+Server-only resource for the test server. Every 2 s it reads its own `trigger.txt`, and for each new id matching
+`^%w[%w%-]*$` it runs `ExecuteCommand('aeterna_testkit_run')` exactly once and prints
+`[aeterna_smoke_trigger] <id> run`. It cannot run any other command, whatever the file contains.
