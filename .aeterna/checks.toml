@@ -5,7 +5,7 @@
 # macOS seatbelt sandbox: the copy has no node_modules/ and no .git, writes are limited to the copy and a
 # scratch dir, HOME is that scratch dir, and the real ~/.npm cache is readable but not writable.
 # A check failing on both runs is reported as `pre-existing`; failing only on the patched run is `new-failure`.
-# Checks that need npm packages install them with `npm ci --offline --ignore-scripts --cache /Users/$USER/.npm`,
+# Checks that need npm packages install them with `npm ci --offline --ignore-scripts --cache ${AETERNA_REAL_HOME:-/Users/$USER}/.npm`,
 # which reads the read-only cache directly (no copy). If that install fails, the check fails (non-zero); it never
 # passes silently. A patch that adds a dependency missing from the local npm cache makes the npm checks fail
 # (reported as new-failure), which is not necessarily a code failure.
@@ -40,7 +40,7 @@ prove = ".aeterna/prove/rongroi-specs.patch"
 # shuffle: fixed seed (Delegate Upgrade R5 U12b)
 [[checks]]
 name = "devkit-tests"
-cmd = 'set -e; npm ci --offline --ignore-scripts --no-audit --no-fund --cache "/Users/$USER/.npm"; cd packages/devkit && node --test --test-randomize --test-random-seed=20261120 "test/**/*.test.js"'
+cmd = 'set -e; npm ci --offline --ignore-scripts --no-audit --no-fund --cache "${AETERNA_REAL_HOME:-/Users/$USER}/.npm"; cd packages/devkit && node --test --test-randomize --test-random-seed=20261120 "test/**/*.test.js"'
 timeout = 120
 deps = ["package.json", "package-lock.json", ".npmrc", "packages/devkit/package.json", "packages/devkit/test/*"]
 prove = ".aeterna/prove/devkit-tests.patch"
@@ -49,7 +49,7 @@ prove = ".aeterna/prove/devkit-tests.patch"
 # (oss.json, oss.schema.json), the devkit check config and the nui-escape waiver file.
 [[checks]]
 name = "fivem-check"
-cmd = 'set -e; npm ci --offline --ignore-scripts --no-audit --no-fund --cache "/Users/$USER/.npm"; node packages/devkit/bin/fivem-devkit.js check'
+cmd = 'set -e; npm ci --offline --ignore-scripts --no-audit --no-fund --cache "${AETERNA_REAL_HOME:-/Users/$USER}/.npm"; node packages/devkit/bin/fivem-devkit.js check'
 timeout = 120
 deps = ["package.json", "package-lock.json", ".npmrc", ".fivem-devkit.json", ".fivem-devkit/*", "*/oss.json", "oss.schema.json"]
 prove = ".aeterna/prove/fivem-check.patch"
@@ -59,7 +59,7 @@ prove = ".aeterna/prove/fivem-check.patch"
 # scanner and the nui-escape waiver file.
 [[checks]]
 name = "fivem-safety"
-cmd = 'set -e; npm ci --offline --ignore-scripts --no-audit --no-fund --cache "/Users/$USER/.npm"; node packages/devkit/bin/fivem-devkit.js safety'
+cmd = 'set -e; npm ci --offline --ignore-scripts --no-audit --no-fund --cache "${AETERNA_REAL_HOME:-/Users/$USER}/.npm"; node packages/devkit/bin/fivem-devkit.js safety'
 timeout = 120
 deps = ["package.json", "package-lock.json", ".npmrc", ".fivem-devkit.json", ".fivem-devkit/*", "*/oss.json", "oss.schema.json"]
 prove = ".aeterna/prove/fivem-safety.patch"
