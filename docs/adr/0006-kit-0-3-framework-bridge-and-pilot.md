@@ -1,6 +1,6 @@
 # ADR 0006 — Starter Kit 0.3: a framework bridge (Qbox and ESX), five new packages, and a pilot release
 
-- Status: proposed (the owner passed the plan's G0 on 2026-12-05; accepted when the owner merges it)
+- Status: accepted (the owner passed the plan's G0 on 2026-12-05 and merged it in PR #115 on 2026-12-06)
 - Date: 2026-12-05
 - Related: ADR 0003 (Nakara Tickets), ADR 0004 and ADR 0005 (all decisions stay in force unless this ADR names one it
   changes), ADR 0007 (Nakara Guard); this repo's `AGENTS.md` hard rules 3, 4 and 5; `docs/handoffs/kit-0-3.md`;

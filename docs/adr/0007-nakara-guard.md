@@ -1,6 +1,6 @@
 # ADR 0007 — Nakara Guard (`aeterna_guard`): server-side protection patterns, and what stays private
 
-- Status: proposed (the owner passed the plan's G0 and decision D6 on 2026-12-05; accepted when the owner merges it)
+- Status: accepted (the owner passed the plan's G0 and decision D6 on 2026-12-05 and merged it in PR #115 on 2026-12-06)
 - Date: 2026-12-05
 - Related: ADR 0006 (bridge, edges, pilot); `SECURITY.md`; `packages/devkit/docs/safety.md`; `docs/specs/aeterna_guard.md`
 - Written by: Claude Code - Claude Opus 5.5
