@@ -1,0 +1,79 @@
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+const SECRET_PATTERNS = [/license\s?key/i, /mysql:\/\//i, /(?:rcon_)?password/i];
+
+/** Return null for a secret-looking console line, otherwise the line unchanged. */
+export function redact(line) {
+  return SECRET_PATTERNS.some((pattern) => pattern.test(line)) ? null : line;
+}
+
+/** Return ordered unique resource names from ensure lines in a server.cfg. */
+export function expectedFromCfg(cfgText) {
+  const names = [];
+  for (const line of cfgText.split(/\r?\n/)) {
+    if (/^\s*#/.test(line)) continue;
+    const match = /^\s*ensure\s+(\S+)/.exec(line);
+    if (!match || match[1].startsWith('[') || names.includes(match[1])) continue;
+    names.push(match[1]);
+  }
+  return names;
+}
+
+/** Summarize a console log against expected resources and report whether it passed. */
+export function checkLog(text, { expected = [] } = {}) {
+  let fatal = 0;
+  let scriptErrors = 0;
+  const started = [];
+  const couldntStart = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = redact(raw);
+    if (line === null) continue;
+    if (/\[fatal\]/i.test(line)) fatal += 1;
+    if (/SCRIPT ERROR|Error loading script|stack traceback/.test(line)) scriptErrors += 1;
+    const match = /Started resource (\S+)/.exec(line);
+    if (match && !started.includes(match[1])) started.push(match[1]);
+    if (/Couldn't start resource|Couldn't find resource|Failed to start/.test(line)) couldntStart.push(line.trim());
+  }
+  const missing = expected.filter((name) => !started.includes(name));
+  const ok = fatal === 0 && scriptErrors === 0 && couldntStart.length === 0 && missing.length === 0;
+  return { fatal, scriptErrors, started, couldntStart, missing, ok };
+}
+
+function parseArgs(argv) {
+  const cfgs = [];
+  let logFile;
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--cfg') {
+      if (argv[i + 1] === undefined) throw new Error('--cfg needs a file');
+      cfgs.push(argv[i + 1]);
+      i += 1;
+    } else if (arg.startsWith('--')) throw new Error(`unknown option: ${arg}`);
+    else if (logFile === undefined) logFile = arg;
+    else throw new Error(`unexpected argument: ${arg}`);
+  }
+  if (logFile === undefined) throw new Error('usage: log-check.mjs <log-file> [--cfg <server.cfg> ...]');
+  return { logFile, cfgs };
+}
+
+function main() {
+  let args;
+  try { args = parseArgs(process.argv.slice(2)); }
+  catch (error) { process.stderr.write(`${error.message}\n`); process.exitCode = 2; return; }
+  const expected = [];
+  let text;
+  try {
+    text = readFileSync(args.logFile, 'utf8');
+    for (const cfg of args.cfgs) {
+      for (const name of expectedFromCfg(readFileSync(cfg, 'utf8'))) {
+        if (!expected.includes(name)) expected.push(name);
+      }
+    }
+  } catch (error) { process.stderr.write(`cannot read file: ${error.message}\n`); process.exitCode = 2; return; }
+  const result = checkLog(text, { expected });
+  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+  process.exitCode = result.ok ? 0 : 1;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
