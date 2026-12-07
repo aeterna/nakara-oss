@@ -1,5 +1,7 @@
 # nakara-oss
 
+> Free fixes for three common FiveM server problems — CNetworkCarGenWorldStateData Pool Full crashes, messy Discord tickets, and scripts you cannot trust — that you can check yourself before they touch your server.
+
 nakara-oss is the public, MIT-licensed monorepo of FiveM resources (nakara_*, and the aeterna_* Starter Kit) and developer tooling (@aeterna_game/fivem-devkit) maintained by the Nakara City dev team.
 
 Every resource package declares its capabilities in oss.json (validated against oss.schema.json), every PR is scanned by fivem-devkit safety, and every release archive is built in CI with a cryptographic provenance attestation and SHA256SUMS.
@@ -8,9 +10,11 @@ Every resource package declares its capabilities in oss.json (validated against 
 
 - fivem-devkit ({{devkit.version}}): static scanner (lexer-based, no code execution) and busted test harness for FiveM resources. Detects undeclared capabilities and dangerous runtime patterns (such as dynamic code loading or operating system command execution) in any resource directory.
   Link: https://github.com/aeterna/nakara-oss/tree/main/packages/devkit
+  Guide: https://aeterna.github.io/nakara-oss/en/safety-scanner/
 
 - nakara_cargen_fix ({{cargen.version}}): Client-only crash fix for CNetworkCarGenWorldStateData Pool Full (net.dll+487A2) without framework dependencies.
   Link: https://github.com/aeterna/nakara-oss/tree/main/packages/cargen-fix
+  Guide: https://aeterna.github.io/nakara-oss/en/cargen-crash/
 
 - AETERNA Game Launcher: a game launcher, written in Rust, that a FiveM server community gives its players to join that server.
   Link: https://github.com/aeterna/nakara-oss/releases?q=launcher-v
@@ -21,6 +25,7 @@ Every resource package declares its capabilities in oss.json (validated against 
 
 - Nakara Tickets (nakara_tickets + server image ghcr.io/aeterna/nakara-tickets:0.1.1): self-hosted Discord ticket system with a Thai/English dashboard and staff actions in game over a bridge that opens no port.
   Link: https://github.com/aeterna/nakara-oss/releases/tag/nakara-tickets%400.1.1
+  Guide: https://aeterna.github.io/nakara-oss/en/discord-tickets/
 
 - AETERNA Starter Kit (aeterna_core, aeterna_uikit, aeterna_notify, aeterna_layout, aeterna_hudkit, aeterna_phonekit, aeterna_invkit): MIT base resources for Qbox servers. Version 0.2 is not released yet; it adds aeterna_radial, aeterna_loading, aeterna_testkit, aeterna_phonecall and aeterna_camera, and three theme presets (asphalt, paper, night-market).
   Link: https://aeterna.github.io/nakara-oss/en/starter-kit/
@@ -35,6 +40,17 @@ The scanner flags suspicious patterns and points reviewers to specific lines of 
 - Values built at runtime (reported where they occur, but not traced)
 
 Human review of the source code remains indispensable.
+
+## Problem pages
+
+- Pool Full crash (CNetworkCarGenWorldStateData, net.dll+487A2): https://aeterna.github.io/nakara-oss/en/cargen-crash/
+- Discord ticket system for FiveM, self-hosted: https://aeterna.github.io/nakara-oss/en/discord-tickets/
+- Scan a downloaded FiveM script for backdoors and dangerous code: https://aeterna.github.io/nakara-oss/en/safety-scanner/
+
+## Promise and support
+
+- Free stays free (no feature locks, nothing moves from free to paid, support scope): https://aeterna.github.io/nakara-oss/en/free/
+- Built with AETERNA showcase (servers list themselves by pull request): https://aeterna.github.io/nakara-oss/en/showcase/
 
 ## Documentation & Links
 

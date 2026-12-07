@@ -229,6 +229,22 @@ section.sec{padding-block:112px 0}
 .faq details[open] summary::after{transform:rotate(45deg)}
 .faq details p{padding:0 0 18px;color:var(--text2);max-width:46em}
 
+/* homepage O-C hero + next-step links (O4) + showcase (P3) */
+.hero h1.q{font-size:clamp(30px,4.2vw,46px);line-height:1.2}
+.btn-c{border:1px solid var(--accent);color:var(--accent)}
+.btn-c:hover{background:var(--accent-soft)}
+.hero-sub{font-size:clamp(20px,2.2vw,26px);margin:44px 0 8px;color:var(--text)}
+.hero-note{color:var(--text2);font-size:15px;max-width:36em;margin:0}
+.next{margin-top:112px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.next a{display:flex;flex-direction:column;gap:4px;padding:20px 22px;border:1px solid var(--line);border-radius:16px;background:var(--surface);text-decoration:none;transition:border-color .15s var(--ease)}
+.next a:hover{border-color:var(--line2)}
+.next b{font-family:var(--f-display);font-weight:500;font-size:17px;color:var(--text)}
+.next span{font-size:14px;color:var(--text2)}
+.next+footer{margin-top:40px}
+.show-list{margin-top:24px;border:1px solid var(--line);border-radius:16px;padding:24px;color:var(--text2)}
+.badge-demo{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:16px 0}
+@media (max-width:880px){ .next{grid-template-columns:1fr;margin-top:80px} }
+
 footer{margin-top:112px;border-top:1px solid var(--line);padding-block:28px 40px;display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;font-size:13px;color:var(--muted)}
 
 @media (max-width:880px){

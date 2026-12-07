@@ -1,8 +1,19 @@
+# nakara-oss
+
+**Pool Full crashes, messy Discord tickets, scripts you can't trust? Free tools that fix all three, and you can check them yourself before they touch your server.**
+
+```bash
+npx @aeterna_game/fivem-devkit safety ./some_resource   # scan a downloaded script; reads code, never runs it
+```
+
+Pool Full crash → [`nakara_cargen_fix`](https://aeterna.github.io/nakara-oss/en/cargen-crash/) ·
+Discord tickets → [Nakara Tickets](https://aeterna.github.io/nakara-oss/en/discord-tickets/) ·
+Scanning scripts → [safety scanner guide](https://aeterna.github.io/nakara-oss/en/safety-scanner/) ·
+[Free stays free](https://aeterna.github.io/nakara-oss/en/free/)
+
 <div align="center">
 
 **English** · [🇹🇭 ภาษาไทย](README.th.md)
-
-# nakara-oss
 
 ### Free FiveM resources and tools you can check before they touch your server
 
@@ -87,6 +98,17 @@ safety: 3 error(s), 0 warning(s)
 
 The output is a list of places to read, not a verdict.
 
+## What the scanner cannot catch
+
+The scanner shows that code only uses what it declares. It cannot judge whether it uses that honestly:
+
+- a logic bomb inside an API the resource is allowed to use;
+- calls to other resources' exports;
+- a server event that trusts the client;
+- values built at runtime are reported but not traced.
+
+A person still has to read the code. Details: [safety.md](packages/devkit/docs/safety.md#what-it-can-not-catch--human-review-stays-required).
+
 ## 🏗️ Trust Architecture
 
 <img alt="Trust Architecture: source and oss.json go through the PR gate (devkit safety fails code that uses more than oss.json declares; oss.json changes need CODEOWNERS review), then a CI release with a provenance attestation and SHA256SUMS, then you re-check with the same tools before ensure. The scanner cannot catch logic bombs inside declared APIs, other resources' exports, or a server that trusts the client." src="docs/assets/trust-architecture-en.svg" width="960">
@@ -104,16 +126,12 @@ Then read the package's **Capabilities** table (from `oss.json`): it lists every
 convar, net event, database table and file a resource may touch. If the code uses anything not listed
 there, `fivem-devkit safety` fails in our CI, and so will your own run.
 
-## What the scanner cannot catch
+## Next steps
 
-The scanner shows that code only uses what it declares. It cannot judge whether it uses that honestly:
-
-- a logic bomb inside an API the resource is allowed to use;
-- calls to other resources' exports;
-- a server event that trusts the client;
-- values built at runtime are reported but not traced.
-
-A person still has to read the code. Details: [safety.md](packages/devkit/docs/safety.md#what-it-can-not-catch--human-review-stays-required).
+- **Follow releases:** Watch → Custom → Releases on GitHub to hear about new versions.
+- **Get help:** [Free stays free · support scope](https://aeterna.github.io/nakara-oss/en/free/#support).
+- **Who we are:** the [Nakara City](https://nakara-city.com/) dev team runs this code in its own city.
+- **Using it on your server?** [List it in Built with AETERNA](https://aeterna.github.io/nakara-oss/en/showcase/).
 
 ## Contributing
 
