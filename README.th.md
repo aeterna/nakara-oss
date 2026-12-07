@@ -1,8 +1,19 @@
+# nakara-oss
+
+**เซิร์ฟเด้ง Pool Full? ticket ใน Discord วุ่น? ไม่แน่ใจว่าสคริปต์มีแบ็คดอร์? ของฟรีที่แก้ทั้งสามเรื่อง และคุณตรวจเองได้ก่อนลงเซิร์ฟ**
+
+```bash
+npx @aeterna_game/fivem-devkit safety ./some_resource   # สแกนสคริปต์ที่โหลดมา อ่านโค้ดอย่างเดียว ไม่รันโค้ด
+```
+
+เด้ง Pool Full → [`nakara_cargen_fix`](https://aeterna.github.io/nakara-oss/cargen-crash/) ·
+ticket ใน Discord → [Nakara Tickets](https://aeterna.github.io/nakara-oss/discord-tickets/) ·
+สแกนสคริปต์ → [คู่มือ safety scanner](https://aeterna.github.io/nakara-oss/safety-scanner/) ·
+[Free ยังฟรีเสมอ](https://aeterna.github.io/nakara-oss/free/)
+
 <div align="center">
 
 [English](README.md) · **🇹🇭 ภาษาไทย**
-
-# nakara-oss
 
 ### สคริปต์และเครื่องมือ FiveM ฟรี ที่คุณตรวจได้ก่อนลง server
 
@@ -87,6 +98,17 @@ safety: 3 error(s), 0 warning(s)
 
 ผลที่ได้คือรายการจุดที่ต้องอ่าน ไม่ใช่คำตัดสิน
 
+## สิ่งที่ scanner จับไม่ได้
+
+scanner บอกได้ว่าโค้ดใช้แค่สิ่งที่ประกาศไว้ แต่ตัดสินไม่ได้ว่าใช้อย่างสุจริตหรือเปล่า:
+
+- logic bomb ที่ซ่อนใน API ที่ resource ได้รับอนุญาต
+- การเรียก export ของ resource อื่น
+- server event ที่เชื่อข้อมูลจาก client
+- ค่าที่ประกอบขึ้นตอน runtime รายงานได้ แต่ไม่ได้ตามต่อ
+
+ยังต้องมีคนอ่านโค้ด รายละเอียด: [safety.md](packages/devkit/docs/safety.md#what-it-can-not-catch--human-review-stays-required)
+
 ## 🏗️ Trust Architecture
 
 <img alt="Trust Architecture: source และ oss.json ผ่าน PR gate (devkit safety ทำให้ PR ล้มถ้าโค้ดใช้เกินที่ oss.json ประกาศ · oss.json ที่เปลี่ยนต้องผ่าน CODEOWNERS) แล้ว release ใน CI พร้อม provenance attestation และ SHA256SUMS แล้วคุณตรวจซ้ำด้วยเครื่องมือตัวเดียวกันก่อน ensure · scanner จับไม่ได้: logic bomb ใน API ที่ประกาศไว้ · export ของ resource อื่น · server ที่เชื่อ client" src="docs/assets/trust-architecture-th.svg" width="960">
@@ -104,16 +126,12 @@ npx @aeterna_game/fivem-devkit safety ./nakara_cargen_fix      # สแกนเ
 convar, net event, ตาราง database และไฟล์ที่ resource แตะได้ ถ้าโค้ดใช้อะไรที่ไม่อยู่ในตาราง
 `fivem-devkit safety` ใน CI ของเราจะล้ม และการสแกนของคุณเองก็จะล้มเหมือนกัน
 
-## สิ่งที่ scanner จับไม่ได้
+## ไปต่อ
 
-scanner บอกได้ว่าโค้ดใช้แค่สิ่งที่ประกาศไว้ แต่ตัดสินไม่ได้ว่าใช้อย่างสุจริตหรือเปล่า:
-
-- logic bomb ที่ซ่อนใน API ที่ resource ได้รับอนุญาต
-- การเรียก export ของ resource อื่น
-- server event ที่เชื่อข้อมูลจาก client
-- ค่าที่ประกอบขึ้นตอน runtime รายงานได้ แต่ไม่ได้ตามต่อ
-
-ยังต้องมีคนอ่านโค้ด รายละเอียด: [safety.md](packages/devkit/docs/safety.md#what-it-can-not-catch--human-review-stays-required)
+- **ติดตาม release:** กด Watch → Custom → Releases บน GitHub แล้วรู้เมื่อมีเวอร์ชันใหม่
+- **ขอความช่วยเหลือ:** [Free ยังฟรีเสมอ · ขอบเขต support](https://aeterna.github.io/nakara-oss/free/#support)
+- **ทีมนี้คือใคร:** ทีม dev ของ [Nakara City](https://nakara-city.com/) ใช้ของชุดนี้ในเมืองของตัวเอง
+- **ใช้ในเซิร์ฟของคุณอยู่?** [ลงชื่อใน Built with AETERNA](https://aeterna.github.io/nakara-oss/showcase/)
 
 ## ร่วมพัฒนา
 
