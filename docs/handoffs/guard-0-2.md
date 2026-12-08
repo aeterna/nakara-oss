@@ -20,6 +20,29 @@ Written by: Claude Code - Claude Opus 5.5 · 2026-12-08 · plan: the owner's pla
 Every code commit carries `Delegated-Run:`; review: Q3 by a second model found one blocker (the library read the
 caller resource's global `Config` for group bypass), fixed in `03911f2` before the PR.
 
+## Resume here (paused 2026-12-08 by the owner)
+
+State at pause: W2 is complete on `feat/guard-o-w2` (pushed, stacked on W1), live-tested for O5–O7 and the O6 screen
+(section Live test W2). W1 PR #135 is still open (head `99e2d92`). Nothing of W2 is on `dev` yet.
+
+1. **After #135 merges into `dev`:** in the W2 worktree run
+   `git fetch origin && git rebase --onto origin/dev 99e2d92 feat/guard-o-w2`, then local CI (`npm run ci` on the Mac;
+   tickets typecheck + web build + vitest on win with `tools/fleet … dispatch exec`, recipe in the Log row "Local CI"),
+   `git push --force-with-lease`, and open **one** PR into `dev`. Its body carries the O6 wording the owner approved,
+   the Q3 summary and a link to section Live test W2. The owner merges.
+2. **O8 live test (optional before or after the PR):** rebuild the Tickets test stack from the scripts in
+   `.claude/tickets-test-server/` (outside git: `tickets-setup.ps1`, `put-secret.sh` for the bot token and client
+   secret that the owner pastes, `tickets-up.cmd`). The `migrate` service applies `0003`. Needs from the owner: the
+   bot token, the client secret and a webhook in a test channel. Check: Guard page counts for a test guild, alerts on
+   with a 15-minute interval, one digest arrives, `last_sent_at` set. Remove the webhook, the secrets and the stack
+   afterwards and list them in this file (workspace §10.4).
+3. **Then W3 (O9–O11)** from the plan doc; release 0.2.0 = the owner's `dev` → `main` merge.
+
+Live-test tooling for a re-run (outside git): `.claude/p3-smoke/guard02w2/` (`p3-guard02w2.ps1 -fw qbox|esx
+-deploy|-undo`, `stage/gdiag` with `gd_rec`, `gd_droptext`, `gd_flood`) and `.claude/p3-smoke/p3-run.ps1`
+(console via the `p3run` trigger file). Method: `docs/maintainers/live-test.md` § Zero-click test. The test
+containers on pik-windows are shared: check who holds the port first (org §3.3).
+
 ## Short rules for other sessions
 
 - The guard library (`@aeterna_guard/lib/server.lua`) runs inside other resources: it must never read `Config`; ask
@@ -148,3 +171,4 @@ Revert the squash commit of the PR on `dev`. No storage, KVP key or convar was r
 | 2026-12-08 | Local CI on `3c5def1` (Mac): `npm run ci` exit 0 · busted 1702/0 · check 0 · kit graph 0 · safety 0 errors (2 pre-existing warnings) · DCO OK · tickets on win (`776c3e8`, dispatch `20261208-101143`…): typecheck 0 · web build 0 · vitest 86 files / 467 tests. `npm run ci` on win fails only on busted (win has Lua 5.1, fleet handoff) |
 | 2026-12-08 | Live test W2, console part, on `aeterna-p3-esx` (section Live test W2); two findings (Thai contact length note, missing drizzle snapshot) |
 | 2026-12-08 | Live test W2, in-game drop on Qbox b180 with the owner (record `g17a`, Thai screen matched); servers restored |
+| 2026-12-08 | Paused by the owner; resume steps in section Resume here |
