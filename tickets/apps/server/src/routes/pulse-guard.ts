@@ -126,7 +126,11 @@ export default async function (app: FastifyInstance) {
     let nextWebhookEnc = existing?.webhook_enc ?? null;
     if (data.webhookUrl === '') nextWebhookEnc = null;
     else if (data.webhookUrl !== undefined) {
-      nextWebhookEnc = sealBytes(req.server.config.TICKETS_DATA_KEY, Buffer.from(data.webhookUrl, 'utf8')).toString('base64');
+      const config = req.server.config ?? app.config;
+      if (!config?.TICKETS_DATA_KEY) {
+        return reply.code(500).send({ code: 'misconfigured', message: 'Server misconfigured' });
+      }
+      nextWebhookEnc = sealBytes(config.TICKETS_DATA_KEY, Buffer.from(data.webhookUrl, 'utf8')).toString('base64');
     }
     if (nextEnabled && !nextWebhookEnc) {
       return reply.code(400).send({ code: 'invalid', message: 'webhookUrl is required when enabled is true' });
