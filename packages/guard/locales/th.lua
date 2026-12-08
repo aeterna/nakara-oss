@@ -47,6 +47,7 @@ Locales.th['guard.why.fix.other'] = 'ตรวจสอบการตั้ง�
 Locales.th['guard.preset.usage'] = 'วิธีใช้: aeterna_guard_preset <watch|standard|strict>'
 Locales.th['guard.preset.header'] = 'พรีเซ็ต {name} (วางใน server.cfg แล้วรีสตาร์ท):'
 Locales.th['guard.export.failed'] = 'ส่งออกไม่สำเร็จ'
+Locales.th['guard.export.toolong'] = 'โค้ดที่ส่งออกยาวเกินขีดจำกัด 8,192 ตัวอักษร'
 Locales.th['guard.import.usage'] = 'วิธีใช้: aeterna_guard_import <code>'
 Locales.th['guard.import.bad'] = 'นำเข้าไม่สำเร็จ ({key})'
 Locales.th['guard.import.convars'] = '# วางใน server.cfg แล้วรีสตาร์ท:'

@@ -38,9 +38,15 @@ local function isArray(tbl)
     return count == #tbl
 end
 
-local function validRate(tbl)
-    return type(tbl) == 'table' and not unknownKey(tbl, { max = true, windowMs = true })
-        and isFiniteInt(tbl.max, 1) and isFiniteInt(tbl.windowMs, 1)
+local function validRate(tbl, intWindow)
+    if type(tbl) ~= 'table' or unknownKey(tbl, { max = true, windowMs = true }) then return false end
+    if not isFiniteInt(tbl.max, 1) then return false end
+    if intWindow then return isFiniteInt(tbl.windowMs, 1) end
+    return isFiniteNum(tbl.windowMs) and tbl.windowMs > 0
+end
+
+local function sanitizeKey(key)
+    return tostring(key):gsub('%c', '?'):sub(1, 64)
 end
 
 local function validSection(tbl, prefix, allowed)
@@ -67,23 +73,25 @@ local function validateImport(data)
     local c = data.config
     local err = validSection(c.event, 'config.event', { defaultRate = true })
     if err then return err end
-    if not validRate(c.event.defaultRate) then return 'config.event.defaultRate' end
+    if not validRate(c.event.defaultRate, true) then return 'config.event.defaultRate' end
 
     err = validSection(c.explosion, 'config.explosion', { perPlayer = true, blockTypes = true })
     if err then return err end
-    if not validRate(c.explosion.perPlayer) then return 'config.explosion.perPlayer' end
+    if not validRate(c.explosion.perPlayer, true) then return 'config.explosion.perPlayer' end
     if not isArray(c.explosion.blockTypes) then return 'config.explosion.blockTypes' end
     for i = 1, #c.explosion.blockTypes do
-        if not isFiniteInt(c.explosion.blockTypes[i], 0) then return 'config.explosion.blockTypes' end
+        if not isFiniteInt(c.explosion.blockTypes[i], 0) then return 'config.explosion.blockTypes.' .. i end
     end
 
     err = validSection(c.entity, 'config.entity', { perPlayer = true, models = true, unlisted = true })
     if err then return err end
-    if not validRate(c.entity.perPlayer) then return 'config.entity.perPlayer' end
+    if not validRate(c.entity.perPlayer, true) then return 'config.entity.perPlayer' end
     if type(c.entity.models) ~= 'table' then return 'config.entity.models' end
     for k, v in pairs(c.entity.models) do
-        if not ((type(k) == 'string' and k ~= '') or isFiniteInt(k)) or not (v == false or validRate(v)) then
-            return 'config.entity.models'
+        local validKey = (type(k) == 'string' and k ~= '' and (not k:match('^-?%d+$') or math.tointeger(tonumber(k)) ~= nil))
+            or isFiniteInt(k)
+        if not validKey or not (v == false or validRate(v, false)) then
+            return 'config.entity.models.' .. tostring(k)
         end
     end
     if c.entity.unlisted ~= 'count' and c.entity.unlisted ~= 'record' then return 'config.entity.unlisted' end
@@ -92,26 +100,25 @@ local function validateImport(data)
     if err then return err end
     if type(c.money.perCall) ~= 'table' then return 'config.money.perCall' end
     for k, v in pairs(c.money.perCall) do
-        if type(k) ~= 'string' or k == '' or not isFiniteNum(v, 0) then return 'config.money.perCall' end
+        if type(k) ~= 'string' or k == '' or not isFiniteNum(v, 0) then return 'config.money.perCall.' .. tostring(k) end
     end
-    if type(c.money.perWindow) ~= 'table' or not isFiniteInt(c.money.perWindow.windowSec, 1) then
-        return 'config.money.perWindow'
-    end
+    if type(c.money.perWindow) ~= 'table' then return 'config.money.perWindow' end
+    if not isFiniteInt(c.money.perWindow.windowSec, 1) then return 'config.money.perWindow.windowSec' end
     for k, v in pairs(c.money.perWindow) do
-        if type(k) ~= 'string' or k == '' or not isFiniteNum(v, 0) then return 'config.money.perWindow' end
+        if type(k) ~= 'string' or k == '' or not isFiniteNum(v, 0) then return 'config.money.perWindow.' .. tostring(k) end
     end
 
     err = validSection(c.command, 'config.command', { defaultRate = true })
     if err then return err end
-    if not validRate(c.command.defaultRate) then return 'config.command.defaultRate' end
+    if not validRate(c.command.defaultRate, true) then return 'config.command.defaultRate' end
 
     err = validSection(c.bypass, 'config.bypass', { groups = true })
     if err then return err end
     if type(c.bypass.groups) ~= 'table' then return 'config.bypass.groups' end
     for k, list in pairs(c.bypass.groups) do
-        if type(k) ~= 'string' or k == '' or not isArray(list) then return 'config.bypass.groups' end
+        if type(k) ~= 'string' or k == '' or not isArray(list) then return 'config.bypass.groups.' .. tostring(k) end
         for i = 1, #list do
-            if type(list[i]) ~= 'string' or list[i] == '' then return 'config.bypass.groups' end
+            if type(list[i]) ~= 'string' or list[i] == '' then return 'config.bypass.groups.' .. tostring(k) end
         end
     end
 
@@ -122,15 +129,21 @@ local function validateImport(data)
     err = validSection(c.drop, 'config.drop', { contact = true })
     if err then return err end
     if type(c.drop.contact) ~= 'string' then return 'config.drop.contact' end
-    local clen = utf8.len(c.drop.contact)
-    if not clen or clen > MAX_CONTACT_CHARS then return 'config.drop.contact' end
+    if AeternaCore.text.len(c.drop.contact) > MAX_CONTACT_CHARS
+        or AeternaCore.text.clean(c.drop.contact, MAX_CONTACT_CHARS) ~= c.drop.contact then
+        return 'config.drop.contact'
+    end
     return nil
 end
 
 local function luaVal(v)
     local t = type(v)
     if t == 'string' then return "'" .. v:gsub('\\', '\\\\'):gsub("'", "\\'"):gsub('[\r\n]', ' ') .. "'" end
-    if t == 'number' or t == 'boolean' then return tostring(v) end
+    if t == 'number' then
+        local i = math.tointeger(v)
+        return i and tostring(i) or tostring(v)
+    end
+    if t == 'boolean' then return tostring(v) end
     if t ~= 'table' then return 'nil' end
     local parts = {}
     if isArray(v) then
@@ -141,7 +154,8 @@ local function luaVal(v)
         table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
         for i = 1, #keys do
             local k = keys[i]
-            local ks = (type(k) == 'string' and k:match('^[%a_][%w_]*$')) and k or ('[' .. luaVal(k) .. ']')
+            local nk = (type(k) == 'string' and k:match('^-?%d+$')) and math.tointeger(tonumber(k)) or k
+            local ks = (type(nk) == 'string' and nk:match('^[%a_][%w_]*$')) and nk or ('[' .. luaVal(nk) .. ']')
             parts[#parts + 1] = ks .. ' = ' .. luaVal(v[k])
         end
     end
@@ -179,7 +193,9 @@ local function exportCommand(src)
     local ok, encoded = pcall(json.encode, payload)
     local b64 = ok and type(encoded) == 'string' and GuardB64.encode(encoded) or nil
     if not b64 then tell(src, AeternaCore.t('guard.export.failed')) return end
-    tell(src, PREFIX .. b64)
+    local code = PREFIX .. b64
+    if #code > MAX_CODE_LEN then tell(src, AeternaCore.t('guard.export.toolong')) return end
+    tell(src, code)
 end
 
 local function importCommand(src, args)
@@ -192,7 +208,7 @@ local function importCommand(src, args)
     local ok, data = pcall(json.decode, raw)
     if not ok or type(data) ~= 'table' then tell(src, AeternaCore.t('guard.import.bad', { key = 'json' })) return end
     local errKey = validateImport(data)
-    if errKey then tell(src, AeternaCore.t('guard.import.bad', { key = errKey })) return end
+    if errKey then tell(src, AeternaCore.t('guard.import.bad', { key = sanitizeKey(errKey) })) return end
 
     tell(src, AeternaCore.t('guard.import.convars'))
     for i = 1, #CHECKS do
@@ -214,7 +230,7 @@ local function importCommand(src, args)
         'Config.command.defaultRate = ' .. luaVal(c.command.defaultRate),
         'Config.bypass.groups = ' .. luaVal(c.bypass.groups),
         'Config.exempt.maxMs = ' .. luaVal(c.exempt.maxMs),
-        'Config.drop.contact = ' .. luaVal(c.drop.contact),
+        'Config.drop.contact = ' .. luaVal(AeternaCore.text.clean(c.drop.contact, MAX_CONTACT_CHARS)),
     }) do tell(src, line) end
 end
 

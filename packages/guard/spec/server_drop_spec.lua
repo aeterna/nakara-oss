@@ -149,6 +149,20 @@ describe('server/drop.lua dropText', function()
         local tail = msg:match('ติดต่อทีมงาน: (.*)$')
         assert.is_string(tail)
         assert.are.equal(0, #tail % 3)
+
+        -- With combining marks at the 250-byte cap, only the contact is cut.
+        local envMarks = bootServer({
+            convars = { aeterna_locale = 'th' },
+            contact = ('กั'):rep(120),
+        })
+        local msgMarks = envMarks.dropText('g123')
+        assert.is_true(#msgMarks <= 250)
+        local expectedHead = 'คุณถูกตัดการเชื่อมต่อโดยระบบป้องกันของเซิร์ฟเวอร์ รหัส: g123'
+        assert.are.equal(expectedHead, msgMarks:sub(1, #expectedHead))
+        local tailMarks = msgMarks:match('ติดต่อทีมงาน: (.*)$')
+        assert.is_string(tailMarks)
+        assert.is_true(#tailMarks > 0)
+        assert.are.equal(0, #tailMarks % 3)
     end)
 
     it('cleans Config.drop.contact to 120 visible characters and resets invalid types', function()

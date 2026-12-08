@@ -47,6 +47,7 @@ Locales.en['guard.why.fix.other'] = 'Check the calling resource\'s configuration
 Locales.en['guard.preset.usage'] = 'Usage: aeterna_guard_preset <watch|standard|strict>'
 Locales.en['guard.preset.header'] = 'Preset {name} (paste into server.cfg and restart):'
 Locales.en['guard.export.failed'] = 'Export failed.'
+Locales.en['guard.export.toolong'] = 'Export code exceeds the 8,192-character limit.'
 Locales.en['guard.import.usage'] = 'Usage: aeterna_guard_import <code>'
 Locales.en['guard.import.bad'] = 'Import rejected ({key}).'
 Locales.en['guard.import.convars'] = '# Paste into server.cfg and restart:'
