@@ -120,7 +120,10 @@ test('guard-migrate reports handler body using outer src and rewrites field/for/
 test('guard-migrate places TODO_SCHEMA_1 after a #! first line', async () => {
   const r = await run({ cwd: FIXTURES, args: ['shebang'] });
   assert.equal(r.exitCode, 0);
-  assert.match(r.diff, /^ #!\/usr\/bin\/env lua\n\+local TODO_SCHEMA_1 = nil/m);
+  assert.match(
+    r.diff,
+    /^\+\+\+ b\/server\/main\.lua\n@@ [^\n]+ @@\n #!\/usr\/bin\/env lua\n(?:-[^\n]*\n)*\+local TODO_SCHEMA_1 = nil[^\n]*\n\+AeternaGuard\.event\(/m,
+  );
 });
 
 test('guard-migrate skips @aeterna_core/import.lua when already in shared_script', async () => {
