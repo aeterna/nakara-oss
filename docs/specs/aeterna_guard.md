@@ -482,8 +482,11 @@ A player is bypassed for a check when any one of these is true, tested in this o
 
 1. ACE: `AeternaCore.can(src, 'aeterna.guard.bypass.<check>')`. ACE is hierarchical, so
    `add_ace group.admin aeterna.guard.bypass allow` covers every check.
-2. Framework group: `Config.bypass.groups[<group>]` lists the check (or `'*'`), where `<group>` comes from
-   `exports.aeterna_core:fw_group(src)` (L1a below). Called through `pcall`; an error or `nil` means not bypassed.
+2. Framework group: `exports.aeterna_guard:groupBypass(src, check)` is `true`. That export (in the guard resource,
+   `server/bypass.lua`) reads Guard's own `Config.bypass.groups[<group>]` (the check or `'*'`), where `<group>` comes
+   from `exports.aeterna_core:fw_group(src)` (L1a below). Called through `pcall`; an error or `nil` means not
+   bypassed. **The library never reads `Config`:** it runs inside other resources, where the global `Config` is that
+   resource's own table (found in Q3 review, 2026-12-08).
 3. Exemption: `exports.aeterna_guard:isExempt(src, check)` is `true` (O2). Called through `pcall`; a missing export
    (O2 not installed yet) means not bypassed.
 
@@ -532,7 +535,7 @@ A temporary bypass of one check for one player, granted by staff, that ends by i
 
 | Call (server export of `aeterna_guard`) | Returns | Notes |
 | --- | --- | --- |
-| `exempt(src, check, ms, reason)` | `true, expiresAt` or `false, err` | `err`: `'caller'` (invoking resource is not `aeterna_guard` and not in `Config.exempt.resources`), `'src'` (not a connected player), `'check'` (not in the catalogue), `'ms'` (not an integer 1000..`Config.exempt.maxMs`), `'reason'` (empty or over 120 after `text.clean`). A second grant for the same player and check replaces the first |
+| `exempt(src, check, ms, reason)` | `true, expiresAt` or `false, err` | `err`: `'caller'` (invoking resource is not in `Config.exempt.resources`, or cannot be read: a `nil` invoker is refused; the guard's own command calls the grant function directly, not through the export), `'src'` (not a connected player), `'check'` (not in the catalogue), `'ms'` (not an integer 1000..`Config.exempt.maxMs`), `'reason'` (empty or over 120 UTF-8 characters after `text.clean`). A second grant for the same player and check replaces the first |
 | `isExempt(src, check)` | boolean | Expired grants are removed when looked up |
 | `exemptions(src?)` | array | `{ src, check, expiresAt, reason, by }`, ≤ 50, for `aeterna_guard_audit`-style admin panels |
 | `unexempt(src, check)` | boolean | Same caller rule as `exempt` |
@@ -563,7 +566,10 @@ resource (owner, 2026-12-08, Q1: public in the devkit). `--patch` writes the sam
     of the file, `local TODO_SCHEMA_<n> = nil -- guard-migrate: describe the payload of '<name>' (aeterna_core § Validation)`.
     `AeternaGuard.event` returns `false, 'schema'` for `nil`, so the event stays unregistered until a person writes the
     schema: the diff cannot silently accept every payload.
-  - The body is kept byte for byte; `source` still works inside it.
+  - The body is kept byte for byte; `source` still works inside it. When the body uses the name `src` without
+  declaring it, the event is reported ("handler body uses src"), not rewritten: the new `src` parameter would shadow
+  the outer one.
+- The `TODO_SCHEMA_<n>` locals go after a first `#!` line when the file has one.
 - Reported, not rewritten (one line each, file:line and why): a name built at runtime, 2+ parameters or `...`, a
   handler passed by name, `RegisterNetEvent(name)` followed by a separate `AddEventHandler`, and events already
   registered through `AeternaGuard.event`.
@@ -582,7 +588,9 @@ are never counted, as before.
 Why per model and not per resource: for an entity a client creates, the server sees the owner and the model, not which
 client script made it, so a per-resource rule cannot be checked on the server.
 
-- `Config.entity.models` keys are model names (hashed once at start with `GetHashKey`) or numeric hashes. A value
+- `Config.entity.models` keys are model names (hashed once at start with `GetHashKey`) or numeric hashes. Both the
+  configured hash and the entity's model are compared as signed 32-bit integers (`h >= 2^31` → `h - 2^32`), so a key
+  written as unsigned hex matches. A value
   `{ max, windowMs }` limits that model per player in its own sliding window; `false` means the model is never allowed
   from a client.
 - `Config.entity.unlisted`: `'count'` (default) — a model not in the list is counted only by the existing per-player
