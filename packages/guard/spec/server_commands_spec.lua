@@ -106,7 +106,7 @@ local function commandRecords()
 end
 
 describe('aeterna_guard commands', function()
-    it('registers exactly the three commands and reloads modes from the console', function()
+    it('registers exactly the four commands and reloads modes from the console', function()
         local env = boot({ convars = { aeterna_guard_mode_event = 'observe' } })
 
         local names = {}
@@ -114,7 +114,7 @@ describe('aeterna_guard commands', function()
             names[#names + 1] = name
         end
         table.sort(names)
-        assert.are.same({ 'aeterna_guard_audit', 'aeterna_guard_reload', 'aeterna_guard_status' }, names)
+        assert.are.same({ 'aeterna_guard_audit', 'aeterna_guard_reload', 'aeterna_guard_status', 'aeterna_guard_why' }, names)
         for _, entry in pairs(env.commands) do
             assert.is_false(entry.restricted)
         end
