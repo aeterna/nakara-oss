@@ -1,7 +1,9 @@
 Locales = Locales or {}
 Locales.th = Locales.th or {}
 
-Locales.th['guard.drop.prefix'] = 'Guard: '
+Locales.th['guard.drop.message'] = 'คุณถูกตัดการเชื่อมต่อโดยระบบป้องกันของเซิร์ฟเวอร์ รหัส: {code}'
+Locales.th['guard.drop.contact'] = ' ติดต่อทีมงาน: {contact}'
+Locales.th['guard.drop.nocode'] = 'คุณถูกตัดการเชื่อมต่อโดยระบบป้องกันของเซิร์ฟเวอร์'
 Locales.th['guard.command.denied'] = 'คุณไม่มีสิทธิ์ใช้คำสั่งนี้'
 Locales.th['guard.command.slow'] = 'ใช้คำสั่งนี้บ่อยเกินไป กรุณารอสักครู่แล้วลองอีกครั้ง'
 Locales.th['guard.status.line'] = '{check}: {mode} มี {records} รายการในชั่วโมงที่ผ่านมา ล่าสุด {last}'

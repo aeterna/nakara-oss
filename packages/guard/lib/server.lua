@@ -252,25 +252,21 @@ local function writeRecord(check, src, action, detail, subject, mode, opts)
     return nil
 end
 
-local function dropMessage(detail)
-    local prefix = AeternaCore.t('guard.drop.prefix')
-    if type(prefix) ~= 'string' or prefix == '' or prefix == 'guard.drop.prefix' then
-        prefix = 'Guard'
-    end
-    local reason = cleanText(detail, 120)
-    if reason == '' then
-        return prefix
-    end
-    if prefix:sub(-1) ~= ' ' then
-        prefix = prefix .. ' '
-    end
-    return prefix .. reason
-end
+local DROP_FALLBACK = 'You were disconnected by the server\'s protection.'
 
 -- One place that drops a player inside this library: every drop writes its 'dropped' record first.
 local function dropPlayer(check, src, detail, subject, mode)
-    writeRecord(check, src, 'dropped', detail, subject, mode)
-    DropPlayer(tonumber(src) or 0, dropMessage(detail))
+    local id = writeRecord(check, src, 'dropped', detail, subject, mode)
+    local text
+    if exports ~= nil then
+        local ok, result = pcall(function()
+            return exports.aeterna_guard:dropText(id)
+        end)
+        if ok and type(result) == 'string' and result ~= '' then
+            text = result
+        end
+    end
+    DropPlayer(tonumber(src) or 0, text or DROP_FALLBACK)
 end
 
 function AeternaGuard.audit(check, src, detail, opts)

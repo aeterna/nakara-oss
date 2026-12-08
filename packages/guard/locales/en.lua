@@ -1,7 +1,9 @@
 Locales = Locales or {}
 Locales.en = Locales.en or {}
 
-Locales.en['guard.drop.prefix'] = 'Guard: '
+Locales.en['guard.drop.message'] = 'You were disconnected by the server\'s protection. Code: {code}.'
+Locales.en['guard.drop.contact'] = ' Contact staff: {contact}'
+Locales.en['guard.drop.nocode'] = 'You were disconnected by the server\'s protection.'
 Locales.en['guard.command.denied'] = 'You do not have permission to use this command.'
 Locales.en['guard.command.slow'] = 'That command was used too often. Wait a moment and try again.'
 Locales.en['guard.status.line'] = '{check}: {mode}, {records} in the last hour, last at {last}'
