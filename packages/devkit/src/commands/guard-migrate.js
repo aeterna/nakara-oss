@@ -138,12 +138,12 @@ function addGuardToManifest(manifestText) {
   return `${manifestText.slice(0, lineStart)}${indent}server_script '@aeterna_guard/lib/server.lua'\n${manifestText.slice(lineStart)}`;
 }
 
-function rawEventArg(ref, toks, eventName) {
-  const arg0 = ref.call.args[0];
-  if (arg0 && arg0.range[1] - arg0.range[0] === 1 && toks[arg0.range[0]]?.type === 'string') {
-    return toks[arg0.range[0]].raw;
-  }
-  return `'${eventName.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`;
+function plainStringLiteral(ref, toks) {
+  const arg0 = ref?.call?.args[0];
+  if (!arg0 || arg0.range[1] - arg0.range[0] !== 1) return null;
+  const tok = toks[arg0.range[0]];
+  if (!tok || tok.type !== 'string' || tok.long) return null;
+  return tok;
 }
 
 function migrateLuaFile(model) {
@@ -163,7 +163,16 @@ function migrateLuaFile(model) {
       reported.push({ file: model.rel, line: reg.line, reason: `unsupported registration API (${reg.api})` });
       continue;
     }
-    const eventName = literal(reg.name);
+    const ref = model.refs.find(
+      (r) =>
+        r.call &&
+        r.line === reg.line &&
+        r.path === reg.api &&
+        r.call.args[0]?.parts === reg.name &&
+        (!reg.handler || r.call.args[1]?.range[0] === reg.handler.range[0]),
+    );
+    const nameTok = plainStringLiteral(ref, toks);
+    const eventName = nameTok && literal(reg.name) !== null ? nameTok.value : null;
     if (eventName === null) {
       reported.push({ file: model.rel, line: reg.line, reason: 'event name built at runtime' });
       continue;
@@ -186,7 +195,6 @@ function migrateLuaFile(model) {
       continue;
     }
 
-    const ref = model.refs.find((r) => r.call && r.line === reg.line && r.path === reg.api && r.call.args[1]?.range[0] === reg.handler.range[0]);
     const fnStart = reg.handler.fn.range[0];
     const openParen = fnStart + 1;
     let closeParen = -1;
@@ -205,7 +213,7 @@ function migrateLuaFile(model) {
       continue;
     }
 
-    const rawName = rawEventArg(ref, toks, eventName);
+    const rawName = nameTok.raw;
     if (paramToks.length === 0) {
       edits.push({
         start: toks[ref.idx].start,
