@@ -629,9 +629,12 @@ page and alerts.
 - `writeRecord` takes an optional `opts.measure = { value = number, limit = number, windowMs = number? }` and keeps
   the numbers as record fields `value`, `limit`, `windowMs` (each optional, finite numbers only, others dropped). The
   text in `detail` stays as it is.
-- Callers fill it where the number exists: event rate (`value` = calls in the window, `limit` = `max`, `windowMs`),
+- Callers fill it where the number exists: event and command rates (`limit` = `max`, `windowMs`; no `value`, because
+  `AeternaCore.rateLimit` returns only allowed/denied and has no count — Q3 2026-12-08),
   explosion and entity counts (`count`, `max`, `windowMs`), entity model windows, money caps (`value` = amount or
   running total, `limit` = cap). Checks with no number (schema, source, ACE, `not allowed`, `unlisted`) leave it out.
+  A drop keeps the numbers: `AeternaGuard.drop` and `dropPlayer` take the same `measure` and pass it to the `dropped`
+  record.
 - The library hands a record to the guard resource with a server export `append(record) -> id` instead of the
   `aeterna_guard:record` event, so the caller learns the record id at once (O6 needs it). If the export is not
   available (guard stopped), the library falls back to the event and the id is `nil`. The export accepts calls only
