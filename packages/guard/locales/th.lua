@@ -44,5 +44,12 @@ Locales.th['guard.why.fix.command'] = 'ปรับค่า command.defaultRate
 Locales.th['guard.why.fix.watchdog'] = 'ตรวจสอบค่า watchdog.resources และ watchdog.intervalSec ใน config.lua หากการเปลี่ยนแปลงของรีซอร์สนี้เป็นไปตามที่คาดไว้'
 Locales.th['guard.why.fix.exempt'] = 'จัดการการยกเว้นชั่วคราวด้วยคำสั่ง aeterna_guard_exempt หรือปรับค่า exempt.maxMs และ exempt.resources ใน config.lua'
 Locales.th['guard.why.fix.other'] = 'ตรวจสอบการตั้งค่าของรีซอร์สที่เรียกใช้และการเรียกใช้ audit ของไลบรารี guard'
+Locales.th['guard.preset.usage'] = 'วิธีใช้: aeterna_guard_preset <watch|standard|strict>'
+Locales.th['guard.preset.header'] = 'พรีเซ็ต {name} (วางใน server.cfg แล้วรีสตาร์ท):'
+Locales.th['guard.export.failed'] = 'ส่งออกไม่สำเร็จ'
+Locales.th['guard.import.usage'] = 'วิธีใช้: aeterna_guard_import <code>'
+Locales.th['guard.import.bad'] = 'นำเข้าไม่สำเร็จ ({key})'
+Locales.th['guard.import.convars'] = '# วางใน server.cfg แล้วรีสตาร์ท:'
+Locales.th['guard.import.config'] = '-- วางใน config.lua แล้วรีสตาร์ท:'
 
 return Locales.th

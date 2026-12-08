@@ -44,5 +44,12 @@ Locales.en['guard.why.fix.command'] = 'Adjust command.defaultRate in config.lua 
 Locales.en['guard.why.fix.watchdog'] = 'Review watchdog.resources and watchdog.intervalSec in config.lua if this resource change was expected.'
 Locales.en['guard.why.fix.exempt'] = 'Manage active exemptions with aeterna_guard_exempt or adjust exempt.maxMs and exempt.resources in config.lua.'
 Locales.en['guard.why.fix.other'] = 'Check the calling resource\'s configuration and usage of the guard library\'s audit call.'
+Locales.en['guard.preset.usage'] = 'Usage: aeterna_guard_preset <watch|standard|strict>'
+Locales.en['guard.preset.header'] = 'Preset {name} (paste into server.cfg and restart):'
+Locales.en['guard.export.failed'] = 'Export failed.'
+Locales.en['guard.import.usage'] = 'Usage: aeterna_guard_import <code>'
+Locales.en['guard.import.bad'] = 'Import rejected ({key}).'
+Locales.en['guard.import.convars'] = '# Paste into server.cfg and restart:'
+Locales.en['guard.import.config'] = '-- Paste into config.lua and restart:'
 
 return Locales.en

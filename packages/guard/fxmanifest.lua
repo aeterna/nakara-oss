@@ -24,6 +24,7 @@ client_scripts {
 server_scripts {
     'config.lua',
     'lib/server.lua',
+    'shared/logic/b64.lua',
     'server/*.lua',
 }
 

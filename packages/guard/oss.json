@@ -5,7 +5,7 @@
   "capabilities": {
     "http": [],
     "commands": [],
-    "registeredCommands": ["aeterna_guard_status", "aeterna_guard_audit", "aeterna_guard_reload", "aeterna_guard_exempt", "aeterna_guard_why"],
+    "registeredCommands": ["aeterna_guard_status", "aeterna_guard_audit", "aeterna_guard_reload", "aeterna_guard_exempt", "aeterna_guard_why", "aeterna_guard_preset", "aeterna_guard_export", "aeterna_guard_import"],
     "convars": { "read": ["aeterna_guard_*", "sv_scriptHookAllowed", "sv_entityLockdown"], "write": [] },
     "netEvents": { "server": [], "client": ["aeterna_guard:cl:selftestPing"] },
     "nui": false,
