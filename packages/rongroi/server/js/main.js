@@ -33,6 +33,10 @@
         () => require('./tickets.js'),
         () => require('./server/js/tickets.js'),
     );
+    const { createOpenCase } = loadModule(
+        () => require('./opencase.js'),
+        () => require('./server/js/opencase.js'),
+    );
     const { createRelayClient, parseRelayConfig } = loadModule(
         () => require('./relay.js'),
         () => require('./server/js/relay.js'),
@@ -329,35 +333,7 @@
         // makeCode (above) can run before this line only through api calls, which start after startup.
         pump = relay ? createRelayPump({ relay, store, ingest: handler.ingestRelay, graceMs: RELAY_GRACE_MS, log }) : null;
 
-        function openCase({ caseId, policy, serverOrigin, ttlMs } = {}) {
-            if (storage.hasCase(caseId)) throw new TypeError('case id is already open');
-            const issued = store.issue({ caseId, policy, ttlMs });
-            try {
-                storage.openCase({
-                    caseId,
-                    ticket: issued.ticket,
-                    openedAt: issued.issuedAt,
-                    policy,
-                    expiresAt: issued.expiresAt,
-                    serverOrigin,
-                });
-                return {
-                    ticket: issued.ticket,
-                    nonce: issued.nonce,
-                    expiresAt: issued.expiresAt,
-                    pairingCode: makeCode({
-                        serverOrigin,
-                        ticket: issued.ticket,
-                        nonce: issued.nonce,
-                        expiresAt: issued.expiresAt,
-                        policy,
-                    }),
-                };
-            } catch (err) {
-                store.cancel(issued.ticket);
-                throw err;
-            }
-        }
+        const openCase = createOpenCase({ storage, store, makeCode });
 
         function getCase(caseId) {
             if (typeof caseId !== 'string' || caseId.length === 0) return null;

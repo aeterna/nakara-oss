@@ -28,6 +28,10 @@ const { clampDays } = loadModule(
     () => require('./retention.js'),
     () => require('./server/js/retention.js'),
 );
+const { MAX_TTL_MS } = loadModule(
+    () => require('./tickets.js'),
+    () => require('./server/js/tickets.js'),
+);
 
 const KEY_PREFIX = 'rongroi:settings:';
 const KEYS = {
@@ -76,8 +80,7 @@ const STANDARD_COLLECTORS = Object.freeze([
 ]);
 const MAX_COLLECTORS = 64;
 const MIN_TTL_MS = 60000;
-const MAX_TTL_MS = 3600000;
-// Same 5 minute default as tickets.js (ADR 0001, section 3); tickets.js does not export its constant.
+// Same 5 minute default as tickets.js (ADR 0001, section 3); tickets.js does not export its default constant.
 const DEFAULT_TTL_MS = 300000;
 const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f]/;
 
