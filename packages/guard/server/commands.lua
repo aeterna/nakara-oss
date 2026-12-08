@@ -14,6 +14,16 @@ local MODE_CHECKS = {
     command = true,
 }
 local STATUS_CHECKS = { 'event', 'explosion', 'entity', 'entity_model', 'money', 'command', 'watchdog' }
+local WHY_CHECKS = {
+    event = true,
+    explosion = true,
+    entity = true,
+    entity_model = true,
+    money = true,
+    command = true,
+    watchdog = true,
+    exempt = true,
+}
 
 -- The library's denied line reaches a player through chat:addMessage and the console through print;
 -- commands reply the same way without registering a net event.
@@ -115,9 +125,70 @@ local function reload(src)
     tell(src, AeternaCore.t('guard.reload.done'))
 end
 
+local function formatSeconds(windowMs)
+    local sec = windowMs / 1000
+    if sec == math.floor(sec) then
+        return math.floor(sec)
+    end
+    return sec
+end
+
+local function why(src, args)
+    local id = type(args) == 'table' and type(args[1]) == 'string' and args[1]:match('^%s*(.-)%s*$') or ''
+    if id == '' then
+        tell(src, AeternaCore.t('guard.why.usage'))
+        return
+    end
+
+    local record = GuardAudit.get(id)
+    if not record then
+        tell(src, AeternaCore.t('guard.why.none', { id = id }))
+        return
+    end
+
+    tell(src, AeternaCore.t('guard.why.head', {
+        id = record.id,
+        at = record.at,
+        check = record.check,
+        mode = record.mode,
+        action = record.action,
+        src = record.src,
+        name = record.name or '',
+        resource = record.resource or '',
+    }))
+
+    if record.value ~= nil and record.limit ~= nil then
+        local line = AeternaCore.t('guard.why.measure', {
+            value = record.value,
+            limit = record.limit,
+        })
+        if record.windowMs ~= nil then
+            line = line .. AeternaCore.t('guard.why.window', {
+                seconds = formatSeconds(record.windowMs),
+            })
+        end
+        tell(src, line)
+    else
+        tell(src, AeternaCore.t('guard.why.detail', {
+            detail = record.detail or '',
+        }))
+    end
+
+    local checkKey = WHY_CHECKS[record.check] and record.check or 'other'
+    tell(src, AeternaCore.t('guard.why.reason.' .. checkKey))
+
+    if record.action == 'bypassed' then
+        local via = type(record.detail) == 'string' and record.detail:match(' via (%S+)$') or 'unknown'
+        tell(src, AeternaCore.t('guard.why.bypassed', { via = via }))
+    else
+        tell(src, AeternaCore.t('guard.why.fix.' .. checkKey))
+    end
+end
+
 AeternaGuard.command('aeterna_guard_status', 'admin', status)
 AeternaGuard.command('aeterna_guard_audit', 'admin', audit)
 AeternaGuard.command('aeterna_guard_reload', 'console', reload)
+AeternaGuard.command('aeterna_guard_why', 'admin', why)
 
 exports('mode', function(check)
     return AeternaGuard.mode(check)
