@@ -102,6 +102,8 @@ function Adapter.player(src)
     }
 end
 
+function Adapter.group() return nil end
+
 function Adapter.moneyGet(src, account)
     if account ~= 'cash' and account ~= 'bank' then return nil, 'bad_account' end
     local player, err = playerObject(src)

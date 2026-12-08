@@ -141,6 +141,10 @@ function AeternaCore.fw.player(src)
     return call('player', nil, src)
 end
 
+function AeternaCore.fw.group(src)
+    return call('group', nil, src)
+end
+
 function AeternaCore.fw.money.get(src, account)
     if badAccount(account) then return nil, 'bad_account' end
     return call('moneyGet', nil, src, account)
@@ -187,6 +191,7 @@ end
 
 exports('fw_name', function() return AeternaCore.fw.name() end)
 exports('fw_player', function(src) return AeternaCore.fw.player(src) end)
+exports('fw_group', function(src) return AeternaCore.fw.group(src) end)
 exports('fw_money_get', function(src, account) return AeternaCore.fw.money.get(src, account) end)
 exports('fw_money_add', function(src, account, amount, reason) return AeternaCore.fw.money.add(src, account, amount, reason) end)
 exports('fw_money_remove', function(src, account, amount, reason) return AeternaCore.fw.money.remove(src, account, amount, reason) end)
