@@ -60,6 +60,18 @@
       "plan": "guard-o",
       "acquired": "2026-12-08T06:44:22Z",
       "expires": "2026-12-08T10:44:22Z"
+    },
+    {
+      "id": "guard-o-F1-971c1aaf",
+      "repo": "nakara-oss",
+      "lane": "guard-o-F1",
+      "host": "mac",
+      "scope": [
+        "packages/guard/spec/lib_helpers_spec.lua"
+      ],
+      "plan": "guard-o",
+      "acquired": "2026-12-08T06:51:22Z",
+      "expires": "2026-12-08T10:51:22Z"
     }
   ]
 }
