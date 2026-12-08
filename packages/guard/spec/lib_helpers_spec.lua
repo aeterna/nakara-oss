@@ -375,7 +375,9 @@ describe('AeternaGuard.command', function()
 
     it('records an over-rate call in observe and still runs the handler', function()
         local guard = boot()
-        local _, _, entry, seen = commandOn(guard, 'admin', { rate = { max = 2, windowMs = 10000 } }, function() return true end)
+        local _, _, entry, seen = commandOn(guard, 'admin', { rate = { max = 2, windowMs = 10000 } }, function(_, action)
+            return action == 'aeterna.guard.admin'
+        end)
 
         for _ = 1, 3 do
             entry.fn(1, {})
@@ -392,7 +394,9 @@ describe('AeternaGuard.command', function()
 
     it('refuses an over-rate call in enforce and tells the player', function()
         local guard = boot({ convars = { aeterna_guard_mode_command = 'enforce' } })
-        local _, _, entry, seen = commandOn(guard, 'admin', { rate = { max = 2, windowMs = 10000 } }, function() return true end)
+        local _, _, entry, seen = commandOn(guard, 'admin', { rate = { max = 2, windowMs = 10000 } }, function(_, action)
+            return action == 'aeterna.guard.admin'
+        end)
 
         for _ = 1, 3 do
             entry.fn(1, {})
@@ -405,6 +409,25 @@ describe('AeternaGuard.command', function()
         assert.are.equal('blocked', list[1].action)
         assert.are.equal('enforce', list[1].mode)
         assert.are.equal('rate 2/10000', list[1].detail)
+    end)
+
+    it('lets a player with the command bypass ACE run an over-rate call in enforce', function()
+        local guard = boot({ convars = { aeterna_guard_mode_command = 'enforce' } })
+        local _, _, entry, seen = commandOn(guard, 'admin', { rate = { max = 2, windowMs = 10000 } }, function(_, action)
+            return action == 'aeterna.guard.admin' or action == 'aeterna.guard.bypass.command'
+        end)
+
+        for _ = 1, 3 do
+            entry.fn(1, {})
+        end
+
+        assert.are.equal(3, #seen)
+        local list = records()
+        assert.are.equal(1, #list)
+        assert.are.equal('command', list[1].check)
+        assert.are.equal('bypassed', list[1].action)
+        assert.are.equal('enforce', list[1].mode)
+        assert.are.equal('rate 2/10000 via ace', list[1].detail)
     end)
 end)
 
