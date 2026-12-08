@@ -64,16 +64,14 @@ describe('AeternaGuard.bypassed and exempt', function()
 
     it('checks ace, then group, then exempt in order', function()
         local calls = {}
-        local guard = boot({
-            config = { bypass = { groups = { admin = { '*' }, mod = { 'event' } } } },
-        })
+        local guard = boot()
         natives.stub('IsPlayerAceAllowed', function(_, perm)
             calls[#calls + 1] = 'ace:' .. perm
             return perm == 'aeterna.guard.bypass.event'
         end)
-        natives.stub_export('aeterna_core', 'fw_group', function(src)
-            calls[#calls + 1] = 'group:' .. tostring(src)
-            return 'mod'
+        natives.stub_export('aeterna_guard', 'groupBypass', function(src, check)
+            calls[#calls + 1] = 'group:' .. tostring(src) .. ':' .. check
+            return check == 'command'
         end)
         natives.stub_export('aeterna_guard', 'isExempt', function(src, check)
             calls[#calls + 1] = 'exempt:' .. tostring(src) .. ':' .. check
@@ -91,28 +89,22 @@ describe('AeternaGuard.bypassed and exempt', function()
         assert.are.equal('exempt', via2)
         assert.are.same({
             'ace:aeterna.guard.bypass.money',
-            'group:1',
+            'group:1:money',
             'exempt:1:money',
         }, calls)
 
         calls = {}
-        natives.stub_export('aeterna_core', 'fw_group', function()
-            calls[#calls + 1] = 'group'
-            return 'admin'
-        end)
         local ok3, via3 = guard.bypassed(1, 'command')
         assert.is_true(ok3)
         assert.are.equal('group', via3)
-        assert.are.same({ 'ace:aeterna.guard.bypass.command', 'group' }, calls)
+        assert.are.same({ 'ace:aeterna.guard.bypass.command', 'group:1:command' }, calls)
     end)
 
-    it('treats missing O2 export or failing fw_group as not bypassed', function()
-        local guard = boot({
-            config = { bypass = { groups = { admin = { '*' } } } },
-        })
+    it('treats missing O2 export or failing groupBypass as not bypassed', function()
+        local guard = boot()
         natives.stub('IsPlayerAceAllowed', function() return false end)
-        natives.stub_export('aeterna_core', 'fw_group', function()
-            error('adapter boom')
+        natives.stub_export('aeterna_guard', 'groupBypass', function()
+            error('group boom')
         end)
 
         assert.is_false(guard.bypassed(1, 'event'))
@@ -127,6 +119,16 @@ describe('AeternaGuard.bypassed and exempt', function()
         local ok2, exp = guard.exempt(1, 'event', 5000, 'testing')
         assert.is_true(ok2)
         assert.are.equal(9999, exp)
+    end)
+
+    it('ignores the caller resource Config.bypass.groups', function()
+        local guard = boot({
+            config = { bypass = { groups = { admin = { '*' }, mod = { 'event' } } } },
+        })
+        natives.stub('IsPlayerAceAllowed', function() return false end)
+        natives.stub_export('aeterna_core', 'fw_group', function() return 'admin' end)
+
+        assert.is_false(guard.bypassed(1, 'event'))
     end)
 end)
 
@@ -154,10 +156,9 @@ describe('guard.event bypass', function()
     it('skips rate limit on enforce and records bypassed via <x> without dropping', function()
         local guard = boot({
             convars = { aeterna_guard_mode_event = 'enforce', aeterna_guard_drop = 'true' },
-            config = { bypass = { groups = { mod = { 'event' } } } },
         })
         natives.stub('IsPlayerAceAllowed', function() return false end)
-        natives.stub_export('aeterna_core', 'fw_group', function() return 'mod' end)
+        natives.stub_export('aeterna_guard', 'groupBypass', function(_, check) return check == 'event' end)
 
         local ran = 0
         guard.event('demo:rate', SCHEMA, { rate = { max = 1, windowMs = 10000 }, drop = true }, function()
@@ -176,12 +177,11 @@ describe('guard.event bypass', function()
     it('never bypasses bad source, schema failure or opts.ace', function()
         local guard = boot({
             convars = { aeterna_guard_mode_event = 'enforce' },
-            config = { bypass = { groups = { admin = { '*' } } } },
         })
         natives.stub('IsPlayerAceAllowed', function(_, perm)
             return perm:sub(1, 21) == 'aeterna.guard.bypass.'
         end)
-        natives.stub_export('aeterna_core', 'fw_group', function() return 'admin' end)
+        natives.stub_export('aeterna_guard', 'groupBypass', function() return true end)
         natives.stub_export('aeterna_guard', 'isExempt', function() return true end)
 
         local ran = 0

@@ -118,19 +118,6 @@ function AeternaGuard.mode(check)
     return defaultMode
 end
 
-local function groupHasCheck(groups, group, check)
-    local list = type(groups) == 'table' and groups[group] or nil
-    if type(list) ~= 'table' then
-        return false
-    end
-    for i = 1, #list do
-        if list[i] == '*' or list[i] == check then
-            return true
-        end
-    end
-    return false
-end
-
 function AeternaGuard.bypassed(src, check)
     if not BYPASS_CHECKS[check] then
         return false
@@ -146,21 +133,18 @@ function AeternaGuard.bypassed(src, check)
         return true, 'ace'
     end
 
-    local groups = type(Config) == 'table' and type(Config.bypass) == 'table' and Config.bypass.groups
-    if type(groups) == 'table' and next(groups) ~= nil and exports ~= nil then
-        local ok, group = pcall(function()
-            return exports.aeterna_core:fw_group(numeric)
+    if exports ~= nil then
+        local ok, groupAllowed = pcall(function()
+            return exports.aeterna_guard:groupBypass(numeric, check)
         end)
-        if ok and type(group) == 'string' and group ~= '' and groupHasCheck(groups, group, check) then
+        if ok and groupAllowed == true then
             return true, 'group'
         end
-    end
 
-    if exports ~= nil then
-        local ok, exempt = pcall(function()
+        local exemptOk, exempt = pcall(function()
             return exports.aeterna_guard:isExempt(numeric, check)
         end)
-        if ok and exempt == true then
+        if exemptOk and exempt == true then
             return true, 'exempt'
         end
     end

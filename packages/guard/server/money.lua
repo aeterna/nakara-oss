@@ -333,7 +333,7 @@ local function preCheck(first, second, third)
         isBypassed, via = AeternaGuard.bypassed(src, 'money')
     end
     if isBypassed then
-        recordMoney(src, 'bypassed', err .. ' via ' .. via, account)
+        recordMoney(src, 'bypassed', tostring(err) .. ' via ' .. tostring(via), account)
         return true
     end
 

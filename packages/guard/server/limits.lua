@@ -64,6 +64,19 @@ local function isBlockedType(typeId)
     return false
 end
 
+local TWO_31 = 2147483648
+local TWO_32 = 4294967296
+
+local function toSigned32(h)
+    if type(h) ~= 'number' then
+        return h
+    end
+    if h >= TWO_31 then
+        return h - TWO_32
+    end
+    return h
+end
+
 local function resolveModels()
     local config = Config and Config.entity
     local models = type(config) == 'table' and config.models or nil
@@ -76,14 +89,14 @@ local function resolveModels()
         local resolved = {}
         for key, value in pairs(models) do
             if type(key) == 'number' then
-                resolved[key] = value
+                resolved[toSigned32(key)] = value
             elseif type(key) == 'string' then
                 local hash = modelHashCache[key]
                 if hash == nil then
                     hash = type(GetHashKey) == 'function' and GetHashKey(key) or key
                     modelHashCache[key] = hash
                 end
-                resolved[hash] = value
+                resolved[toSigned32(hash)] = value
             end
         end
         compiledModels = resolved
@@ -122,25 +135,26 @@ end
 
 local function checkEntityModel(ownerKey, src, model, now)
     local models = resolveModels()
-    local rule = models[model]
+    local modelKey = toSigned32(model)
+    local rule = models[modelKey]
     if rule == false then
-        return recordViolation('entity_model', src, tostring(model), 'not allowed')
+        return recordViolation('entity_model', src, tostring(modelKey), 'not allowed')
     end
     if type(rule) == 'table' then
         local max, windowMs = normalizeWindow(rule)
         local byModel = windowFor(entityModelWindows, ownerKey)
-        local list = windowFor(byModel, model)
+        local list = windowFor(byModel, modelKey)
         prune(list, now - windowMs)
         local count = #list + 1
         list[#list + 1] = now
         if count > max then
             local detail = 'count ' .. tostring(count) .. '/' .. tostring(max)
-            return recordViolation('entity_model', src, tostring(model), detail)
+            return recordViolation('entity_model', src, tostring(modelKey), detail)
         end
         return false, false
     end
     if unlistedMode() == 'record' then
-        return recordViolation('entity_model', src, tostring(model), 'unlisted')
+        return recordViolation('entity_model', src, tostring(modelKey), 'unlisted')
     end
     return false, false
 end

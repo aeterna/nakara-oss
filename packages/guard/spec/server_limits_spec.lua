@@ -516,6 +516,26 @@ describe('GuardLimits entity models', function()
         assert.are.equal('bypassed', auditCalls[3].opts.action)
         assert.are.equal('not allowed via exempt', auditCalls[3].detail)
     end)
+
+    it('matches unsigned hex keys against signed 32-bit entity models', function()
+        boot({ convars = { aeterna_guard_mode_entity_model = 'enforce' } })
+        Config.entity.perPlayer = { max = 100, windowMs = 10000 }
+        Config.entity.models = {
+            [0xB7074463] = false,
+            [0x80000001] = { max = 1, windowMs = 10000 },
+        }
+
+        local blocked = GuardLimits.feedEntity(1, -1224260509)
+        assert.is_true(blocked.recorded)
+        assert.is_true(blocked.cancel)
+        assert.are.equal('not allowed', lastRecord().detail)
+
+        assert.is_false(GuardLimits.feedEntity(1, -2147483647).recorded)
+        local over = GuardLimits.feedEntity(1, -2147483647)
+        assert.is_true(over.recorded)
+        assert.is_true(over.cancel)
+        assert.are.equal('count 2/1', lastRecord().detail)
+    end)
 end)
 
 --------------------------------------------------------------------------------

@@ -30,7 +30,10 @@ local function nowMs()
 end
 
 local function callerAllowed(invoker, resources)
-    if invoker == nil or invoker == '' or invoker == 'aeterna_guard' or resources[invoker] == true then
+    if type(invoker) ~= 'string' or invoker == '' then
+        return false
+    end
+    if invoker == 'aeterna_guard' or resources[invoker] == true then
         return true
     end
     for i = 1, #resources do
@@ -58,9 +61,9 @@ local function recordAudit(src, check, detail)
     AeternaGuard.audit('exempt', src, detail, { action = 'recorded', subject = check })
 end
 
-local function validateTarget(invoker, src, check)
+local function validateTarget(invoker, src, check, internal)
     local maxMs, resources = exemptConfig()
-    if not callerAllowed(invoker, resources) then return nil, 'caller', maxMs end
+    if internal ~= true and not callerAllowed(invoker, resources) then return nil, 'caller', maxMs end
     local numSrc = tonumber(src)
     if not numSrc or numSrc <= 0 or math.floor(numSrc) ~= numSrc or GetPlayerName(numSrc) == nil then
         return nil, 'src', maxMs
@@ -81,14 +84,15 @@ local function checkGrant(numSrc, check, now)
     return entry
 end
 
-local function grant(invoker, src, check, ms, reason, staffSrc)
-    local numSrc, err, maxMs = validateTarget(invoker, src, check)
+local function grant(invoker, src, check, ms, reason, staffSrc, internal)
+    local numSrc, err, maxMs = validateTarget(invoker, src, check, internal)
     if not numSrc then return false, err end
     if type(ms) ~= 'number' or math.floor(ms) ~= ms or ms < 1000 or ms > maxMs then
         return false, 'ms'
     end
-    local cleaned = type(reason) == 'string' and AeternaCore.text.clean(reason, MAX_REASON + 1) or ''
-    if cleaned == '' or #cleaned > MAX_REASON then return false, 'reason' end
+    local cleaned = type(reason) == 'string' and AeternaCore.text.clean(reason) or ''
+    local len = utf8.len(cleaned)
+    if cleaned == '' or not len or len > MAX_REASON then return false, 'reason' end
 
     local by = callerName(invoker, staffSrc)
     local expiresAt = nowMs() + ms
@@ -98,8 +102,8 @@ local function grant(invoker, src, check, ms, reason, staffSrc)
     return true, expiresAt
 end
 
-local function revoke(invoker, src, check, staffSrc)
-    local numSrc, err = validateTarget(invoker, src, check)
+local function revoke(invoker, src, check, staffSrc, internal)
+    local numSrc, err = validateTarget(invoker, src, check, internal)
     if not numSrc then return false, err end
     if not checkGrant(numSrc, check, nowMs()) then return false end
     deleteGrant(numSrc, check)
@@ -155,7 +159,7 @@ local function exemptCommand(src, args)
         return
     end
     if #args >= 3 and args[3] == 'off' then
-        local ok, err = revoke(nil, target, args[2], src)
+        local ok, err = revoke(nil, target, args[2], src, true)
         if ok then
             tell(src, AeternaCore.t('guard.exempt.removed', { src = target, check = args[2] }))
         elseif err then
@@ -168,7 +172,7 @@ local function exemptCommand(src, args)
     if #args >= 4 then
         local minutes = tonumber(args[3])
         local ms = minutes and math.floor(minutes * 60000) or nil
-        local ok, result = grant(nil, target, args[2], ms, table.concat(args, ' ', 4), src)
+        local ok, result = grant(nil, target, args[2], ms, table.concat(args, ' ', 4), src, true)
         if ok then
             tell(src, AeternaCore.t('guard.exempt.granted', {
                 src = target, check = args[2], seconds = math.floor(ms / 1000),

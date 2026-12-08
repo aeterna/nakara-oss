@@ -76,12 +76,29 @@ describe('aeterna_guard exemptions (O2)', function()
             config = { exempt = { maxMs = 60000, resources = { 'allowed_res' } } },
         })
 
-        env.setInvoker('rogue_res')
         local ok, err = env.exp:exempt(1, 'event', 5000, 'testing')
         assert.is_false(ok)
         assert.are.equal('caller', err)
 
         local uok, uerr = env.exp:unexempt(1, 'event')
+        assert.is_false(uok)
+        assert.are.equal('caller', uerr)
+
+        env.setInvoker('')
+        ok, err = env.exp:exempt(1, 'event', 5000, 'testing')
+        assert.is_false(ok)
+        assert.are.equal('caller', err)
+
+        uok, uerr = env.exp:unexempt(1, 'event')
+        assert.is_false(uok)
+        assert.are.equal('caller', uerr)
+
+        env.setInvoker('rogue_res')
+        ok, err = env.exp:exempt(1, 'event', 5000, 'testing')
+        assert.is_false(ok)
+        assert.are.equal('caller', err)
+
+        uok, uerr = env.exp:unexempt(1, 'event')
         assert.is_false(uok)
         assert.are.equal('caller', uerr)
 
@@ -114,6 +131,16 @@ describe('aeterna_guard exemptions (O2)', function()
         assert.is_false(ok)
         assert.are.equal('reason', err)
 
+        ok, err = env.exp:exempt(1, 'event', 5000, string.rep('ก', 121))
+        assert.is_false(ok)
+        assert.are.equal('reason', err)
+
+        local thai120 = string.rep('ก', 120)
+        local thaiOk, thaiExp = env.exp:exempt(2, 'event', 10000, thai120)
+        assert.is_true(thaiOk)
+        assert.is_number(thaiExp)
+        assert.are.equal(thai120, env.exp:exemptions(2)[1].reason)
+
         local granted, expiresAt = env.exp:exempt(1, 'event', 10000, 'staff test')
         assert.is_true(granted)
         assert.are.equal(1010000, expiresAt)
@@ -126,7 +153,7 @@ describe('aeterna_guard exemptions (O2)', function()
     end)
 
     it('replaces an existing grant and records expiry once via fake clock', function()
-        local env = boot({ now = 1000 })
+        local env = boot({ now = 1000, invoker = 'aeterna_guard' })
 
         local ok1, exp1 = env.exp:exempt(1, 'money', 10000, 'first')
         assert.is_true(ok1)
@@ -153,7 +180,7 @@ describe('aeterna_guard exemptions (O2)', function()
     end)
 
     it('clears grants on playerDropped and supports unexempt', function()
-        local env = boot()
+        local env = boot({ invoker = 'aeterna_guard' })
         assert.is_true(env.exp:exempt(1, 'entity', 10000, 'build'))
         assert.is_true(env.exp:exempt(2, 'explosion', 10000, 'event'))
 
