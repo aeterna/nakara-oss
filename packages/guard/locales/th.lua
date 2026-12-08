@@ -32,7 +32,7 @@ Locales.th['guard.why.reason.money'] = 'การเคลื่อนไหว�
 Locales.th['guard.why.reason.command'] = 'ผู้เรียกใช้ไม่มีสิทธิ์ ACE ตามระดับคำสั่ง หรือเรียกใช้เกินอัตรา command.defaultRate ใน config.lua'
 Locales.th['guard.why.reason.watchdog'] = 'ระบบเฝ้าระวังพบว่ารีซอร์สใน watchdog.resources ใน config.lua หยุดทำงานหรือรายการไฟล์ใน manifest เปลี่ยนแปลง'
 Locales.th['guard.why.reason.exempt'] = 'มีการให้สิทธิ์ยกเว้นชั่วคราว ถอดถอน หรือหมดอายุสำหรับผู้เล่น'
-Locales.th['guard.why.reason.other'] = 'การตรวจสอบของรีซอร์สอื่นได้บันทึกรายการผ่าน AeternaGuard.audit'
+Locales.th['guard.why.reason.other'] = 'การตรวจสอบของรีซอร์สอื่นได้บันทึกรายการผ่านการเรียกใช้ audit ของไลบรารี guard'
 Locales.th['guard.why.fix.event'] = 'ปรับค่า event.defaultRate ใน config.lua หรือตัวเลือกของ event เปลี่ยนโหมด aeterna_guard_mode_event หรือตั้งค่า aeterna.guard.bypass.event / aeterna_guard_exempt'
 Locales.th['guard.why.fix.explosion'] = 'ปรับค่า explosion.perPlayer หรือ explosion.blockTypes ใน config.lua เปลี่ยนโหมด aeterna_guard_mode_explosion หรือตั้งค่า aeterna.guard.bypass.explosion / aeterna_guard_exempt'
 Locales.th['guard.why.fix.entity'] = 'ปรับค่า entity.perPlayer ใน config.lua เปลี่ยนโหมด aeterna_guard_mode_entity หรือตั้งค่า aeterna.guard.bypass.entity / aeterna_guard_exempt'
@@ -41,6 +41,6 @@ Locales.th['guard.why.fix.money'] = 'ปรับค่า money ใน config.l
 Locales.th['guard.why.fix.command'] = 'ปรับค่า command.defaultRate ใน config.lua หรือสิทธิ์ ACE ของคำสั่ง เปลี่ยนโหมด aeterna_guard_mode_command หรือตั้งค่า aeterna.guard.bypass.command / aeterna_guard_exempt'
 Locales.th['guard.why.fix.watchdog'] = 'ตรวจสอบค่า watchdog.resources และ watchdog.intervalSec ใน config.lua หากการเปลี่ยนแปลงของรีซอร์สนี้เป็นไปตามที่คาดไว้'
 Locales.th['guard.why.fix.exempt'] = 'จัดการการยกเว้นชั่วคราวด้วยคำสั่ง aeterna_guard_exempt หรือปรับค่า exempt.maxMs และ exempt.resources ใน config.lua'
-Locales.th['guard.why.fix.other'] = 'ตรวจสอบการตั้งค่าของรีซอร์สที่เรียกใช้และการเรียกใช้งาน AeternaGuard.audit'
+Locales.th['guard.why.fix.other'] = 'ตรวจสอบการตั้งค่าของรีซอร์สที่เรียกใช้และการเรียกใช้ audit ของไลบรารี guard'
 
 return Locales.th

@@ -32,7 +32,7 @@ Locales.en['guard.why.reason.money'] = 'A money move through the framework money
 Locales.en['guard.why.reason.command'] = 'A caller lacked the required command tier ACE or exceeded command.defaultRate in config.lua.'
 Locales.en['guard.why.reason.watchdog'] = 'The integrity watchdog detected that a resource in watchdog.resources in config.lua stopped or changed its manifest file list.'
 Locales.en['guard.why.reason.exempt'] = 'A temporary check exemption was granted, removed, or expired.'
-Locales.en['guard.why.reason.other'] = 'A resource-specific check recorded an audit entry through AeternaGuard.audit.'
+Locales.en['guard.why.reason.other'] = 'A resource-specific check recorded an audit entry through the guard library\'s audit call.'
 Locales.en['guard.why.fix.event'] = 'Adjust event.defaultRate in config.lua or the event\'s options, switch aeterna_guard_mode_event, or allow aeterna.guard.bypass.event / aeterna_guard_exempt.'
 Locales.en['guard.why.fix.explosion'] = 'Adjust explosion.perPlayer or explosion.blockTypes in config.lua, switch aeterna_guard_mode_explosion, or allow aeterna.guard.bypass.explosion / aeterna_guard_exempt.'
 Locales.en['guard.why.fix.entity'] = 'Adjust entity.perPlayer in config.lua, switch aeterna_guard_mode_entity, or allow aeterna.guard.bypass.entity / aeterna_guard_exempt.'
@@ -41,6 +41,6 @@ Locales.en['guard.why.fix.money'] = 'Adjust the money caps in config.lua (perCal
 Locales.en['guard.why.fix.command'] = 'Adjust command.defaultRate in config.lua or the command ACE, switch aeterna_guard_mode_command, or allow aeterna.guard.bypass.command / aeterna_guard_exempt.'
 Locales.en['guard.why.fix.watchdog'] = 'Review watchdog.resources and watchdog.intervalSec in config.lua if this resource change was expected.'
 Locales.en['guard.why.fix.exempt'] = 'Manage active exemptions with aeterna_guard_exempt or adjust exempt.maxMs and exempt.resources in config.lua.'
-Locales.en['guard.why.fix.other'] = 'Check the calling resource\'s configuration and AeternaGuard.audit usage.'
+Locales.en['guard.why.fix.other'] = 'Check the calling resource\'s configuration and usage of the guard library\'s audit call.'
 
 return Locales.en
