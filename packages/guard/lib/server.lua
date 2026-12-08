@@ -197,9 +197,16 @@ local function licenseOf(src)
     return nil
 end
 
+local function finiteNumber(value)
+    if type(value) ~= 'number' or value ~= value or value == math.huge or value == -math.huge then
+        return nil
+    end
+    return value
+end
+
 -- The guard resource assigns the ring-buffer id when it writes the record (§ Audit); the library sends
 -- everything else the record format needs.
-local function writeRecord(check, src, action, detail, subject, mode)
+local function writeRecord(check, src, action, detail, subject, mode, opts)
     local numeric = tonumber(src) or 0
     -- GetPlayerName throws for an id that is not a connected player (measured on b177/b180: console 0,
     -- the self-test fake source and a fake sender all raise). Only that lookup is guarded; a record must
@@ -228,8 +235,21 @@ local function writeRecord(check, src, action, detail, subject, mode)
             record.license = license
         end
     end
+    if type(opts) == 'table' and type(opts.measure) == 'table' then
+        record.value = finiteNumber(opts.measure.value)
+        record.limit = finiteNumber(opts.measure.limit)
+        record.windowMs = finiteNumber(opts.measure.windowMs)
+    end
+    if exports ~= nil then
+        local ok, id = pcall(function()
+            return exports.aeterna_guard:append(record)
+        end)
+        if ok then
+            return type(id) == 'string' and id ~= '' and id or nil
+        end
+    end
     TriggerEvent('aeterna_guard:record', record)
-    return record
+    return nil
 end
 
 local function dropMessage(detail)
@@ -268,8 +288,7 @@ function AeternaGuard.audit(check, src, detail, opts)
         end
     end
     local checkMode = modes[check] or defaultMode
-    writeRecord(check, tonumber(src) or 0, action, detail, subject, checkMode)
-    return nil
+    return writeRecord(check, tonumber(src) or 0, action, detail, subject, checkMode, opts)
 end
 
 function AeternaGuard.drop(src, reason, check, subject, mode)
@@ -405,27 +424,33 @@ local function buildGuarded(name, schema, config, handler, ctx)
         -- Checks 4-5 follow observe / enforce. In observe they record and the handler still runs; the
         -- first failed check stops the rest of the checks.
         local failed = false
-        local function reject(detail)
+        local function reject(detail, measure)
+            local opts = measure and { measure = measure } or nil
             local isBypassed, via = AeternaGuard.bypassed(numeric, 'event')
             if isBypassed then
-                writeRecord('event', numeric, 'bypassed', detail .. ' via ' .. via, name, mode)
+                writeRecord('event', numeric, 'bypassed', detail .. ' via ' .. via, name, mode, opts)
                 return false
             end
             if mode == 'enforce' then
                 if config.drop and dropEnabled then
                     AeternaGuard.drop(numeric, detail, 'event', name, mode)
                 else
-                    writeRecord('event', numeric, 'blocked', detail, name, mode)
+                    writeRecord('event', numeric, 'blocked', detail, name, mode, opts)
                 end
                 return true
             end
-            writeRecord('event', numeric, 'recorded', detail, name, mode)
+            writeRecord('event', numeric, 'recorded', detail, name, mode, opts)
             return false
         end
 
         if not AeternaCore.rateLimit(numeric, 'guard:' .. name, config.rate.max, config.rate.windowMs) then
             local detail = 'rate ' .. tostring(config.rate.max) .. '/' .. tostring(config.rate.windowMs)
-            if reject(detail) then
+            local measure = {
+                value = config.rate.max + 1,
+                limit = config.rate.max,
+                windowMs = config.rate.windowMs,
+            }
+            if reject(detail, measure) then
                 return
             end
             failed = true
@@ -719,15 +744,22 @@ local function buildCommand(name, tier, handler, rate, ace)
 
         if not AeternaCore.rateLimit(numeric, 'guard:command:' .. name, rate.max, rate.windowMs) then
             local detail = 'rate ' .. tostring(rate.max) .. '/' .. tostring(rate.windowMs)
+            local opts = {
+                measure = {
+                    value = rate.max + 1,
+                    limit = rate.max,
+                    windowMs = rate.windowMs,
+                },
+            }
             local isBypassed, via = AeternaGuard.bypassed(numeric, 'command')
             if isBypassed then
-                writeRecord('command', numeric, 'bypassed', detail .. ' via ' .. via, name, mode)
+                writeRecord('command', numeric, 'bypassed', detail .. ' via ' .. via, name, mode, opts)
             elseif mode == 'enforce' then
-                writeRecord('command', numeric, 'blocked', detail, name, mode)
+                writeRecord('command', numeric, 'blocked', detail, name, mode, opts)
                 tell(numeric, localeOr('guard.command.slow', 'That command was used too often. Wait a moment and try again.'))
                 return
             else
-                writeRecord('command', numeric, 'recorded', detail, name, mode)
+                writeRecord('command', numeric, 'recorded', detail, name, mode, opts)
             end
         end
 

@@ -90,10 +90,11 @@ end
 local function capDecision(account, entries, amount, at)
     local callCap, windowCap, windowSec = capsFor(account)
     if callCap and amount > callCap then
-        return false, 'cap_call'
+        return false, 'cap_call', { value = amount, limit = callCap }
     end
-    if windowCap and windowTotal(account, entries, windowSec, at) + amount > windowCap then
-        return false, 'cap_window'
+    local total = windowTotal(account, entries, windowSec, at) + amount
+    if windowCap and total > windowCap then
+        return false, 'cap_window', { value = total, limit = windowCap, windowMs = windowSec * 1000 }
     end
     return true
 end
@@ -119,15 +120,26 @@ local function currentMode()
     return raw
 end
 
-local function recordMoney(src, action, detail, account)
+local function finiteNumber(value)
+    if type(value) ~= 'number' or value ~= value or value == math.huge or value == -math.huge then
+        return nil
+    end
+    return value
+end
+
+local function recordMoney(src, action, detail, account, measure)
     local id = tonumber(src) or 0
     if type(AeternaGuard) == 'table' and type(AeternaGuard.audit) == 'function' then
-        AeternaGuard.audit('money', id, detail, { action = action, subject = account })
+        AeternaGuard.audit('money', id, detail, {
+            action = action,
+            subject = account,
+            measure = measure,
+        })
         return
     end
 
     -- The library is loaded first in this resource; this is only for a bare harness load.
-    TriggerEvent('aeterna_guard:record', {
+    local record = {
         at = nowSeconds(),
         check = 'money',
         mode = currentMode(),
@@ -137,7 +149,13 @@ local function recordMoney(src, action, detail, account)
         resource = cleanText(RESOURCE, 64),
         subject = cleanText(account, 96),
         detail = cleanText(detail, 200),
-    })
+    }
+    if type(measure) == 'table' then
+        record.value = finiteNumber(measure.value)
+        record.limit = finiteNumber(measure.limit)
+        record.windowMs = finiteNumber(measure.windowMs)
+    end
+    TriggerEvent('aeterna_guard:record', record)
 end
 
 local function liveEntries(list, at, windowSec)
@@ -193,7 +211,7 @@ local function onMoneyChanged(payload)
     if delta > 0 then
         local callCap = capsFor(account)
         if callCap and delta > callCap then
-            recordMoney(src, 'recorded', 'cap_call', account)
+            recordMoney(src, 'recorded', 'cap_call', account, { value = delta, limit = callCap })
         end
     end
 end
@@ -248,7 +266,8 @@ function M.capCheck(key, entries, amount)
     if not value or value <= 0 then
         return true
     end
-    return capDecision(account, list, value, nowSeconds())
+    local allowed, err = capDecision(account, list, value, nowSeconds())
+    return allowed, err
 end
 
 -- Newest-first copies, at most 50 regardless of the requested limit.
@@ -323,7 +342,7 @@ local function preCheck(first, second, third)
 
     local at = nowSeconds()
     local entries = ledgers[src] or {}
-    local allowed, err = capDecision(account, entries, amount, at)
+    local allowed, err, measure = capDecision(account, entries, amount, at)
     if allowed then
         return true
     end
@@ -333,12 +352,12 @@ local function preCheck(first, second, third)
         isBypassed, via = AeternaGuard.bypassed(src, 'money')
     end
     if isBypassed then
-        recordMoney(src, 'bypassed', tostring(err) .. ' via ' .. tostring(via), account)
+        recordMoney(src, 'bypassed', tostring(err) .. ' via ' .. tostring(via), account, measure)
         return true
     end
 
     local mode = currentMode()
-    recordMoney(src, mode == 'enforce' and 'blocked' or 'recorded', err, account)
+    recordMoney(src, mode == 'enforce' and 'blocked' or 'recorded', err, account, measure)
     if mode == 'enforce' then
         return false, err
     end
