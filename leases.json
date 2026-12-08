@@ -2,18 +2,6 @@
   "version": 1,
   "leases": [
     {
-      "id": "guard-o-L2-b4a4bf9d",
-      "repo": "nakara-oss",
-      "lane": "guard-o-L2",
-      "host": "mac",
-      "scope": [
-        "packages/guard/server/exempt.lua,packages/guard/spec/server_exempt_spec.lua,packages/guard/oss.json,packages/guard/locales/en.lua,packages/guard/locales/th.lua"
-      ],
-      "plan": "guard-o",
-      "acquired": "2026-12-08T06:44:12Z",
-      "expires": "2026-12-08T10:44:12Z"
-    },
-    {
       "id": "guard-o-L3-98212ec0",
       "repo": "nakara-oss",
       "lane": "guard-o-L3",
