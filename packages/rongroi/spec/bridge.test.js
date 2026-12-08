@@ -118,6 +118,33 @@ test('requestCheck returns the documented failure codes', () => {
         target: PLAYER, reason: 'r', openedBy: 'a', policy: 'posture',
     }), { ok: false, code: 'bad-policy' });
 });
+test('a supplied policy cannot change the server name', () => {
+    for (const policy of [
+        { profile: 'standard', server_name: 'Other' },
+        { profile: 'standard', serverName: 'Other' },
+    ]) {
+        const h = makeHarness();
+        const result = h.panel.requestCheck({ target: PLAYER, reason: 'r', openedBy: 'a', policy });
+        assert.equal(result.ok, true);
+        assert.equal(h.storage.getCase(result.caseId).policy.server_name, 'Example City');
+    }
+    const wrapped = makeHarness();
+    assert.deepEqual(wrapped.panel.requestCheck({
+        target: PLAYER, reason: 'r', openedBy: 'a',
+        policy: { policy: { profile: 'standard' }, serverName: 'Other' },
+    }), { ok: false, code: 'bad-policy' });
+    assert.equal(wrapped.storage.entries().length, 0);
+});
+test('a bad reason or policy is refused before the live case is looked up', () => {
+    const h = makeHarness();
+    const first = bridge(h, 'one');
+    assert.deepEqual(bridge(h, '   '), { ok: false, code: 'bad-reason' });
+    assert.deepEqual(h.panel.requestCheck({
+        target: PLAYER, reason: 'r', openedBy: 'anticheat', policy: { profile: 'nope' },
+    }), { ok: false, code: 'bad-policy' });
+    assert.deepEqual(h.storage.entries().map((entry) => entry.caseId), [first.caseId]);
+    assert.equal(h.store.stateOf(h.storage.getCase(first.caseId).ticket), 'issued');
+});
 test('a supplied policy changes only this case and leaves the saved policy alone', () => {
     const h = makeHarness();
     const before = h.settings.get().policy;

@@ -531,6 +531,8 @@
             getPairingCode,
         } : null));
         exports('requestCheck', (src, reason, policy) => {
+            const valid = typeof src === 'number' || (typeof src === 'string' && /^[0-9]+$/.test(src));
+            if (!valid) return { ok: false, code: 'no-player' };
             try {
                 return panel.requestCheck({
                     target: Number(src),

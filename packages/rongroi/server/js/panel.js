@@ -50,10 +50,6 @@ function nonEmptyString(value) {
     return typeof value === 'string' && value.length > 0;
 }
 
-function hasOwn(value, name) {
-    return isObject(value) && Object.prototype.hasOwnProperty.call(value, name);
-}
-
 // FXServer's native booleans arrive as the number 1 or 0, never a JS boolean. Accept only true and 1.
 function nativeBool(value) {
     return value === true || value === 1;
@@ -276,27 +272,16 @@ function createPanel(deps) {
     }
 
     // Validate a caller-supplied policy with the same settings.set() the Policy screen uses, then build the
-    // ticket policy from the saved values with only the fields the caller sent replaced. Nothing is stored.
+    // ticket policy from the saved values so the server name always comes from them. Nothing is stored.
     function policyFromInput(values, input) {
         const kvp = new Map();
         const probe = createSettings({
             get: (key) => kvp.get(key),
             set: (key, value) => kvp.set(key, value),
         });
-        const wrapped = !hasOwn(input, 'profile') && hasOwn(input, 'policy');
-        const value = wrapped ? input.policy : input;
-        const serverName = wrapped
-            ? (hasOwn(input, 'serverName') ? input.serverName : input.server_name)
-            : (hasOwn(input, 'server_name') ? input.server_name : input.serverName);
-        const policyCheck = probe.set('policy', value);
+        const policyCheck = probe.set('policy', input);
         if (!isObject(policyCheck) || policyCheck.ok !== true) return null;
-        const next = { ...values, policy: probe.get().policy };
-        if (serverName !== undefined && serverName !== null) {
-            const nameCheck = probe.set('serverName', serverName);
-            if (!isObject(nameCheck) || nameCheck.ok !== true) return null;
-            next.serverName = probe.get().serverName;
-        }
-        return buildPolicy(next);
+        return buildPolicy({ ...values, policy: probe.get().policy });
     }
 
     function emitOpened(caseId, target, openedBy, reason, expiresAt) {
@@ -316,6 +301,21 @@ function createPanel(deps) {
     // Shared by panelOpenCase and requestCheck: one opening path so the stored facts, ticket handling and
     // emitted event cannot drift. `policyInput` undefined/null means the saved policy.
     function openCaseFor({ target, openedBy, reason, checkReason, policyInput, replaceLive }) {
+        let checkedReason = reason;
+        if (checkReason === true) {
+            checkedReason = trimReason(reason);
+            if (checkedReason === null) return { ok: false, code: 'bad-reason', reason: 'bad_reason' };
+        }
+        // Validate a caller-supplied policy before any player lookup, so a bad call learns nothing about the player.
+        let values = null;
+        let policy = null;
+        if (policyInput !== undefined && policyInput !== null) {
+            try { values = settings.get(); } catch {
+                return { ok: false, code: 'not-configured', reason: 'settings_unavailable' };
+            }
+            policy = policyFromInput(values, policyInput);
+            if (!policy) return { ok: false, code: 'bad-policy', reason: 'invalid_policy' };
+        }
         if (!validSource(target)) {
             return { ok: false, code: 'no-player', reason: 'invalid_target' };
         }
@@ -327,22 +327,12 @@ function createPanel(deps) {
         if (previous && replaceLive !== true) {
             return { ok: false, code: 'case-open', reason: 'case_not_opened' };
         }
-        let checkedReason = reason;
-        if (checkReason === true) {
-            checkedReason = trimReason(reason);
-            if (checkedReason === null) return { ok: false, code: 'bad-reason', reason: 'bad_reason' };
+        if (values === null) {
+            try { values = settings.get(); } catch {
+                return { ok: false, code: 'not-configured', reason: 'settings_unavailable' };
+            }
         }
-        let values;
-        try { values = settings.get(); } catch {
-            return { ok: false, code: 'not-configured', reason: 'settings_unavailable' };
-        }
-        let policy;
-        if (policyInput === undefined || policyInput === null) {
-            policy = buildPolicy(settings);
-        } else {
-            policy = policyFromInput(values, policyInput);
-            if (!policy) return { ok: false, code: 'bad-policy', reason: 'invalid_policy' };
-        }
+        if (policy === null) policy = buildPolicy(settings);
         let open;
         try { open = canOpenCase(settings); } catch {
             return { ok: false, code: 'not-configured', reason: 'settings_unavailable' };
