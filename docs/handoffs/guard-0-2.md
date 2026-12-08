@@ -11,7 +11,11 @@ Written by: Claude Code - Claude Opus 5.5 · 2026-12-08 · plan: the owner's pla
 | O2 exemptions (`aeterna_guard_exempt`, exports) | live-tested on Qbox b180 2026-12-08 | `server_exempt_spec.lua` |
 | O3 `fivem-devkit guard-migrate` | code on `feat/guard-o-w1` | `test/commands/guard-migrate.test.js` |
 | O4 entity model allowlist (`entity_model`) | live-tested on Qbox b180 2026-12-08 | `server_limits_spec.lua` |
-| W2 (O5–O8), W3 (O9–O11) | not started | plan doc |
+| O5 record numbers · `aeterna_guard_why` | code on `feat/guard-o-w2` (stacked on W1); not live-tested | `o5_records_spec.lua`, `why_spec.lua`, `server_commands_spec.lua` |
+| O6 disconnect message (code + owner contact) | code on `feat/guard-o-w2`; wording approved by the owner in chat 2026-12-08; not live-tested | `server_drop_spec.lua` |
+| O7 presets · export · import | in progress (lane L7) | — |
+| O8 Tickets guard counts page · Discord digest | code on `feat/guard-o-w2`; not live-tested | `tickets` vitest (`pulse-guard.test.ts`, `guard-alerts.test.ts`, web `guard.test.tsx`), migration `0003_guard_alerts` |
+| W3 (O9–O11) | not started | plan doc |
 
 Every code commit carries `Delegated-Run:`; review: Q3 by a second model found one blocker (the library read the
 caller resource's global `Config` for group bypass), fixed in `03911f2` before the PR.
@@ -25,10 +29,19 @@ caller resource's global `Config` for group bypass), fixed in `03911f2` before t
 - Nothing in this package may hold a heuristic, tuned threshold, identity check or ban (ADR 0007 decision 3). A ban
   package (`aeterna_sanction`) is not in this plan (owner, Q3).
 - Public copy never names the paid competitor; say "paid runtime anticheat" (owner, Q4).
+- Since O5 the library hands records to the guard with `exports.aeterna_guard:append(record) -> id`; the
+  `aeterna_guard:record` event is only the fallback. Specs that count records read `GuardAudit`, not emitted events.
+- Event and command rate records carry `limit` and `windowMs` but no `value`: `AeternaCore.rateLimit` has no count.
+- The kick text comes from the guard resource (`exports.aeterna_guard:dropText(id)`), never from the rule text.
+- `fivem-devkit check` reads `Config.` / `AeternaCore.` / `AeternaGuard.` inside locale strings as global reads:
+  name settings as "event.defaultRate in config.lua" instead.
 
 ## Owner's open items
 
-- Merge the PR into `dev` (and later `dev` → `main` for release 0.2.0, plan O11).
+- Merge the PR into `dev` (and later `dev` → `main` for release 0.2.0, plan O11). W2 is stacked on W1: after the W1
+  PR merges, the W2 branch is rebased onto `dev` before its PR opens.
+- Tickets deploy needs migration `0003_guard_alerts` (adds table `guard_alerts`); alerts stay off until a guild turns
+  them on.
 - ESX group bypass live test, once ESX Legacy runs on Lua 5.5 (b180+): `exports.aeterna_core:fw_group(src)` returns
   the player's group and `Config.bypass.groups` lets that group through (see Live test).
 - Decide the default `Config.entity.perPlayer` (30 per 10 s) before anyone runs `entity` in `enforce`: one player on
@@ -81,3 +94,6 @@ Revert the squash commit of the PR on `dev`. No storage, KVP key or convar was r
 | 2026-12-08 | W1: 5 engineer lanes on agy (L1a `20261208-134642-9871e3`, L1b `20261208-134642-39c84a`, L2 `20261208-134926-d51576` after a `diff-too-large` refusal, L3 `20261208-134517-425d9a`, L4 `20261208-134516-6605d3`) |
 | 2026-12-08 | Integration on `feat/guard-o-w1`; fix runs F1 (`20261208-135134-643850`), F2 (`20261208-135134-99593c`); Q3 review; fix runs G1 (`20261208-135728-9ce67d`), G2 (`20261208-135728-83c3a7`), F3 |
 | 2026-12-08 | Rebased on `dev` (`8cc4161`); live test on Qbox b180 with the owner in game (section Live test) |
+| 2026-12-08 | W2 contracts (`811983f`, O6 amendment `97bbb17`, Q3 follow-ups); lanes on agy split after `diff-too-large` refusals: L5a `20261208-164731-c8dec6` (+ fixes `165200-686e60`, `165445-12d4c1`), L5b `20261208-165705-cb8dff` (+ fixes `170130-f18743`, `…`), L6 `20261208-170504-bd066c` (+ fix `170902-273375`), L8w-a `164539-3d786a`, L8w-b `164824-a7e209`, L8s-a `164652-975677`, L8s-b `165010-c1fcdd` (+ fixes, `170902-879b36`, `171350-55682a`) |
+| 2026-12-08 | Q3 review of O5 + O8 (second model): no blocker; 8 findings fixed (drop keeps measure, rate value dropped, export of `guard_alerts`, `last_sent_at` reset, changed-field audit, page state, web test) |
+| 2026-12-08 | Owner approved the O6 disconnect wording in chat |
