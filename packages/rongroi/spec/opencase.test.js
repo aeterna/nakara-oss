@@ -21,12 +21,15 @@ function makeStore(startMs = 1000000) {
     return new TicketStore({ now: () => ms, randomBytes });
 }
 
-function fakeStorage() {
+function fakeStorage(onOpen) {
     const cases = new Map();
     return {
         cases,
         hasCase(caseId) { return cases.has(caseId); },
-        openCase(data) { cases.set(data.caseId, data); },
+        openCase(data) {
+            if (onOpen) onOpen(data);
+            cases.set(data.caseId, data);
+        },
     };
 }
 
@@ -50,4 +53,31 @@ test('a failed makeCode stores no case and cancels the ticket, so the same case 
     assert.equal(opened.pairingCode, 'rr1.code');
     assert.equal(storage.cases.get('case-1').ticket, opened.ticket);
     assert.deepEqual(store.openTickets(), [opened.ticket]);
+});
+
+test('a storage write that fails after makeCode forgets the ticket, so the relay is cleaned too', () => {
+    const store = makeStore();
+    const forgotten = [];
+    const realForget = store.forget.bind(store);
+    store.forget = (ticket) => {
+        forgotten.push(ticket);
+        return realForget(ticket);
+    };
+    const storage = fakeStorage(() => { throw new Error('write failed'); });
+    const made = [];
+    const makeCode = ({ ticket }) => {
+        made.push(ticket);
+        return 'rr1.code';
+    };
+    const openCase = createOpenCase({ storage, store, makeCode });
+
+    assert.throws(
+        () => openCase({ caseId: 'case-2', policy: { profile: 'posture' }, ttlMs: 300000 }),
+        /write failed/,
+    );
+    assert.equal(storage.hasCase('case-2'), false); // no orphan case is left behind
+    assert.equal(made.length, 1); // makeCode succeeded before the storage write failed
+    assert.deepEqual(forgotten, made); // forget(), not cancel(): main.js wraps it to drop the relay policy
+    assert.deepEqual(store.openTickets(), []); // the issued ticket is gone
+    assert.equal(store.stateOf(forgotten[0]), 'unknown');
 });

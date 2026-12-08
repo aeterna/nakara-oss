@@ -8,8 +8,8 @@ function createOpenCase({ storage, store, makeCode }) {
     if (!storage || typeof storage.hasCase !== 'function' || typeof storage.openCase !== 'function') {
         throw new TypeError('storage must provide hasCase() and openCase()');
     }
-    if (!store || typeof store.issue !== 'function' || typeof store.cancel !== 'function') {
-        throw new TypeError('store must provide issue() and cancel()');
+    if (!store || typeof store.issue !== 'function' || typeof store.forget !== 'function') {
+        throw new TypeError('store must provide issue() and forget()');
     }
     if (typeof makeCode !== 'function') throw new TypeError('makeCode must be a function');
 
@@ -39,13 +39,13 @@ function createOpenCase({ storage, store, makeCode }) {
                 pairingCode,
             };
         } catch (err) {
-            store.cancel(issued.ticket);
+            store.forget(issued.ticket);
             throw err;
         }
     };
 }
 
-// Loaded directly as a server_script FXServer provides no CommonJS `module`; the specs still get the export.
+// main.js loads this file with require(), not as a server_script; the specs get the export the same way.
 if (typeof module !== 'undefined') {
     module.exports = { createOpenCase };
 }
