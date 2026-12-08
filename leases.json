@@ -2,18 +2,6 @@
   "version": 1,
   "leases": [
     {
-      "id": "guard-o-L3-98212ec0",
-      "repo": "nakara-oss",
-      "lane": "guard-o-L3",
-      "host": "mac",
-      "scope": [
-        "packages/devkit/src/commands/guard-migrate.js,packages/devkit/src/commands/index.js,packages/devkit/bin/fivem-devkit.js,packages/devkit/test/commands/guard-migrate.test.js,packages/devkit/test/fixtures/guard-migrate/*,packages/devkit/docs/guard-migrate.md,packages/devkit/README.md"
-      ],
-      "plan": "guard-o",
-      "acquired": "2026-12-08T06:44:18Z",
-      "expires": "2026-12-08T10:44:18Z"
-    },
-    {
       "id": "guard-o-L4-4d57bd12",
       "repo": "nakara-oss",
       "lane": "guard-o-L4",
