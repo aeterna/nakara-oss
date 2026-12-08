@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } 
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import Fastify from 'fastify';
-import { openBytes } from '@nakara-tickets/core';
+import { openBytes, sealBytes } from '@nakara-tickets/core';
 import { openTestDb } from '@nakara-tickets/db/test-support';
 import { auditLog, gameServers, guardAlerts, guilds, pulseEvents, pulseSettings } from '@nakara-tickets/db';
 import { installSession } from '../src/session.js';
