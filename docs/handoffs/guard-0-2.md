@@ -81,6 +81,40 @@ join; the cause was not measured. Not tested live: the ESX group path (client re
 Cleanup: test copies restored from backups, `gdiag`, `p3run`, the server.cfg lines and the temporary desktop shortcut
 removed, all three test containers stopped. No rcon was opened.
 
+## Live test W2 (2026-12-08, branch `d85002d`, console part)
+
+Server: `aeterna-p3-esx` on pik-windows (:30160), because :30150 was in use by the rongroi R9 run
+(owner-approved). ESX itself fails to load on this build (`es_extended` const-variable errors, the known
+b180+/Lua 5.5 issue); `aeterna_core`, `aeterna_guard`, `p3run` and the throwaway `gdiag` started cleanly, and
+none of the checks below goes through the framework. Config change for the test: `Config.drop.contact` = a Thai
+test text. Commands went through the `p3run` trigger file; no rcon was opened.
+
+| UTC | Step | Result |
+| --- | --- | --- |
+| 10:36 | `gd_rec`: `AeternaGuard.audit` without and with `measure` | `append` returned ids `g7`, `g8` (string) to the caller resource |
+| 10:37 | `aeterna_guard_why g7` / `g8` / `g999` / no arg | g7: header, detail, cause, fix lines, no measure line; g8: `measured 60000 of 50000 in 600 s`; g999: not found; usage |
+| 10:36 / 10:41 | `exports.aeterna_guard:dropText` (en, then `aeterna_locale th` + restart) | en 168 bytes with code and contact; th exactly 250 bytes, valid UTF-8, code sentence intact, contact cut on a character boundary (`… #supp`); no-code variant also 250 bytes |
+| 10:37 | `aeterna_guard_preset watch` / `standard` / `strict` / `nope` | 6 mode lines + drop line each, values as in the spec table; usage on a bad name; nothing applied |
+| 10:38 | `aeterna_guard_export` | `aeterna-guard:1:…` 944 chars; decodes to the live modes, drop and config |
+| 10:38–10:39 | `aeterna_guard_import`: own export · numeric model keys + Thai contact · bad mode · bad JSON · bad prefix · bad base64 · no arg | prints `set` lines + `Config.*` lines (numeric keys as `[-1216765807] = false`); rejected `(modes.event)`, `(json)`, `(prefix)`, `(base64)`; usage |
+| 10:40 | export again after the imports | byte-identical to the first export: import changed nothing |
+| 10:41 | `aeterna_guard_why g8` and `status` in Thai | Thai measure line `วัดได้ 60000 จาก 50000 ใน 600 วินาที`; records survived `restart aeterna_guard` |
+| 10:43 | Tickets migrations `0000`–`0003` on a throwaway `postgres:17-alpine` | all apply; `guard_alerts` columns/defaults/FK cascade as in `schema.ts`; FK refuses an unknown guild |
+
+Findings:
+- With the Thai locale the code sentence takes ~150 of the 250 bytes, so a contact over about 30 Thai/Latin
+  characters gets cut. Behaviour matches the spec (contact cut first); the README should tell owners to keep
+  `Config.drop.contact` short (an invite link).
+- `tickets/packages/db/migrations/meta/0003_snapshot.json` is missing (0000–0002 have one). The runtime migrator
+  only needs the journal, but the next `drizzle-kit generate` would diff against the 0002 snapshot and emit
+  `guard_alerts` again. Fix with an engineer run before the PR.
+
+Still open: the in-game enforced drop (`gd_flood <id>` with `aeterna_guard_drop true`) on Qbox once :30150 is
+free, and O8 against the full Tickets stack (needs the bot token, client secret and a test webhook from the owner).
+Cleanup: ESX copies restored from `prev-guard02w2`, `gdiag`/`p3run`/server.cfg lines removed, containers
+stopped, throwaway Postgres removed. Qbox still has the W2 copies staged (backup `prev-guard02w2`) for the
+in-game step.
+
 ## Rollback
 
 Revert the squash commit of the PR on `dev`. No storage, KVP key or convar was renamed; the new convar
@@ -99,3 +133,4 @@ Revert the squash commit of the PR on `dev`. No storage, KVP key or convar was r
 | 2026-12-08 | Owner approved the O6 disconnect wording in chat |
 | 2026-12-08 | L7 `20261208-171209-45356d`; Q3 of O6 + O7: no blocker, fixed numeric model keys, Thai contact length, sanitised error key, export cap (`171813-1cb415`) |
 | 2026-12-08 | Local CI on `3c5def1` (Mac): `npm run ci` exit 0 · busted 1702/0 · check 0 · kit graph 0 · safety 0 errors (2 pre-existing warnings) · DCO OK · tickets on win (`776c3e8`, dispatch `20261208-101143`…): typecheck 0 · web build 0 · vitest 86 files / 467 tests. `npm run ci` on win fails only on busted (win has Lua 5.1, fleet handoff) |
+| 2026-12-08 | Live test W2, console part, on `aeterna-p3-esx` (section Live test W2); two findings (Thai contact length note, missing drizzle snapshot) |
