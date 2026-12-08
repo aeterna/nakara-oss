@@ -48,6 +48,18 @@
       "plan": "guard-o",
       "acquired": "2026-12-08T06:44:18Z",
       "expires": "2026-12-08T10:44:18Z"
+    },
+    {
+      "id": "guard-o-L4-4d57bd12",
+      "repo": "nakara-oss",
+      "lane": "guard-o-L4",
+      "host": "mac",
+      "scope": [
+        "packages/guard/server/limits.lua,packages/guard/spec/server_limits_spec.lua"
+      ],
+      "plan": "guard-o",
+      "acquired": "2026-12-08T06:44:22Z",
+      "expires": "2026-12-08T10:44:22Z"
     }
   ]
 }
