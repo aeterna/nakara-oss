@@ -89,6 +89,15 @@ local function fire(overrides)
 end
 
 local function commandRecords()
+    local audit = rawget(_G, 'GuardAudit')
+    if type(audit) == 'table' and type(audit.list) == 'function' then
+        local listed = audit.list(50)
+        local out = {}
+        for i = #listed, 1, -1 do
+            out[#out + 1] = listed[i]
+        end
+        return out
+    end
     local out = {}
     for _, entry in ipairs(natives.emitted('local', 'aeterna_guard:record')) do
         out[#out + 1] = entry.args[1]
