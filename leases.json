@@ -2,18 +2,6 @@
   "version": 1,
   "leases": [
     {
-      "id": "guard-o-L1a-56668df8",
-      "repo": "nakara-oss",
-      "lane": "guard-o-L1a",
-      "host": "mac",
-      "scope": [
-        "packages/core/server/fw/*.lua,packages/core/spec/fw_*_spec.lua"
-      ],
-      "plan": "guard-o",
-      "acquired": "2026-12-08T06:44:04Z",
-      "expires": "2026-12-08T10:44:04Z"
-    },
-    {
       "id": "guard-o-L1b-0587001d",
       "repo": "nakara-oss",
       "lane": "guard-o-L1b",
