@@ -13,7 +13,7 @@ Written by: Claude Code - Claude Opus 5.5 · 2026-12-08 · plan: the owner's pla
 | O4 entity model allowlist (`entity_model`) | live-tested on Qbox b180 2026-12-08 | `server_limits_spec.lua` |
 | O5 record numbers · `aeterna_guard_why` | code on `feat/guard-o-w2` (stacked on W1); not live-tested | `o5_records_spec.lua`, `why_spec.lua`, `server_commands_spec.lua` |
 | O6 disconnect message (code + owner contact) | code on `feat/guard-o-w2`; wording approved by the owner in chat 2026-12-08; not live-tested | `server_drop_spec.lua` |
-| O7 presets · export · import | in progress (lane L7) | — |
+| O7 presets · export · import | code on `feat/guard-o-w2`; not live-tested | `server_share_spec.lua` |
 | O8 Tickets guard counts page · Discord digest | code on `feat/guard-o-w2`; not live-tested | `tickets` vitest (`pulse-guard.test.ts`, `guard-alerts.test.ts`, web `guard.test.tsx`), migration `0003_guard_alerts` |
 | W3 (O9–O11) | not started | plan doc |
 
@@ -97,3 +97,5 @@ Revert the squash commit of the PR on `dev`. No storage, KVP key or convar was r
 | 2026-12-08 | W2 contracts (`811983f`, O6 amendment `97bbb17`, Q3 follow-ups); lanes on agy split after `diff-too-large` refusals: L5a `20261208-164731-c8dec6` (+ fixes `165200-686e60`, `165445-12d4c1`), L5b `20261208-165705-cb8dff` (+ fixes `170130-f18743`, `…`), L6 `20261208-170504-bd066c` (+ fix `170902-273375`), L8w-a `164539-3d786a`, L8w-b `164824-a7e209`, L8s-a `164652-975677`, L8s-b `165010-c1fcdd` (+ fixes, `170902-879b36`, `171350-55682a`) |
 | 2026-12-08 | Q3 review of O5 + O8 (second model): no blocker; 8 findings fixed (drop keeps measure, rate value dropped, export of `guard_alerts`, `last_sent_at` reset, changed-field audit, page state, web test) |
 | 2026-12-08 | Owner approved the O6 disconnect wording in chat |
+| 2026-12-08 | L7 `20261208-171209-45356d`; Q3 of O6 + O7: no blocker, fixed numeric model keys, Thai contact length, sanitised error key, export cap (`171813-1cb415`) |
+| 2026-12-08 | Local CI on `3c5def1` (Mac): `npm run ci` exit 0 · busted 1702/0 · check 0 · kit graph 0 · safety 0 errors (2 pre-existing warnings) · DCO OK · tickets on win (`776c3e8`, dispatch `20261208-101143`…): typecheck 0 · web build 0 · vitest 86 files / 467 tests. `npm run ci` on win fails only on busted (win has Lua 5.1, fleet handoff) |
