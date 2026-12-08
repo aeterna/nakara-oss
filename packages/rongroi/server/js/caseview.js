@@ -134,6 +134,7 @@ function caseView(input) {
         fixedLineKey: FIXED_LINE_KEY,
         facts: {
             openedBy: member(caseFacts, 'openedBy'),
+            reason: member(caseFacts, 'reason'),
             openedAt: member(caseFacts, 'openedAt'),
             ticketState: ticketState === undefined ? null : ticketState,
             receivedAt: member(caseFacts, 'receivedAt'),
@@ -156,7 +157,7 @@ function caseList(entries) {
     if (!Array.isArray(entries)) return [];
     return entries.map((entry) => {
         const source = isObject(entry) ? entry : {};
-        return {
+        const row = {
             caseId: member(source, 'caseId'),
             openedBy: member(source, 'openedBy'),
             openedAt: member(source, 'openedAt'),
@@ -164,6 +165,9 @@ function caseList(entries) {
             receivedAt: member(source, 'receivedAt'),
             origin: member(source, 'origin'),
         };
+        // The index does not keep the reason; panel.js adds it from the case file when the case has one.
+        if (hasOwn(source, 'reason')) row.reason = member(source, 'reason');
+        return row;
     });
 }
 

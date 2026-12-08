@@ -26,6 +26,7 @@
         return {
             caseId: member(source, 'caseId'),
             openedBy: member(source, 'openedBy'),
+            reason: member(source, 'reason'),
             openedAt: member(source, 'openedAt'),
             state: member(source, 'state'),
             receivedAt: member(source, 'receivedAt'),
@@ -53,9 +54,24 @@
         return String(value);
     }
 
+    function openedByText(value, strings) {
+        var text = textOf(value);
+        if (text.slice(0, 9) !== 'resource:') return text;
+        return (strings.openedByResource || 'Resource') + ': ' + text.slice(9);
+    }
+
+    function reasonText(value) {
+        if (typeof value !== 'string' || value.length === 0) return '';
+        return value.length > 80 ? value.slice(0, 80) + '\u2026' : value;
+    }
+
     function metaText(row, strings) {
         var parts = [];
-        if (row.openedBy !== null) parts.push((strings.listOpenedBy || 'Opened by') + ': ' + textOf(row.openedBy));
+        if (row.openedBy !== null) {
+            parts.push((strings.listOpenedBy || 'Opened by') + ': ' + openedByText(row.openedBy, strings));
+        }
+        var reason = reasonText(row.reason);
+        if (reason) parts.push((strings.listReason || 'Reason') + ': ' + reason);
         if (row.openedAt !== null) parts.push((strings.listOpenedAt || 'Opened at') + ': ' + timeText(row.openedAt));
         if (row.receivedAt !== null) parts.push((strings.listReceivedAt || 'Received at') + ': ' + timeText(row.receivedAt));
         return parts.join(' · ');

@@ -62,6 +62,59 @@ function stringsOf(value, list = []) {
     return list;
 }
 
+function fakeNode(tag) {
+    return {
+        tagName: tag,
+        className: '',
+        textContent: '',
+        children: [],
+        attributes: {},
+        appendChild(child) { this.children.push(child); return child; },
+        setAttribute(name, value) { this.attributes[name] = String(value); },
+        addEventListener() {},
+        removeChild(child) {
+            const index = this.children.indexOf(child);
+            if (index !== -1) this.children.splice(index, 1);
+        },
+    };
+}
+
+function renderScreen(screen, data, strings) {
+    const previous = globalThis.document;
+    globalThis.document = { createElement: fakeNode };
+    try {
+        const root = fakeNode('div');
+        screen.render(root, data, strings);
+        return root;
+    } finally {
+        if (previous === undefined) delete globalThis.document;
+        else globalThis.document = previous;
+    }
+}
+
+function walk(node, visit) {
+    visit(node);
+    for (const child of node.children) walk(child, visit);
+}
+
+function findClass(root, className) {
+    const found = [];
+    walk(root, (node) => {
+        if (typeof node.className === 'string' && node.className.split(' ').includes(className)) found.push(node);
+    });
+    return found;
+}
+
+function factPairs(root) {
+    const list = findClass(root, 'fact-list')[0];
+    const pairs = [];
+    if (!list) return pairs;
+    for (let i = 0; i + 1 < list.children.length; i += 2) {
+        pairs.push([list.children[i].textContent, list.children[i + 1].textContent]);
+    }
+    return pairs;
+}
+
 test('the visual hash is grouped in fours for display and the value stays whole', () => {
     const model = caseScreen.viewModel(fixture());
 
@@ -136,6 +189,68 @@ test('the case view model carries the case id used by delete', () => {
     assert.equal(caseScreen.viewModel(fixture()).caseId, null);
 });
 
+test('the case view model carries the reason the case was opened with', () => {
+    const model = caseScreen.viewModel({
+        ...fixture(),
+        facts: { ...fixture().facts, reason: 'anticheat flag' },
+    });
+
+    assert.equal(model.facts.reason, 'anticheat flag');
+});
+
+test('the reason is shown right after opened by and a resource opener is named', () => {
+    const root = renderScreen(caseScreen, {
+        ...fixture(),
+        facts: { ...fixture().facts, openedBy: 'resource:anticheat', reason: 'anticheat flag' },
+    }, caseStrings.en);
+    const pairs = factPairs(root);
+    const opened = pairs.findIndex((pair) => pair[0] === 'Opened by');
+
+    assert.notEqual(opened, -1);
+    assert.deepEqual(pairs[opened], ['Opened by', 'Resource: anticheat']);
+    assert.deepEqual(pairs[opened + 1], ['Reason', 'anticheat flag']);
+});
+
+test('a staff opener stays as is and an empty reason adds no fact', () => {
+    const data = {
+        ...fixture(),
+        facts: { ...fixture().facts, openedBy: 'staff:42', reason: '' },
+    };
+    const model = caseScreen.viewModel(data);
+    const pairs = factPairs(renderScreen(caseScreen, data, caseStrings.en));
+
+    assert.equal(model.facts.reason, '');
+    assert.deepEqual(pairs.find((pair) => pair[0] === 'Opened by'), ['Opened by', 'staff:42']);
+    assert.equal(pairs.some((pair) => pair[0] === 'Reason'), false);
+});
+
+test('the case list row shows a resource opener and truncates a long reason', () => {
+    const root = renderScreen(casesScreen, {
+        screen: 'cases',
+        cases: [{
+            caseId: 'case-a', openedBy: 'resource:anticheat', openedAt: null,
+            receivedAt: null, state: 'opened', origin: 'connect', reason: 'r'.repeat(100),
+        }],
+    }, caseStrings.en);
+    const meta = findClass(root, 'case-row-meta');
+
+    assert.equal(meta.length, 1);
+    assert.equal(meta[0].textContent, 'Opened by: Resource: anticheat \u00b7 Reason: ' + 'r'.repeat(80) + '\u2026');
+});
+
+test('the case list row keeps a reason of 80 characters whole', () => {
+    const root = renderScreen(casesScreen, {
+        screen: 'cases',
+        cases: [{
+            caseId: 'case-a', openedBy: 'staff:42', openedAt: null,
+            receivedAt: null, state: 'opened', origin: 'connect', reason: 'r'.repeat(80),
+        }],
+    }, caseStrings.en);
+    const meta = findClass(root, 'case-row-meta');
+
+    assert.equal(meta[0].textContent, 'Opened by: staff:42 \u00b7 Reason: ' + 'r'.repeat(80));
+});
+
 test('the shell accepts exactly the contract screens', () => {
     assert.deepEqual(Object.keys(shell.SCREENS).sort(), [
         'case', 'cases', 'code', 'error', 'policy', 'settings',
@@ -153,4 +268,15 @@ test('case strings never contain a word from the deny list', () => {
 
 test('the case strings cover the same keys in both languages', () => {
     assert.deepEqual(Object.keys(caseStrings.en).sort(), Object.keys(caseStrings.th).sort());
+});
+
+test('the reason and resource labels are in both languages', () => {
+    assert.deepEqual(
+        [caseStrings.en.reason, caseStrings.en.listReason, caseStrings.en.openedByResource],
+        ['Reason', 'Reason', 'Resource'],
+    );
+    assert.deepEqual(
+        [caseStrings.th.reason, caseStrings.th.listReason, caseStrings.th.openedByResource],
+        ['เหตุผล', 'เหตุผล', 'รีซอร์ส'],
+    );
 });
