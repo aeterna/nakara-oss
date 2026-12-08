@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { visualHash } = require('../server/js/record.js');
-const { caseList, caseView } = require('../server/js/caseview.js');
+const { caseList, caseView, evidenceCounts } = require('../server/js/caseview.js');
 
 const DENY = ['score', 'verdict', 'verified', 'clean', 'risk', 'ban', 'color'];
 
@@ -333,7 +333,22 @@ test('caseList does not infer state or received time from removed aliases', () =
     }]);
 });
 
-test('caseview exports exactly the two view helpers', () => {
+test('evidenceCounts counts the three known states and drops unknown ones', () => {
+    const record = {
+        view: {
+            evidence: [
+                { state: 'found' }, { state: 'found' }, { state: 'not_found' },
+                { state: 'unmeasured' }, { state: 'unmeasured' },
+                { state: 'future_state' }, {}, 'not-a-row',
+            ],
+        },
+    };
+    assert.deepEqual(evidenceCounts(record), { found: 2, notFound: 1, unmeasured: 2 });
+    assert.deepEqual(evidenceCounts(null), { found: 0, notFound: 0, unmeasured: 0 });
+    assert.deepEqual(evidenceCounts({ view: { evidence: [] } }), { found: 0, notFound: 0, unmeasured: 0 });
+});
+
+test('caseview exports exactly the three view helpers', () => {
     const mod = require('../server/js/caseview.js');
-    assert.deepEqual(Object.keys(mod).sort(), ['caseList', 'caseView']);
+    assert.deepEqual(Object.keys(mod).sort(), ['caseList', 'caseView', 'evidenceCounts']);
 });

@@ -38,6 +38,9 @@ const PANEL_DATA = 'nakara_rongroi:panel:data';
 const SETTINGS_DATA = 'nakara_rongroi:settings:data';
 const SHOW_CODE = 'nakara_rongroi:showCode';
 const RATE_WINDOW_MAX = 256;
+const BRIDGE_LIMIT = 5;
+const MAX_REASON = 200;
+const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f]/;
 
 function isObject(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -45,6 +48,10 @@ function isObject(value) {
 
 function nonEmptyString(value) {
     return typeof value === 'string' && value.length > 0;
+}
+
+function hasOwn(value, name) {
+    return isObject(value) && Object.prototype.hasOwnProperty.call(value, name);
 }
 
 // FXServer's native booleans arrive as the number 1 or 0, never a JS boolean. Accept only true and 1.
@@ -87,6 +94,7 @@ function createPanel(deps) {
         throw new TypeError('deps.rotateKitKey must be a function');
     }
     const caseFacts = deps.caseFacts;
+    const emit = typeof deps.emit === 'function' ? deps.emit : null;
     // Set by main.js when the index lost entries at start-up; cleared once staff remove the missing entries.
     let storageWarning = isObject(deps.storageWarning) ? { ...deps.storageWarning } : null;
 
@@ -261,6 +269,132 @@ function createPanel(deps) {
         return forgotten;
     }
 
+    function trimReason(reason) {
+        if (typeof reason !== 'string' || reason.length > MAX_REASON || CONTROL_RE.test(reason)) return null;
+        const trimmed = reason.trim();
+        return trimmed.length === 0 ? null : trimmed;
+    }
+
+    // Validate a caller-supplied policy with the same settings.set() the Policy screen uses, then build the
+    // ticket policy from the saved values with only the fields the caller sent replaced. Nothing is stored.
+    function policyFromInput(values, input) {
+        const kvp = new Map();
+        const probe = createSettings({
+            get: (key) => kvp.get(key),
+            set: (key, value) => kvp.set(key, value),
+        });
+        const wrapped = !hasOwn(input, 'profile') && hasOwn(input, 'policy');
+        const value = wrapped ? input.policy : input;
+        const serverName = wrapped
+            ? (hasOwn(input, 'serverName') ? input.serverName : input.server_name)
+            : (hasOwn(input, 'server_name') ? input.server_name : input.serverName);
+        const policyCheck = probe.set('policy', value);
+        if (!isObject(policyCheck) || policyCheck.ok !== true) return null;
+        const next = { ...values, policy: probe.get().policy };
+        if (serverName !== undefined && serverName !== null) {
+            const nameCheck = probe.set('serverName', serverName);
+            if (!isObject(nameCheck) || nameCheck.ok !== true) return null;
+            next.serverName = probe.get().serverName;
+        }
+        return buildPolicy(next);
+    }
+
+    function emitOpened(caseId, target, openedBy, reason, expiresAt) {
+        if (typeof emit !== 'function') return;
+        try {
+            emit('nakara_rongroi:caseOpened', caseId, {
+                src: target,
+                openedBy,
+                reason: reason || null,
+                expiresAt,
+            });
+        } catch {
+            // A listener error must not break opening.
+        }
+    }
+
+    // Shared by panelOpenCase and requestCheck: one opening path so the stored facts, ticket handling and
+    // emitted event cannot drift. `policyInput` undefined/null means the saved policy.
+    function openCaseFor({ target, openedBy, reason, checkReason, policyInput, replaceLive }) {
+        if (!validSource(target)) {
+            return { ok: false, code: 'no-player', reason: 'invalid_target' };
+        }
+        const player = getPlayer(target);
+        if (!isObject(player) || !nonEmptyString(player.identifier)) {
+            return { ok: false, code: 'no-player', reason: 'player_not_found' };
+        }
+        const previous = liveCaseFor(target);
+        if (previous && replaceLive !== true) {
+            return { ok: false, code: 'case-open', reason: 'case_not_opened' };
+        }
+        let checkedReason = reason;
+        if (checkReason === true) {
+            checkedReason = trimReason(reason);
+            if (checkedReason === null) return { ok: false, code: 'bad-reason', reason: 'bad_reason' };
+        }
+        let values;
+        try { values = settings.get(); } catch {
+            return { ok: false, code: 'not-configured', reason: 'settings_unavailable' };
+        }
+        let policy;
+        if (policyInput === undefined || policyInput === null) {
+            policy = buildPolicy(settings);
+        } else {
+            policy = policyFromInput(values, policyInput);
+            if (!policy) return { ok: false, code: 'bad-policy', reason: 'invalid_policy' };
+        }
+        let open;
+        try { open = canOpenCase(settings); } catch {
+            return { ok: false, code: 'not-configured', reason: 'settings_unavailable' };
+        }
+        if (!open || open.ok !== true) {
+            return { ok: false, code: 'not-configured',
+                reason: open && nonEmptyString(open.reason) ? open.reason : 'case_not_opened' };
+        }
+        let caseId;
+        let issued;
+        try {
+            caseId = newCaseId();
+            const ttlMs = Number.isInteger(values.ttlMs) && values.ttlMs > 0 ? values.ttlMs : undefined;
+            issued = store.issue({ caseId, policy, ttlMs });
+        } catch {
+            return { ok: false, code: 'case-not-opened', reason: 'case_not_opened' };
+        }
+        const facts = {
+            openedBy,
+            openedAt: issued.issuedAt,
+            identifier: player.identifier,
+            connectAddress: player.endpoint,
+            policy,
+            expiresAt: issued.expiresAt,
+            origin: 'connect',
+            state: 'opened',
+        };
+        if (nonEmptyString(checkedReason)) facts.reason = checkedReason;
+        try {
+            storage.openCase({ caseId, ticket: issued.ticket, openedAt: issued.issuedAt, ...facts });
+        } catch {
+            if (typeof store.cancel === 'function') store.cancel(issued.ticket);
+            return { ok: false, code: 'case-not-opened', reason: 'case_not_opened' };
+        }
+        if (previous) forgetTicket(previous.ticket);
+        let code = null;
+        try { code = makePairingCode(values.publicOrigin, issued, policy); } catch { code = null; }
+        playerCases.set(String(target), {
+            caseId,
+            ticket: issued.ticket,
+            nonce: issued.nonce,
+            expiresAt: issued.expiresAt,
+            serverOrigin: values.publicOrigin,
+            policy,
+            code,
+        });
+        emitOpened(caseId, target, openedBy, checkedReason, issued.expiresAt);
+        let data = null;
+        try { data = storage.getCase(caseId); } catch { data = null; }
+        return { ok: true, caseId, expiresAt: issued.expiresAt, issued, facts, pairingCode: code, data };
+    }
+
     function liveCaseFor(src) {
         const key = String(src);
         const entry = playerCases.get(key);
@@ -344,77 +478,40 @@ function createPanel(deps) {
 
     function panelOpenCase(src, target) {
         if (!isStaff(src) || !rateLimit('staff', src, STAFF_LIMIT)) return false;
-        if (!validSource(target)) {
-            refuse(src, 'invalid_target');
+        const opened = openCaseFor({ target, openedBy: `staff:${String(src)}`, replaceLive: true });
+        if (!opened.ok) {
+            refuse(src, opened.reason);
             return false;
         }
-        const player = getPlayer(target);
-        if (!isObject(player) || !nonEmptyString(player.identifier)) {
-            refuse(src, 'player_not_found');
-            return false;
-        }
-        let values;
-        let open;
-        try {
-            values = settings.get();
-            open = canOpenCase(settings);
-        } catch {
-            refuse(src, 'settings_unavailable');
-            return false;
-        }
-        if (!open || open.ok !== true) {
-            refuse(src, open && nonEmptyString(open.reason) ? open.reason : 'case_not_opened');
-            return false;
-        }
-        const policy = buildPolicy(settings);
-        let caseId;
-        let issued;
-        try {
-            caseId = newCaseId();
-            const ttlMs = Number.isInteger(values.ttlMs) && values.ttlMs > 0 ? values.ttlMs : undefined;
-            issued = store.issue({ caseId, policy, ttlMs });
-        } catch {
-            refuse(src, 'case_not_opened');
-            return false;
-        }
-        const facts = {
-            openedBy: `staff:${String(src)}`,
-            openedAt: issued.issuedAt,
-            identifier: player.identifier,
-            connectAddress: player.endpoint,
-            policy,
-            expiresAt: issued.expiresAt,
-            origin: 'connect',
-            state: 'opened',
-        };
-        try {
-            storage.openCase({ caseId, ticket: issued.ticket, openedAt: issued.issuedAt, ...facts });
-        } catch {
-            if (typeof store.cancel === 'function') store.cancel(issued.ticket);
-            refuse(src, 'case_not_opened');
-            return false;
-        }
-        const previous = liveCaseFor(target);
-        if (previous) forgetTicket(previous.ticket);
-        let code = null;
-        try { code = makePairingCode(values.publicOrigin, issued, policy); } catch { code = null; }
-        playerCases.set(String(target), {
-            caseId,
-            ticket: issued.ticket,
-            nonce: issued.nonce,
-            expiresAt: issued.expiresAt,
-            serverOrigin: values.publicOrigin,
-            policy,
-            code,
-        });
-        let data = null;
-        try { data = storage.getCase(caseId); } catch { data = null; }
         send(src, PANEL_DATA, {
             screen: 'case',
-            caseId,
-            case: viewFor(data || { caseId, ticket: issued.ticket, ...facts }),
+            caseId: opened.caseId,
+            case: viewFor(opened.data || {
+                caseId: opened.caseId,
+                ticket: opened.issued.ticket,
+                ...opened.facts,
+            }),
         });
         return true;
+    }
+
+    function requestCheck({ target, reason, openedBy, policy } = {}) {
+        if (!rateLimit('bridge', openedBy, BRIDGE_LIMIT)) {
+            return { ok: false, code: 'rate-limited' };
+        }
+        const opened = openCaseFor({
+            target,
+            openedBy: `resource:${String(openedBy)}`,
+            reason,
+            checkReason: true,
+            policyInput: policy,
+            replaceLive: false,
+        });
+        if (!opened.ok) return { ok: false, code: opened.code };
+        if (nonEmptyString(opened.pairingCode)) {
+            send(target, SHOW_CODE, { code: opened.pairingCode, expiresAt: opened.expiresAt });
+        }
+        return { ok: true, caseId: opened.caseId, expiresAt: opened.expiresAt };
     }
     function saveSettings(src, patch) {
         if (!isStaff(src) || !rateLimit('staff', src, STAFF_LIMIT)) return false;
@@ -504,6 +601,7 @@ function createPanel(deps) {
 
     return {
         requestCode,
+        requestCheck,
         playerDropped,
         panelOpen,
         panelCase,

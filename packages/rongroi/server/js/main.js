@@ -73,6 +73,10 @@
         () => require('./panel.js'),
         () => require('./server/js/panel.js'),
     );
+    const { evidenceCounts } = loadModule(
+        () => require('./caseview.js'),
+        () => require('./server/js/caseview.js'),
+    );
     const crypto = require('crypto');
 
     const STAFF_ACE = 'nakara_rongroi.staff';
@@ -210,6 +214,21 @@
         const store = new TicketStore({ now: Date.now, randomBytes: crypto.randomBytes });
         const onReport = (event) => {
             storage.saveReport(event);
+            try {
+                const declined = event.declined === true;
+                const counts = declined
+                    ? { found: 0, notFound: 0, unmeasured: 0 }
+                    : evidenceCounts(event.record);
+                emit('nakara_rongroi:caseSubmitted', event.caseId, {
+                    found: counts.found,
+                    notFound: counts.notFound,
+                    unmeasured: counts.unmeasured,
+                    declined,
+                    submittedAt: event.receivedAt,
+                });
+            } catch {
+                // A listener error must not turn a stored report into a failed upload.
+            }
             log(`report received ${event.ticket}`);
         };
         const { damaged } = storage.load();
@@ -288,6 +307,7 @@
             rotateKitKey: () => rotateKitKey(kvp),
             storageWarning,
             makeCode,
+            emit: (name, ...args) => emit(name, ...args),
         });
 
         // One case every 250 ms: a storage write blocks the tick, and Enhanced's writes are the slowest
@@ -510,6 +530,18 @@
             deletePlayerData,
             getPairingCode,
         } : null));
+        exports('requestCheck', (src, reason, policy) => {
+            try {
+                return panel.requestCheck({
+                    target: Number(src),
+                    reason,
+                    policy,
+                    openedBy: GetInvokingResource() || 'unknown',
+                });
+            } catch {
+                return { ok: false, code: 'case-not-opened' };
+            }
+        });
         SetHttpHandler(handler);
         setInterval(() => handler.sweep(), 10000);
 

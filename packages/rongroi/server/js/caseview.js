@@ -84,6 +84,17 @@ function findingsOf(record) {
     return evidenceRows(record).map((row) => findingOf(isObject(row) ? row : {}));
 }
 
+function evidenceCounts(record) {
+    const counts = { found: 0, notFound: 0, unmeasured: 0 };
+    for (const row of evidenceRows(record)) {
+        const state = evidenceState(row);
+        if (state === 'found') counts.found += 1;
+        else if (state === 'not_found') counts.notFound += 1;
+        else if (state === 'unmeasured') counts.unmeasured += 1;
+    }
+    return counts;
+}
+
 function policyOf(caseFacts, record) {
     const fromCase = isObject(caseFacts) && isObject(caseFacts.policy) ? caseFacts.policy : null;
     const fromReport = isObject(record) && isObject(record.policy) ? record.policy : null;
@@ -158,5 +169,5 @@ function caseList(entries) {
 
 // Loaded directly as a server_script FXServer provides no CommonJS `module`; the specs still get the export.
 if (typeof module !== 'undefined') {
-    module.exports = { caseList, caseView };
+    module.exports = { caseList, caseView, evidenceCounts };
 }
