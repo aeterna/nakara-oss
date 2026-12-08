@@ -255,8 +255,9 @@ end
 local DROP_FALLBACK = 'You were disconnected by the server\'s protection.'
 
 -- One place that drops a player inside this library: every drop writes its 'dropped' record first.
-local function dropPlayer(check, src, detail, subject, mode)
-    local id = writeRecord(check, src, 'dropped', detail, subject, mode)
+local function dropPlayer(check, src, detail, subject, mode, measure)
+    local opts = type(measure) == 'table' and { measure = measure } or nil
+    local id = writeRecord(check, src, 'dropped', detail, subject, mode, opts)
     local text
     if exports ~= nil then
         local ok, result = pcall(function()
@@ -287,7 +288,7 @@ function AeternaGuard.audit(check, src, detail, opts)
     return writeRecord(check, tonumber(src) or 0, action, detail, subject, checkMode, opts)
 end
 
-function AeternaGuard.drop(src, reason, check, subject, mode)
+function AeternaGuard.drop(src, reason, check, subject, mode, measure)
     local numeric = tonumber(src)
     if not numeric or numeric <= 0 or GetPlayerName(numeric) == nil then
         return false
@@ -295,7 +296,7 @@ function AeternaGuard.drop(src, reason, check, subject, mode)
     local recordCheck = type(check) == 'string' and check ~= '' and check or 'drop'
     local recordSubject = type(subject) == 'string' and subject or 'drop'
     local recordMode = (mode == 'observe' or mode == 'enforce') and mode or defaultMode
-    dropPlayer(recordCheck, numeric, reason, recordSubject, recordMode)
+    dropPlayer(recordCheck, numeric, reason, recordSubject, recordMode, measure)
     return true
 end
 
@@ -429,7 +430,7 @@ local function buildGuarded(name, schema, config, handler, ctx)
             end
             if mode == 'enforce' then
                 if config.drop and dropEnabled then
-                    AeternaGuard.drop(numeric, detail, 'event', name, mode)
+                    AeternaGuard.drop(numeric, detail, 'event', name, mode, measure)
                 else
                     writeRecord('event', numeric, 'blocked', detail, name, mode, opts)
                 end
@@ -442,7 +443,6 @@ local function buildGuarded(name, schema, config, handler, ctx)
         if not AeternaCore.rateLimit(numeric, 'guard:' .. name, config.rate.max, config.rate.windowMs) then
             local detail = 'rate ' .. tostring(config.rate.max) .. '/' .. tostring(config.rate.windowMs)
             local measure = {
-                value = config.rate.max + 1,
                 limit = config.rate.max,
                 windowMs = config.rate.windowMs,
             }
@@ -742,7 +742,6 @@ local function buildCommand(name, tier, handler, rate, ace)
             local detail = 'rate ' .. tostring(rate.max) .. '/' .. tostring(rate.windowMs)
             local opts = {
                 measure = {
-                    value = rate.max + 1,
                     limit = rate.max,
                     windowMs = rate.windowMs,
                 },

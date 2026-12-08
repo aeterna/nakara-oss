@@ -66,7 +66,12 @@ describe('aeterna_guard config', function()
         assert.are.same({ 'maxMs', 'resources' }, sortedKeys(Config.exempt))
     end)
 
+    it('ships the § Disconnect message (O6) drop default', function()
+        assert.are.equal('', Config.drop.contact)
+        assert.are.same({ 'contact' }, sortedKeys(Config.drop))
+    end)
+
     it('has no keys outside the § Limits defaults', function()
-        assert.are.same({ 'bypass', 'command', 'entity', 'event', 'exempt', 'explosion', 'money', 'watchdog' }, sortedKeys(Config))
+        assert.are.same({ 'bypass', 'command', 'drop', 'entity', 'event', 'exempt', 'explosion', 'money', 'watchdog' }, sortedKeys(Config))
     end)
 end)

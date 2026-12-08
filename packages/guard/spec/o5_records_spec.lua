@@ -202,17 +202,17 @@ describe('aeterna_guard O5 records', function()
             assert.is_nil(list[1].value)
             assert.is_nil(list[1].limit)
 
-            -- Rate limit: measure set.
+            -- Rate limit: measure set (limit and windowMs only; rateLimit has no count).
             natives.fire_net('o5:test', 1, { n = 1 })
             natives.fire_net('o5:test', 1, { n = 2 })
             natives.fire_net('o5:test', 1, { n = 3 })
             assert.are.equal(3, evCalled)
             list = GuardAudit.list(1, 'event')
-            assert.are.equal(3, list[1].value)
+            assert.is_nil(list[1].value)
             assert.are.equal(2, list[1].limit)
             assert.are.equal(5000, list[1].windowMs)
 
-            -- Command rate limit: measure set.
+            -- Command rate limit: measure set (limit and windowMs only).
             local origCan = AeternaCore.can
             AeternaCore.can = function() return true end
             local cmdFn = AeternaGuard._selftestCommand('o5_cmd', 'admin', function() end, {
@@ -222,9 +222,46 @@ describe('aeterna_guard O5 records', function()
             cmdFn(1, {})
             AeternaCore.can = origCan
             local cmdList = GuardAudit.list(1, 'command')
-            assert.are.equal(2, cmdList[1].value)
+            assert.is_nil(cmdList[1].value)
             assert.are.equal(1, cmdList[1].limit)
             assert.are.equal(4000, cmdList[1].windowMs)
+        end)
+
+        it('keeps limit and windowMs on an enforced event rate drop with drop on', function()
+            local guard = loadGuard({
+                convars = {
+                    aeterna_guard_mode_event = 'enforce',
+                    aeterna_guard_drop = 'true',
+                },
+            })
+            local dropped = {}
+            natives.stub('DropPlayer', function(src, reason)
+                dropped[#dropped + 1] = { src = src, reason = reason }
+            end)
+
+            local evCalled = 0
+            local ok = guard.event('o5:drop_rate', false, {
+                rate = { max = 1, windowMs = 5000 },
+                drop = true,
+            }, function()
+                evCalled = evCalled + 1
+            end)
+            assert.is_true(ok)
+
+            natives.fire_net('o5:drop_rate', 1)
+            natives.fire_net('o5:drop_rate', 1)
+
+            assert.are.equal(1, evCalled)
+            assert.are.equal(1, #dropped)
+            assert.are.equal(1, dropped[1].src)
+
+            local list = GuardAudit.list(1, 'event')
+            assert.are.equal('dropped', list[1].action)
+            assert.are.equal('o5:drop_rate', list[1].subject)
+            assert.are.equal('rate 1/5000', list[1].detail)
+            assert.is_nil(list[1].value)
+            assert.are.equal(1, list[1].limit)
+            assert.are.equal(5000, list[1].windowMs)
         end)
 
         it('records measure on explosion, entity, entity_model windows and omits it on not allowed / unlisted', function()
