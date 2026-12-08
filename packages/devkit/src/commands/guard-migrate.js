@@ -126,16 +126,125 @@ function unifiedDiff(rel, oldText, newText) {
   return `${out.join('\n')}\n`;
 }
 
-function addGuardToManifest(manifestText) {
+function addManifestScripts(manifestText, linesToAdd) {
+  if (!linesToAdd.length) return manifestText;
   const { tokens } = lex(manifestText);
   const firstServer = tokens.find((t) => t.type === 'name' && (t.value === 'server_script' || t.value === 'server_scripts'));
   if (!firstServer) {
     const sep = manifestText.length && !manifestText.endsWith('\n') ? '\n' : '';
-    return `${manifestText}${sep}server_script '@aeterna_guard/lib/server.lua'\n`;
+    return `${manifestText}${sep}${linesToAdd.join('\n')}\n`;
   }
   const lineStart = manifestText.lastIndexOf('\n', firstServer.start - 1) + 1;
   const indent = /^[ \t]*/.exec(manifestText.slice(lineStart, firstServer.start))?.[0] ?? '';
-  return `${manifestText.slice(0, lineStart)}${indent}server_script '@aeterna_guard/lib/server.lua'\n${manifestText.slice(lineStart)}`;
+  const block = linesToAdd.map((l) => `${indent}${l}`).join('\n');
+  return `${manifestText.slice(0, lineStart)}${block}\n${manifestText.slice(lineStart)}`;
+}
+
+function bodyUsesOuterSrc(toks, bodyStart, bodyEnd) {
+  const scopes = [new Set()];
+  const brStack = [];
+  let pendingFor = null;
+
+  const isDeclared = (name) => {
+    for (let s = scopes.length - 1; s >= 0; s--) {
+      if (scopes[s].has(name)) return true;
+    }
+    return false;
+  };
+  const isOp = (t, v) => t && t.type === 'op' && t.value === v;
+  const isKw = (t, v) => t && t.type === 'keyword' && t.value === v;
+
+  for (let i = bodyStart; i < bodyEnd; i++) {
+    const t = toks[i];
+    if (t.type === 'op') {
+      if (t.value === '(' || t.value === '[' || t.value === '{') brStack.push(t.value);
+      else if (t.value === ')' || t.value === ']' || t.value === '}') brStack.pop();
+      continue;
+    }
+    if (t.type === 'keyword') {
+      if (t.value === 'local') {
+        if (isKw(toks[i + 1], 'function') && toks[i + 2]?.type === 'name') {
+          scopes[scopes.length - 1].add(toks[i + 2].value);
+          i += 1;
+          continue;
+        }
+        let j = i + 1;
+        while (j < bodyEnd && toks[j]?.type === 'name') {
+          scopes[scopes.length - 1].add(toks[j].value);
+          j++;
+          if (isOp(toks[j], '<') && toks[j + 1]?.type === 'name' && isOp(toks[j + 2], '>')) j += 3;
+          if (isOp(toks[j], ',')) j++;
+          else break;
+        }
+        i = j - 1;
+        continue;
+      }
+      if (t.value === 'for') {
+        pendingFor = [];
+        let j = i + 1;
+        while (j < bodyEnd && toks[j]?.type === 'name') {
+          pendingFor.push(toks[j].value);
+          j++;
+          if (isOp(toks[j], ',')) j++;
+          else break;
+        }
+        i = j - 1;
+        continue;
+      }
+      if (t.value === 'do') {
+        const s = new Set(pendingFor ?? []);
+        pendingFor = null;
+        scopes.push(s);
+        continue;
+      }
+      if (t.value === 'function') {
+        let j = i + 1;
+        if (toks[j]?.type === 'name') {
+          if (!isKw(toks[i - 1], 'local') && toks[j].value === 'src' && !isDeclared('src') && (isOp(toks[j + 1], '.') || isOp(toks[j + 1], ':'))) {
+            return true;
+          }
+          j++;
+          while ((isOp(toks[j], '.') || isOp(toks[j], ':')) && toks[j + 1]?.type === 'name') j += 2;
+        }
+        const fnScope = new Set();
+        if (isOp(toks[j], '(')) {
+          let depth = 1;
+          j++;
+          while (j < bodyEnd && depth > 0) {
+            if (isOp(toks[j], '(')) depth++;
+            else if (isOp(toks[j], ')')) depth--;
+            else if (toks[j].type === 'name') fnScope.add(toks[j].value);
+            j++;
+          }
+          i = j - 1;
+        }
+        scopes.push(fnScope);
+        continue;
+      }
+      if (t.value === 'if' || t.value === 'repeat') {
+        scopes.push(new Set());
+        continue;
+      }
+      if (t.value === 'elseif' || t.value === 'else') {
+        if (scopes.length > 1) scopes.pop();
+        scopes.push(new Set());
+        continue;
+      }
+      if (t.value === 'end' || t.value === 'until') {
+        if (scopes.length > 1) scopes.pop();
+        continue;
+      }
+      continue;
+    }
+    if (t.type !== 'name' || t.value !== 'src') continue;
+    const prev = toks[i - 1];
+    const next = toks[i + 1];
+    if (prev && prev.type === 'op' && (prev.value === '.' || prev.value === ':' || prev.value === '?.')) continue;
+    if (brStack[brStack.length - 1] === '{' && isOp(next, '=') && prev && prev.type === 'op' && (prev.value === '{' || prev.value === ',' || prev.value === ';')) continue;
+    if (isOp(prev, '::') || isKw(prev, 'goto')) continue;
+    if (!isDeclared('src')) return true;
+  }
+  return false;
 }
 
 function plainStringLiteral(ref, toks) {
@@ -213,6 +322,11 @@ function migrateLuaFile(model) {
       continue;
     }
 
+    if (bodyUsesOuterSrc(toks, closeParen + 1, reg.handler.fn.range[1] - 1)) {
+      reported.push({ file: model.rel, line: reg.line, reason: 'handler body uses src' });
+      continue;
+    }
+
     const rawName = nameTok.raw;
     if (paramToks.length === 0) {
       edits.push({
@@ -243,7 +357,14 @@ function migrateLuaFile(model) {
     const header = schemas
       .map((s) => `local ${s.name} = nil -- guard-migrate: describe the payload of '${s.eventName}' (aeterna_core § Validation)`)
       .join('\n');
-    out = `${header}\n${out}`;
+    if (out.startsWith('#!')) {
+      const nl = out.indexOf('\n');
+      out = nl >= 0
+        ? `${out.slice(0, nl + 1)}${header}\n${out.slice(nl + 1)}`
+        : `${out}\n${header}\n`;
+    } else {
+      out = `${header}\n${out}`;
+    }
   }
   return { newText: out, reported };
 }
@@ -286,14 +407,29 @@ export async function run({ cwd = process.cwd(), args = [] } = {}) {
       reported.push({ file: entry.rel, line: model.errors[0].line, reason: `Lua lexer error: ${model.errors[0].message}` });
       continue;
     }
+    if (side === 'shared') {
+      for (const reg of netRegistrations(model)) {
+        reported.push({ file: model.rel, line: reg.line, reason: 'shared script: move the handler to a server file' });
+      }
+      continue;
+    }
     const res = migrateLuaFile(model);
     reported.push(...res.reported);
     if (res.newText !== null) changed.push({ rel: entry.rel, oldText: entry.text, newText: res.newText });
   }
 
-  if (changed.length && !manifest.server.includes('@aeterna_guard/lib/server.lua')) {
-    const newManifest = addGuardToManifest(manifestText);
-    if (newManifest !== manifestText) changed.push({ rel: 'fxmanifest.lua', oldText: manifestText, newText: newManifest });
+  if (changed.length) {
+    const linesToAdd = [];
+    if (!manifest.server.includes('@aeterna_core/import.lua') && !manifest.shared.includes('@aeterna_core/import.lua')) {
+      linesToAdd.push("server_script '@aeterna_core/import.lua'");
+    }
+    if (!manifest.server.includes('@aeterna_guard/lib/server.lua')) {
+      linesToAdd.push("server_script '@aeterna_guard/lib/server.lua'");
+    }
+    if (linesToAdd.length) {
+      const newManifest = addManifestScripts(manifestText, linesToAdd);
+      if (newManifest !== manifestText) changed.push({ rel: 'fxmanifest.lua', oldText: manifestText, newText: newManifest });
+    }
   }
 
   changed.sort((a, b) => a.rel.localeCompare(b.rel));

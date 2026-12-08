@@ -37,7 +37,7 @@ test('guard-migrate rewrites 0-param RegisterNetEvent, adds manifest script, kee
   assert.deepEqual(r1.reported, []);
   assert.match(r1.diff, /^--- a\/fxmanifest\.lua/m);
   assert.match(r1.diff, /^\+\+\+ b\/fxmanifest\.lua/m);
-  assert.match(r1.diff, /^\+server_script '@aeterna_guard\/lib\/server\.lua'/m);
+  assert.match(r1.diff, /^\+server_script '@aeterna_core\/import\.lua'\n\+server_script '@aeterna_guard\/lib\/server\.lua'/m);
   assert.match(r1.diff, /^\+AeternaGuard\.event\('demo:ping', false, \{\}, function\(src\)/m);
   assert.equal(readFileSync(path.join(dir, 'fxmanifest.lua'), 'utf8'), beforeManifest);
   assert.equal(readFileSync(path.join(dir, 'server/main.lua'), 'utf8'), beforeMain);
@@ -56,10 +56,11 @@ test('guard-migrate rewrites 0-param RegisterNetEvent, adds manifest script, kee
   assert.deepEqual(errors, []);
 });
 
-test('guard-migrate rewrites 1-param RegisterServerEvent with TODO_SCHEMA_1 and leaves existing manifest untouched', async () => {
+test('guard-migrate rewrites 1-param RegisterServerEvent with TODO_SCHEMA_1 and adds only missing manifest line', async () => {
   const r = await run({ cwd: FIXTURES, args: ['one-param'] });
   assert.equal(r.exitCode, 0);
-  assert.doesNotMatch(r.diff, /fxmanifest\.lua/);
+  assert.match(r.diff, /^\+server_script '@aeterna_core\/import\.lua'/m);
+  assert.doesNotMatch(r.diff, /^\+server_script '@aeterna_guard\/lib\/server\.lua'/m);
   assert.match(r.diff, /^\+local TODO_SCHEMA_1 = nil -- guard-migrate: describe the payload of 'demo:give' \(aeterna_core § Validation\)/m);
   assert.match(r.diff, /^\+AeternaGuard\.event\('demo:give', TODO_SCHEMA_1, \{\}, function\(src, amount\)/m);
 });
@@ -93,4 +94,38 @@ test('guard-migrate exits 2 when fxmanifest.lua is missing or --patch is inside 
   cpSync(path.join(FIXTURES, 'zero-param'), copy, { recursive: true });
   const badPatch = cli(['guard-migrate', copy, '--patch', path.join(copy, 'out.patch')]);
   assert.equal(badPatch.status, 2);
+});
+
+test('guard-migrate reports shared-script registrations without rewriting them', async () => {
+  const r = await run({ cwd: FIXTURES, args: ['shared-script'] });
+  assert.equal(r.exitCode, 0);
+  assert.equal(r.diff, '');
+  assert.deepEqual(r.reported, [
+    { file: 'shared/events.lua', line: 1, reason: 'shared script: move the handler to a server file' },
+  ]);
+});
+
+test('guard-migrate reports handler body using outer src and rewrites field/for/nested-fn src', async () => {
+  const r = await run({ cwd: FIXTURES, args: ['outer-src'] });
+  assert.equal(r.exitCode, 0);
+  assert.deepEqual(r.reported, [
+    { file: 'server/main.lua', line: 1, reason: 'handler body uses src' },
+  ]);
+  assert.doesNotMatch(r.diff, /demo:outerSrc', false/);
+  assert.match(r.diff, /^\+AeternaGuard\.event\('demo:fieldSrc', TODO_SCHEMA_1, \{\}, function\(src, data\)/m);
+  assert.match(r.diff, /^\+AeternaGuard\.event\('demo:forSrc', false, \{\}, function\(src\)/m);
+  assert.match(r.diff, /^\+AeternaGuard\.event\('demo:nestedFnSrc', false, \{\}, function\(src\)/m);
+});
+
+test('guard-migrate places TODO_SCHEMA_1 after a #! first line', async () => {
+  const r = await run({ cwd: FIXTURES, args: ['shebang'] });
+  assert.equal(r.exitCode, 0);
+  assert.match(r.diff, /^ #!\/usr\/bin\/env lua\n\+local TODO_SCHEMA_1 = nil/m);
+});
+
+test('guard-migrate skips @aeterna_core/import.lua when already in shared_script', async () => {
+  const r = await run({ cwd: FIXTURES, args: ['has-core-import'] });
+  assert.equal(r.exitCode, 0);
+  assert.doesNotMatch(r.diff, /^\+server_script '@aeterna_core\/import\.lua'/m);
+  assert.match(r.diff, /^\+server_script '@aeterna_guard\/lib\/server\.lua'/m);
 });
