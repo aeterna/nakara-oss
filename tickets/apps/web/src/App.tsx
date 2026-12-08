@@ -16,6 +16,7 @@ import { Privacy } from './pages/Privacy.js';
 import { GateApply } from './pages/GateApply.js';
 import { GateReview } from './pages/GateReview.js';
 import { Retention } from './pages/Retention.js';
+import { Guard } from './pages/Guard.js';
 
 export type Page =
   | 'guilds'
@@ -28,6 +29,7 @@ export type Page =
   | 'servers'
   | 'gate'
   | 'retention'
+  | 'guard'
   | 'settings'
   | 'privacy';
 
@@ -188,6 +190,13 @@ export const App: React.FC = () => {
               </button>
               <button
                 type="button"
+                className={`nav-link ${currentPage === 'guard' ? 'active' : ''}`}
+                onClick={() => setCurrentPage('guard')}
+              >
+                {t('guard.nav', locale)}
+              </button>
+              <button
+                type="button"
                 className={`nav-link ${currentPage === 'servers' ? 'active' : ''}`}
                 onClick={() => setCurrentPage('servers')}
               >
@@ -289,6 +298,8 @@ export const App: React.FC = () => {
           <GateReview guildId={selectedGuildId} locale={locale} />
         ) : currentPage === 'retention' ? (
           <Retention guildId={selectedGuildId} locale={locale} />
+        ) : currentPage === 'guard' ? (
+          <Guard guildId={selectedGuildId} locale={locale} />
         ) : (
           <Settings guildId={selectedGuildId} locale={locale} />
         )}
