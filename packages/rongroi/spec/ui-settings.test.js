@@ -112,6 +112,23 @@ test('the delete-player field has text in both languages', () => {
     }
 });
 
+test('the policy share section has text in both languages', () => {
+    const labels = ['title', 'code', 'input', 'apply'];
+    const errors = ['prefix', 'length', 'encoding', 'shape'];
+    for (const lang of ['en', 'th']) {
+        const share = policyStrings[lang].share;
+        assert.equal(typeof share, 'object', `${lang}.share`);
+        for (const key of labels) {
+            assert.equal(typeof share[key], 'string', `${lang}.share.${key}`);
+            assert.ok(share[key].length > 0, `${lang}.share.${key}`);
+        }
+        for (const key of errors) {
+            assert.equal(typeof share.errors[key], 'string', `${lang}.share.errors.${key}`);
+            assert.ok(share.errors[key].length > 0, `${lang}.share.errors.${key}`);
+        }
+    }
+});
+
 test('the reason tables cover every code the controller can return', () => {
     for (const [name, table] of [['settings', settingsStrings], ['policy', policyStrings]]) {
         for (const lang of ['en', 'th']) {
