@@ -1,17 +1,4 @@
 {
   "version": 1,
-  "leases": [
-    {
-      "id": "guard-o-G1-aa0a4679",
-      "repo": "nakara-oss",
-      "lane": "guard-o-G1",
-      "host": "mac",
-      "scope": [
-        "packages/guard/server/bypass.lua,packages/guard/spec/server_bypass_spec.lua"
-      ],
-      "plan": "guard-o",
-      "acquired": "2026-12-08T06:57:15Z",
-      "expires": "2026-12-08T10:57:15Z"
-    }
-  ]
+  "leases": []
 }
