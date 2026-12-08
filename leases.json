@@ -1,4 +1,17 @@
 {
   "version": 1,
-  "leases": []
+  "leases": [
+    {
+      "id": "guard-o-L5-4c9c8ed9",
+      "repo": "nakara-oss",
+      "lane": "guard-o-L5",
+      "host": "mac",
+      "scope": [
+        "packages/guard/**"
+      ],
+      "plan": "guard-o",
+      "acquired": "2026-12-08T09:42:53Z",
+      "expires": "2026-12-08T13:42:53Z"
+    }
+  ]
 }
