@@ -669,6 +669,12 @@ they contain no number and no advice about players. Keys exist for every check i
   `guard.drop.contact`: en " Contact staff: {contact}" · th " ติดต่อทีมงาน: {contact}". With no id (fallback path),
   `guard.drop.nocode` replaces the code sentence: en "You were disconnected by the server's protection." · th
   "คุณถูกตัดการเชื่อมต่อโดยระบบป้องกันของเซิร์ฟเวอร์"
+- Who builds it: the library runs inside caller resources, which have neither the guard's `Config` nor its locale
+  files. So the guard resource builds the text: a new `server/drop.lua` validates `Config.drop` at start and exports
+  `dropText(id) -> string` (message with code and contact, or the no-code message when `id` is `nil`). The library's
+  `dropPlayer` writes the `dropped` record (getting the id from `append`), then calls `exports.aeterna_guard:dropText(id)`
+  under `pcall`; if that fails or returns no string, it uses the fixed English no-code sentence above. `dropMessage(detail)`
+  and the rule text in the kick message are removed.
 - The rule text stays in the record (`detail`) for staff (`aeterna_guard_why`). Total message ≤ 250 bytes; the contact
   part is cut first.
 - The words are player-facing copy: the owner approves them in the PR before merge (AGENTS §6).
