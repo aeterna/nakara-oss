@@ -24,6 +24,18 @@
       "plan": "guard-o",
       "acquired": "2026-12-08T09:42:57Z",
       "expires": "2026-12-08T13:42:57Z"
+    },
+    {
+      "id": "guard-o-L8w-9a271597",
+      "repo": "nakara-oss",
+      "lane": "guard-o-L8w",
+      "host": "mac",
+      "scope": [
+        "tickets/apps/web/**"
+      ],
+      "plan": "guard-o",
+      "acquired": "2026-12-08T09:43:01Z",
+      "expires": "2026-12-08T13:43:01Z"
     }
   ]
 }
