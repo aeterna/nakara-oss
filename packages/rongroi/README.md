@@ -96,6 +96,32 @@ Server to client events: `nakara_rongroi:showCode`, `nakara_rongroi:panel:data` 
 `api(1)` adds `getCase`, `listCases`, `deleteCase`, `deletePlayerData` and `getPairingCode`. It never returns the
 private key or an envelope.
 
+## Bridge for other server resources (spec · not built yet)
+
+Any resource on the same server, such as a runtime anticheat, can ask for a PC check without a staff member
+pressing anything. The player still pairs and consents on the Rongroi Connect screen every time, and staff
+see which resource opened the case. Nothing here bans, kicks or scores a player: the case holds evidence only
+(ADR 0002 in aeterna-rongroi).
+
+`exports.nakara_rongroi:requestCheck(src, reason, policy?)`
+
+- `src`: the player's server id, online now.
+- `reason`: plain text up to 200 characters, shown to staff with the case. It is not shown to the player.
+- `policy`: optional. Same shape and checks as a policy saved from the Policy screen. Without it, the saved
+  policy is used.
+- Opens a case for that player and sends them their pairing code (`nakara_rongroi:showCode`), the same as
+  `/rongroi` does. The case records `openedBy` (the calling resource, from `GetInvokingResource()`) and `reason`.
+- Returns `{ caseId, expiresAt }`, or `nil, code` with `code` one of `no-player`, `case-open` (the player already
+  has an open case), `bad-reason`, `bad-policy`, `rate-limited`, `not-configured` (no public origin or server name).
+- Rate limit: the per-source guard and panel limits apply to the player, plus a per-calling-resource limit.
+
+Server-side events (`TriggerEvent`, never sent to clients):
+
+- `nakara_rongroi:caseOpened(caseId, info)`: `info` = `{ src, openedBy, reason, expiresAt }`. `openedBy` is
+  `"staff:<ace holder>"` for a case opened from the panel.
+- `nakara_rongroi:caseSubmitted(caseId, summary)`: after a report is stored. `summary` = `{ found, notFound,
+  unmeasured, submittedAt }`, counts only. No verdict, score or finding detail; staff read the report in the panel.
+
 ## Capabilities
 
 From [`oss.json`](oss.json): SetHttpHandler paths `policy/*`, `report` and `report/chunk`; the convar read
