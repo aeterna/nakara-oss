@@ -78,6 +78,7 @@ compromised admin account cannot quietly turn enforcement off.
 | `aeterna_guard_mode_event` | inherits | `guard.event`: `enforce` also stops rate and distance/bucket failures. A fake source, a schema failure and a missing ACE stop the call in both modes |
 | `aeterna_guard_mode_explosion` | inherits | Explosion limits: `enforce` cancels the event |
 | `aeterna_guard_mode_entity` | inherits | Entity limits: `enforce` cancels the event |
+| `aeterna_guard_mode_entity_model` | inherits | Entity model allowlist (0.2): `enforce` cancels the event |
 | `aeterna_guard_mode_money` | inherits | Money caps: `enforce` refuses the move |
 | `aeterna_guard_mode_command` | inherits | Command rate limit. The ACE tier is enforced in both modes |
 | `aeterna_guard_drop` | `false` | When `true`, a check in `enforce` whose config has `drop = true` drops the player |
@@ -94,6 +95,10 @@ compromised admin account cannot quietly turn enforcement off.
 | `Config.money.perWindow` | per 600 s: cash 200,000 · bank 1,000,000 |
 | `Config.command.defaultRate` | 5 per 10 s per player per command |
 | `Config.watchdog.resources` | `{}` (names to watch) · `intervalSec = 60` |
+| `Config.entity.models` | `{}` (0.2) · model name or hash → `{ max, windowMs }` or `false` |
+| `Config.entity.unlisted` | `'count'` (0.2) · `'record'` makes a model not in the list a violation |
+| `Config.bypass.groups` | `{}` (0.2) · framework group → checks it bypasses, e.g. `{ admin = { '*' } }` |
+| `Config.exempt` | `maxMs = 3600000` · `resources = {}` (0.2) |
 
 `config.lua` is read when the resource starts. `aeterna_guard_reload` re-reads the mode convars only; restart
 `aeterna_guard` after you change `config.lua`.
@@ -119,12 +124,40 @@ sv_entityLockdown relaxed  # client scripts may not create networked entities
 | `aeterna_guard_status` | admin | One line per check: mode, records in the last hour, last record time |
 | `aeterna_guard_audit [n] [check]` | admin | Last `n` (≤ 50, default 20) records, optionally of one check |
 | `aeterna_guard_reload` | console | Re-reads the mode convars |
+| `aeterna_guard_exempt <id> <check> <minutes> <reason…>` | admin | Exempts one player from one check until it ends (0.2). `… <check> off` removes it; `aeterna_guard_exempt <id>` lists that player's exemptions |
 
 Exports (server): `mode(check)` → `'observe'` or `'enforce'` · `recent(n?, check?)` → up to 50 audit records. A record
 can hold the player's license; do not show it to players.
 
 Every record also fires the server-local event `aeterna_guard:violation` (`src`, `check`, `mode`, `action`, `detail`,
 `at`).
+
+## Bypass and exemptions / ข้ามการตรวจสำหรับ staff (0.2)
+
+A staff member who trips a check can be let through **for that check only**. The bypass is looked up only after a
+check failed, so a player who passes every check costs nothing extra. A bypassed failure is still recorded, with
+`action = 'bypassed'` and the reason (`via ace`, `via group`, `via exempt`), so every pass is visible in
+`aeterna_guard_audit`.
+
+Checks that can be bypassed: `event` (rate, distance, bucket), `explosion`, `entity`, `entity_model`, `money` (caps),
+`command` (rate). A fake source, a payload that fails its schema, an event's own ACE and a command tier are **never**
+bypassed.
+
+Three ways, checked in this order:
+
+1. ACE: `add_ace group.admin aeterna.guard.bypass allow` (every check) or `aeterna.guard.bypass.<check>` (one check).
+2. Framework group: `Config.bypass.groups`. ESX reads the player's group; on Qbox use ACE (Qbox groups are ACE
+   principals).
+3. Temporary exemption: `aeterna_guard_exempt 12 entity 30 building the event stage`. It ends by itself, is gone after
+   a restart, and every grant, removal and expiry is recorded. Other resources may call the `exempt` export only when
+   `Config.exempt.resources` lists them.
+
+## Entity model allowlist / จำกัด entity ตาม model (0.2)
+
+`Config.entity.models` limits how many of one model a player's client may create (`{ max = 2, windowMs = 60000 }`), or
+refuses a model from clients entirely (`false`). It is per model, not per resource: for an entity a client creates the
+server sees the owner and the model, not which script made it. With the list empty nothing changes. The per-player
+`Config.entity.perPlayer` limit still applies on its own.
 
 ## Self-tests / การทดสอบตัวเอง
 
