@@ -165,6 +165,23 @@ describe('GuardMoney pre-check perCall', function()
         assert.are.equal('cap_call', record.detail)
         assert.are.equal('cash', record.subject)
     end)
+
+    it('allows over perCall when bypassed in enforce and records bypassed', function()
+        local _, hooks = boot({ convars = { aeterna_guard_mode_money = 'enforce' } })
+        natives.stub('IsPlayerAceAllowed', function(_, perm)
+            return perm == 'aeterna.guard.bypass.money'
+        end)
+
+        local ok, err = hooks[1](1, 'cash', 50001, 'reward')
+
+        assert.is_true(ok)
+        assert.is_nil(err)
+        local record = lastRecord()
+        assert.are.equal('money', record.check)
+        assert.are.equal('bypassed', record.action)
+        assert.are.equal('cap_call via ace', record.detail)
+        assert.are.equal('cash', record.subject)
+    end)
 end)
 
 describe('GuardMoney pre-check perWindow', function()

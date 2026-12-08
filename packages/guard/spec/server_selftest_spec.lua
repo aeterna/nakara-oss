@@ -210,7 +210,18 @@ describe('aeterna_guard headless rows', function()
         assert.is_truthy(result.detail:find('money', 1, true))
         assert.is_nil(result.detail:find('explosion', 1, true))
         assert.is_nil(result.detail:find('entity', 1, true))
+        assert.is_nil(result.detail:find('entity_model', 1, true))
         assert.is_nil(result.detail:find('command', 1, true))
+    end)
+
+    it('includes entity_model in modes_default when enforced', function()
+        local env = boot({
+            convars = { aeterna_guard_mode_entity_model = 'enforce' },
+        })
+        local result = report(env, 'modes_default')
+        assert.is_not_nil(result)
+        assert.is_true(result.ok)
+        assert.are.equal('enforce: entity_model', result.detail)
     end)
 
     it('passes audit_record and writes a bounded text record', function()

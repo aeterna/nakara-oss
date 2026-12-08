@@ -150,7 +150,7 @@ describe('aeterna_guard commands', function()
         end
     end)
 
-    it('lists all six checks in observe on a clean start', function()
+    it('lists all seven checks in observe on a clean start', function()
         local env = boot()
         local prints = capturePrint(function()
             env.commands.aeterna_guard_status.fn(0, {})
@@ -158,6 +158,7 @@ describe('aeterna_guard commands', function()
         assert.are.same({
             'command: observe, 0 in the last hour, last at -',
             'entity: observe, 0 in the last hour, last at -',
+            'entity_model: observe, 0 in the last hour, last at -',
             'event: observe, 0 in the last hour, last at -',
             'explosion: observe, 0 in the last hour, last at -',
             'money: observe, 0 in the last hour, last at -',
@@ -172,12 +173,12 @@ describe('aeterna_guard commands', function()
         local prints = capturePrint(function()
             env.commands.aeterna_guard_status.fn(0, {})
         end)
-        assert.are.equal(6, #prints)
-        assert.are.equal('event: observe, 1 in the last hour, last at 4990', prints[3])
-        assert.are.equal('money: observe, 0 in the last hour, last at -', prints[5])
+        assert.are.equal(7, #prints)
+        assert.are.equal('event: observe, 1 in the last hour, last at 4990', prints[4])
+        assert.are.equal('money: observe, 0 in the last hour, last at -', prints[6])
     end)
 
-    it('shows enforce for the five mode checks under aeterna_guard_mode enforce', function()
+    it('shows enforce for the six mode checks under aeterna_guard_mode enforce', function()
         local env = boot({ convars = { aeterna_guard_mode = 'enforce' } })
         local prints = capturePrint(function()
             env.commands.aeterna_guard_status.fn(0, {})
@@ -185,6 +186,7 @@ describe('aeterna_guard commands', function()
         assert.are.same({
             'command: enforce, 0 in the last hour, last at -',
             'entity: enforce, 0 in the last hour, last at -',
+            'entity_model: enforce, 0 in the last hour, last at -',
             'event: enforce, 0 in the last hour, last at -',
             'explosion: enforce, 0 in the last hour, last at -',
             'money: enforce, 0 in the last hour, last at -',

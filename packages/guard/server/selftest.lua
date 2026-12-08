@@ -4,7 +4,7 @@
 -- channel_targeted row.
 
 local PREFIX = 'aeterna_guard.'
-local MODE_CHECKS = { 'event', 'explosion', 'entity', 'money', 'command' }
+local MODE_CHECKS = { 'event', 'explosion', 'entity', 'entity_model', 'money', 'command' }
 local FAKE_SRC = 2147483646
 local AUDIT_CHECK = 'selftest_audit'
 local CHANNEL_TEST = 'aeterna_guard.channel_targeted'
