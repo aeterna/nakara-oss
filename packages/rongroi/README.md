@@ -116,6 +116,8 @@ see which resource opened the case. Nothing here bans, kicks or scores a player:
   (no public origin or server name) and `case-not-opened`.
 - Rate limit: 5 calls per calling resource per 10 s. A player with an open case gets `case-open`; the case is not replaced.
 
+Examples for wiring it to a runtime anticheat: [docs/with-a-runtime-anticheat.md](docs/with-a-runtime-anticheat.md).
+
 Server-side events (`TriggerEvent`, never sent to clients):
 
 - `nakara_rongroi:caseOpened(caseId, info)`: `info` = `{ src, openedBy, reason, expiresAt }`. `openedBy` is
