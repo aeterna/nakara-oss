@@ -1,7 +1,48 @@
 -- o5_records_spec.lua -- O5 audit record measure, append/get/record exports, and fallback.
 
 local natives = require('helpers.natives')
-local resource = require('helpers.resource')
+
+local CORE = 'packages/core/import.lua'
+local LOCALES = 'packages/guard/locales/en.lua'
+local CONFIG = 'packages/guard/config.lua'
+local LIB = 'packages/guard/lib/server.lua'
+local AUDIT = 'packages/guard/server/audit.lua'
+local LIMITS = 'packages/guard/server/limits.lua'
+local MONEY = 'packages/guard/server/money.lua'
+local COMMANDS = 'packages/guard/server/commands.lua'
+
+local GLOBALS = {
+    'AeternaCore',
+    'AeternaCoreLogic',
+    'Locales',
+    'AeternaGuard',
+    'Config',
+    'GuardAudit',
+    'GuardLimits',
+    'GuardMoney',
+}
+
+local function clearGlobals()
+    for i = 1, #GLOBALS do
+        rawset(_G, GLOBALS[i], nil)
+    end
+end
+
+local function trackGlobals()
+    for i = 1, #GLOBALS do
+        natives.track_global(GLOBALS[i])
+    end
+end
+
+local function loadCore(opts)
+    local core = assert(loadfile(CORE))()
+    core.time.now = function() return opts.now or 1000 end
+    core.log.debug = function() end
+    core.log.info = function() end
+    core.log.warn = function() end
+    core.log.error = function() end
+    return core
+end
 
 local function loadGuard(opts)
     opts = opts or {}
@@ -9,12 +50,21 @@ local function loadGuard(opts)
         resource = 'aeterna_guard',
         side = 'server',
         players = opts.players or { [1] = 'Alice' },
-        convars = opts.convars,
+        convars = opts.convars or {},
         now = opts.now or 1000,
     })
-    return resource.load_resource('packages/guard', 'server', {
-        externals = { ['@aeterna_core/import.lua'] = 'packages/core/import.lua' },
-    })
+    clearGlobals()
+    loadCore(opts)
+    assert(loadfile(LOCALES))()
+    assert(loadfile(CONFIG))()
+    local guard = assert(loadfile(LIB))()
+    natives.stub('RegisterCommand', function() end)
+    assert(loadfile(AUDIT))()
+    assert(loadfile(LIMITS))()
+    assert(loadfile(MONEY))()
+    assert(loadfile(COMMANDS))()
+    trackGlobals()
+    return guard
 end
 
 local function loadLibOnly(opts)
@@ -23,11 +73,14 @@ local function loadLibOnly(opts)
         resource = 'caller_res',
         side = 'server',
         players = opts.players or { [1] = 'Alice' },
-        convars = opts.convars,
+        convars = opts.convars or {},
         now = opts.now or 1000,
     })
-    assert(loadfile('packages/core/import.lua'))()
-    assert(loadfile('packages/guard/lib/server.lua'))()
+    clearGlobals()
+    loadCore(opts)
+    local guard = assert(loadfile(LIB))()
+    trackGlobals()
+    return guard
 end
 
 describe('aeterna_guard O5 records', function()
@@ -126,10 +179,10 @@ describe('aeterna_guard O5 records', function()
 
     describe('callers measure fields', function()
         it('records measure on event and command rate limits, and omits it on schema/source/ace', function()
-            loadGuard()
+            local guard = loadGuard()
 
             local evCalled = 0
-            local ok = AeternaGuard.event('o5:test', { type = 'table', fields = { n = { type = 'number' } } }, {
+            local ok = guard.event('o5:test', { type = 'table', fields = { n = { type = 'number' } } }, {
                 rate = { max = 2, windowMs = 5000 },
             }, function()
                 evCalled = evCalled + 1

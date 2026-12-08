@@ -244,8 +244,8 @@ local function writeRecord(check, src, action, detail, subject, mode, opts)
         local ok, id = pcall(function()
             return exports.aeterna_guard:append(record)
         end)
-        if ok then
-            return type(id) == 'string' and id ~= '' and id or nil
+        if ok and type(id) == 'string' and id ~= '' then
+            return id
         end
     end
     TriggerEvent('aeterna_guard:record', record)
