@@ -150,4 +150,78 @@ describe('guard counts and alerts routes (O8)', () => {
     expect(cleared.statusCode).toBe(200);
     expect(cleared.json().webhookSet).toBe(false);
   });
+
+  it('resets last_sent_at only on false->true or webhook change and audits only changed fields', async () => {
+    const sentAt = new Date('2026-12-08T10:00:00.000Z');
+    const sealed = sealBytes(mockConfig.TICKETS_DATA_KEY, Buffer.from(VALID_WEBHOOK, 'utf8')).toString('base64');
+    await testDb.insert(guardAlerts).values({
+      guild_id: GUILD_A,
+      enabled: true,
+      webhook_enc: sealed,
+      checks: ['event'],
+      interval_minutes: 30,
+      last_sent_at: sentAt,
+    });
+
+    // Unchanged enabled/checks with changed intervalMinutes preserves last_sent_at and audits only intervalMinutes
+    const updateInterval = await app.inject({
+      method: 'PUT', url: alertsUrl, headers: { cookie, 'x-csrf-token': csrf },
+      payload: { enabled: true, checks: ['event'], intervalMinutes: 60 },
+    });
+    expect(updateInterval.statusCode).toBe(200);
+    expect(updateInterval.json().lastSentAt).toBe(sentAt.toISOString());
+
+    // Turning off preserves last_sent_at; turning back on resets last_sent_at to null
+    await app.inject({
+      method: 'PUT', url: alertsUrl, headers: { cookie, 'x-csrf-token': csrf },
+      payload: { enabled: false },
+    });
+    const turnedOn = await app.inject({
+      method: 'PUT', url: alertsUrl, headers: { cookie, 'x-csrf-token': csrf },
+      payload: { enabled: true },
+    });
+    expect(turnedOn.statusCode).toBe(200);
+    expect(turnedOn.json().lastSentAt).toBeNull();
+
+    // Updating webhookUrl resets last_sent_at to null
+    const sentAt2 = new Date('2026-12-08T11:00:00.000Z');
+    await testDb.update(guardAlerts).set({ last_sent_at: sentAt2 }).where(eq(guardAlerts.guild_id, GUILD_A));
+    const newWebhook = 'https://discord.com/api/webhooks/999999999999999999/abcdefghijklmnopqrstuvwxyz0123456789';
+    const updatedWebhook = await app.inject({
+      method: 'PUT', url: alertsUrl, headers: { cookie, 'x-csrf-token': csrf },
+      payload: { webhookUrl: newWebhook },
+    });
+    expect(updatedWebhook.statusCode).toBe(200);
+    expect(updatedWebhook.json().lastSentAt).toBeNull();
+
+    // Clearing webhookUrl resets last_sent_at to null
+    const sentAt3 = new Date('2026-12-08T12:00:00.000Z');
+    await testDb.update(guardAlerts).set({ last_sent_at: sentAt3 }).where(eq(guardAlerts.guild_id, GUILD_A));
+    const clearedWebhook = await app.inject({
+      method: 'PUT', url: alertsUrl, headers: { cookie, 'x-csrf-token': csrf },
+      payload: { enabled: false, webhookUrl: '' },
+    });
+    expect(clearedWebhook.statusCode).toBe(200);
+    expect(clearedWebhook.json().lastSentAt).toBeNull();
+
+    // Clearing an already-empty webhook does not record webhookUrl as changed
+    const clearAgain = await app.inject({
+      method: 'PUT', url: alertsUrl, headers: { cookie, 'x-csrf-token': csrf },
+      payload: { webhookUrl: '' },
+    });
+    expect(clearAgain.statusCode).toBe(200);
+
+    const audits = await testDb.select().from(auditLog).where(eq(auditLog.kind, 'guard.alerts.update'));
+    expect(audits.map((a: any) => a.detail)).toEqual([
+      { fields: ['intervalMinutes'] },
+      { fields: ['enabled'] },
+      { fields: ['enabled'] },
+      { fields: ['webhookUrl'] },
+      { fields: ['enabled', 'webhookUrl'] },
+      { fields: [] },
+    ]);
+    for (const a of audits) {
+      expect(JSON.stringify(a)).not.toContain('https://');
+    }
+  });
 });

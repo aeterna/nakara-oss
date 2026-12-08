@@ -18,6 +18,12 @@ const alertsSchema = z.object({
 const dayKey = (ms: number, offsetMin: number) => new Date(ms + offsetMin * 60_000).toISOString().slice(0, 10);
 const dayStartMs = (key: string, offsetMin: number) => Date.parse(`${key}T00:00:00.000Z`) - offsetMin * 60_000;
 
+function sameChecks(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  const setB = new Set(b);
+  return a.every((c) => setB.has(c));
+}
+
 function toApiAlerts(row: typeof guardAlerts.$inferSelect | null) {
   const lastSent = row?.last_sent_at ? new Date(row.last_sent_at) : null;
   return {
@@ -122,29 +128,47 @@ export default async function (app: FastifyInstance) {
     }
 
     const [existing] = await db.select().from(guardAlerts).where(inGuild(guardAlerts, guildId)).limit(1);
-    const nextEnabled = data.enabled ?? existing?.enabled ?? false;
-    let nextWebhookEnc = existing?.webhook_enc ?? null;
-    if (data.webhookUrl === '') nextWebhookEnc = null;
-    else if (data.webhookUrl !== undefined) {
+    const prevEnabled = existing?.enabled ?? false;
+    const prevChecks = existing?.checks ?? [];
+    const prevInterval = existing?.interval_minutes ?? 15;
+    const prevWebhookEnc = existing?.webhook_enc ?? null;
+    const prevLastSentAt = existing?.last_sent_at ?? null;
+
+    const nextEnabled = data.enabled ?? prevEnabled;
+    let nextWebhookEnc = prevWebhookEnc;
+    let webhookChanged = false;
+    if (data.webhookUrl === '') {
+      nextWebhookEnc = null;
+      webhookChanged = prevWebhookEnc !== null;
+    } else if (data.webhookUrl !== undefined) {
       const config = req.server.config ?? app.config;
       if (!config?.TICKETS_DATA_KEY) {
         return reply.code(500).send({ code: 'misconfigured', message: 'Server misconfigured' });
       }
       nextWebhookEnc = sealBytes(config.TICKETS_DATA_KEY, Buffer.from(data.webhookUrl, 'utf8')).toString('base64');
+      webhookChanged = true;
     }
     if (nextEnabled && !nextWebhookEnc) {
       return reply.code(400).send({ code: 'invalid', message: 'webhookUrl is required when enabled is true' });
     }
 
-    const nextChecks = data.checks !== undefined ? [...new Set(data.checks)] : (existing?.checks ?? []);
-    const nextInterval = data.intervalMinutes ?? existing?.interval_minutes ?? 15;
+    const nextChecks = data.checks !== undefined ? [...new Set(data.checks)] : prevChecks;
+    const nextInterval = data.intervalMinutes ?? prevInterval;
+    const nextLastSentAt = (!prevEnabled && nextEnabled) || webhookChanged ? null : prevLastSentAt;
+
+    const changedFields: string[] = [];
+    if (nextEnabled !== prevEnabled) changedFields.push('enabled');
+    if (!sameChecks(nextChecks, prevChecks)) changedFields.push('checks');
+    if (nextInterval !== prevInterval) changedFields.push('intervalMinutes');
+    if (webhookChanged) changedFields.push('webhookUrl');
+
     const now = new Date();
     const [updated] = await db.insert(guardAlerts)
-      .values({ guild_id: guildId, enabled: nextEnabled, webhook_enc: nextWebhookEnc, checks: nextChecks, interval_minutes: nextInterval, updated_at: now })
-      .onConflictDoUpdate({ target: guardAlerts.guild_id, set: { enabled: nextEnabled, webhook_enc: nextWebhookEnc, checks: nextChecks, interval_minutes: nextInterval, updated_at: now } })
+      .values({ guild_id: guildId, enabled: nextEnabled, webhook_enc: nextWebhookEnc, checks: nextChecks, interval_minutes: nextInterval, last_sent_at: nextLastSentAt, updated_at: now })
+      .onConflictDoUpdate({ target: guardAlerts.guild_id, set: { enabled: nextEnabled, webhook_enc: nextWebhookEnc, checks: nextChecks, interval_minutes: nextInterval, last_sent_at: nextLastSentAt, updated_at: now } })
       .returning();
 
-    await writeAudit(db, { guildId, actorId: req.user.id, kind: 'guard.alerts.update', target: null, detail: { fields: Object.keys(data) } });
+    await writeAudit(db, { guildId, actorId: req.user.id, kind: 'guard.alerts.update', target: null, detail: { fields: changedFields } });
     return reply.send(toApiAlerts(updated));
   });
 }

@@ -77,6 +77,7 @@ export const Guard: React.FC<GuardProps> = ({ guildId, locale }) => {
     }
     let mounted = true;
     (async () => {
+      setCounts(null);
       setCountsLoading(true);
       setCountsError(null);
       try {
@@ -101,13 +102,13 @@ export const Guard: React.FC<GuardProps> = ({ guildId, locale }) => {
         const data = await api.getGuardAlerts(guildId);
         if (mounted) applyAlerts(data);
       } catch (err: unknown) {
-        if (mounted) setAlertsError(err instanceof Error ? err.message : t('guard.errorLoad', locale));
+        if (mounted) setAlertsError(err instanceof Error && err.message ? err.message : 'guard.errorLoad');
       } finally {
         if (mounted) setAlertsLoading(false);
       }
     })();
     return () => { mounted = false; };
-  }, [guildId, locale]);
+  }, [guildId]);
 
   const toggleCheck = (check: GuardCheckName) => {
     setChecks((prev) => (prev.includes(check) ? prev.filter((item) => item !== check) : [...prev, check]));
@@ -239,7 +240,11 @@ export const Guard: React.FC<GuardProps> = ({ guildId, locale }) => {
         <h3 className="card-title">{t('guard.alertsTitle', locale)}</h3>
         <p className="card-desc">{t('guard.alertsDesc', locale)}</p>
 
-        {alertsError && <div className="alert alert-error">{alertsError}</div>}
+        {alertsError && (
+          <div className="alert alert-error">
+            {alertsError === 'guard.errorLoad' ? t('guard.errorLoad', locale) : alertsError}
+          </div>
+        )}
         {alertsSaved && <div className="alert alert-success">{t('guard.saved', locale)}</div>}
 
         {alertsLoading ? (
