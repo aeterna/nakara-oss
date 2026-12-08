@@ -44,6 +44,7 @@
     function factsOf(source) {
         return {
             openedBy: member(source.facts, 'openedBy'),
+            reason: member(source.facts, 'reason'),
             openedAt: member(source.facts, 'openedAt'),
             ticketState: member(source.facts, 'ticketState'),
             receivedAt: member(source.facts, 'receivedAt'),
@@ -178,6 +179,12 @@
         list.appendChild(el('dd', '', value));
     }
 
+    function openedByText(value, strings) {
+        var text = textOf(value);
+        if (text.slice(0, 9) !== 'resource:') return text;
+        return (strings.openedByResource || 'Resource') + ': ' + text.slice(9);
+    }
+
     function section(title) {
         var node = el('section', 'case-section');
         node.appendChild(el('h2', '', title));
@@ -239,7 +246,10 @@
 
         var factsSection = section(t.factsTitle || 'Facts');
         var facts = el('dl', 'fact-list');
-        addFact(facts, t.openedBy || 'Opened by', textOf(model.facts.openedBy));
+        addFact(facts, t.openedBy || 'Opened by', openedByText(model.facts.openedBy, t));
+        if (typeof model.facts.reason === 'string' && model.facts.reason.length > 0) {
+            addFact(facts, t.reason || 'Reason', textOf(model.facts.reason));
+        }
         addFact(facts, t.openedAt || 'Opened at', timeText(model.facts.openedAt));
         addFact(facts, t.ticketState || 'Ticket state', textOf(model.facts.ticketState));
         addFact(facts, t.receivedAt || 'Received at',

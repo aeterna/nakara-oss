@@ -10,6 +10,7 @@ const settings = require('../web/ui/settings.js');
 const policy = require('../web/ui/policy.js');
 const settingsStrings = require('../web/ui/strings/settings.js');
 const policyStrings = require('../web/ui/strings/policy.js');
+const sharecode = require('../web/ui/sharecode.js');
 
 const SETTINGS_FIELDS = ['publicOrigin', 'retentionDays', 'backendOverride', 'uploadPageEnabled'];
 const POLICY_FIELDS = ['profile', 'required_collectors', 'require_elevation', 'serverName', 'policy_hash'];
@@ -25,6 +26,101 @@ const REASONS = [
 
 function field(model, name) {
     return model.fields.find((entry) => entry.name === name);
+}
+
+function registerNamed(form, node) {
+    if (node.name && ['input', 'select', 'textarea'].includes(node.tagName)) {
+        form.elements[node.name] = node;
+    }
+    for (const child of node.children) registerNamed(form, child);
+}
+
+function fakeNode(tag) {
+    const node = {
+        tagName: tag,
+        className: '',
+        textContent: '',
+        children: [],
+        attributes: {},
+        elements: {},
+        listeners: {},
+        appendChild(child) {
+            this.children.push(child);
+            if (tag === 'form') registerNamed(this, child);
+            return child;
+        },
+        setAttribute(name, value) { this.attributes[name] = String(value); },
+        addEventListener(type, handler) {
+            (this.listeners[type] = this.listeners[type] || []).push(handler);
+        },
+        querySelector(selector) { return this.querySelectorAll(selector)[0] || null; },
+        querySelectorAll(selector) {
+            const found = [];
+            const visit = (node) => {
+                if (matchesSelector(node, selector)) found.push(node);
+                for (const child of node.children) visit(child);
+            };
+            for (const child of this.children) visit(child);
+            return found;
+        },
+        removeChild(child) {
+            const index = this.children.indexOf(child);
+            if (index !== -1) this.children.splice(index, 1);
+        },
+    };
+    if (tag === 'select') {
+        Object.defineProperty(node, 'options', {
+            get() { return this.children.filter((child) => child.tagName === 'option'); },
+        });
+        Object.defineProperty(node, 'value', {
+            get() {
+                const option = this.options.find((entry) => entry.selected === true);
+                return option ? option.value : '';
+            },
+            set(value) {
+                const option = this.options.find((entry) => entry.value === value);
+                this.options.forEach((entry) => { entry.selected = entry === option; });
+            },
+        });
+    }
+    return node;
+}
+
+function matchesSelector(node, selector) {
+    if (selector.charAt(0) === '.') {
+        return typeof node.className === 'string' && node.className.split(/\s+/).includes(selector.slice(1));
+    }
+    const match = /^([a-z]+)(?:\[([a-z-]+)="([^"]*)"\])?$/.exec(selector);
+    if (!match || node.tagName !== match[1]) return false;
+    if (!match[2]) return true;
+    const value = node[match[2]] !== undefined ? node[match[2]] : node.attributes[match[2]];
+    return String(value) === match[3];
+}
+
+function walk(node, visit) {
+    visit(node);
+    for (const child of node.children) walk(child, visit);
+}
+
+function findClass(root, className) {
+    const found = [];
+    walk(root, (node) => {
+        if (typeof node.className === 'string' && node.className.split(' ').includes(className)) found.push(node);
+    });
+    return found;
+}
+
+function renderPolicy(data, strings) {
+    const previous = globalThis.document;
+    globalThis.document = { createElement: fakeNode };
+    try {
+        const root = fakeNode('div');
+        policy.render(root, data, strings);
+        return root;
+    } finally {
+        if (previous === undefined) delete globalThis.document;
+        else globalThis.document = previous;
+    }
 }
 
 test('settings view model keeps the field order and falls back safely', () => {
@@ -99,6 +195,29 @@ test('policy view model keeps the field order, selection and grouped hash', () =
     assert.equal(policy.viewModel({ policyHash: '0123456789abcdef' }).policyHash, '0123456789abcdef');
 });
 
+test('an apply code with an unknown profile is refused and leaves the form unchanged', () => {
+    const code = sharecode.encode({
+        profile: 'zzz',
+        required_collectors: ['intruder'],
+        require_elevation: true,
+    });
+    const root = renderPolicy({ policy: { profile: 'posture' } }, policyStrings.en);
+    const form = findClass(root, 'policy-form')[0];
+    const input = findClass(root, 'share-code-input')[0];
+    const status = findClass(root, 'share-code-status')[0];
+    const apply = findClass(root, 'button').find((node) => node.textContent === policyStrings.en.share.apply);
+    const collectorsBefore = form.querySelectorAll('input[name="collector"]').length;
+
+    input.value = code;
+    for (const handler of apply.listeners.click) handler();
+
+    assert.equal(status.textContent, policyStrings.en.share.errors.shape);
+    assert.equal(form.elements.profile.value, 'posture');
+    assert.equal(form.elements.require_elevation.checked, false);
+    assert.equal(form.querySelectorAll('input[name="collector"]').length, collectorsBefore);
+    assert.equal(form.querySelectorAll('input[name="collector"]').some((node) => node.value === 'intruder'), false);
+});
+
 test('the delete-player field has text in both languages', () => {
     const keys = [
         'deletePlayerLabel', 'deletePlayer', 'deletePlayerConfirmHint',
@@ -108,6 +227,23 @@ test('the delete-player field has text in both languages', () => {
         for (const key of keys) {
             assert.equal(typeof settingsStrings[lang][key], 'string', `${lang}.${key}`);
             assert.ok(settingsStrings[lang][key].length > 0, `${lang}.${key}`);
+        }
+    }
+});
+
+test('the policy share section has text in both languages', () => {
+    const labels = ['title', 'code', 'input', 'apply'];
+    const errors = ['prefix', 'length', 'encoding', 'shape'];
+    for (const lang of ['en', 'th']) {
+        const share = policyStrings[lang].share;
+        assert.equal(typeof share, 'object', `${lang}.share`);
+        for (const key of labels) {
+            assert.equal(typeof share[key], 'string', `${lang}.share.${key}`);
+            assert.ok(share[key].length > 0, `${lang}.share.${key}`);
+        }
+        for (const key of errors) {
+            assert.equal(typeof share.errors[key], 'string', `${lang}.share.errors.${key}`);
+            assert.ok(share.errors[key].length > 0, `${lang}.share.errors.${key}`);
         }
     }
 });
