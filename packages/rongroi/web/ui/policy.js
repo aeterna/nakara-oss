@@ -189,13 +189,21 @@
         var inputs = form.querySelectorAll('input[name="collector"]');
         for (var i = 0; i < inputs.length; i += 1) inputs[i].disabled = !custom;
     }
+    function hasProfileOption(select, profile) {
+        var options = select.options || [];
+        for (var i = 0; i < options.length; i += 1) {
+            if (options[i].value === profile) return true;
+        }
+        return false;
+    }
     function applyPolicy(form, policy) {
         var profile = form.elements.profile;
-        if (profile) profile.value = policy.profile;
+        if (!profile || !hasProfileOption(profile, policy.profile)) return false;
+        profile.value = policy.profile;
         var elevation = form.elements.require_elevation;
         if (elevation) elevation.checked = policy.require_elevation === true;
         var list = form.querySelector('.collectors');
-        if (!list) return;
+        if (!list) return true;
         var ids = collectorsOf(policy, policy.profile), wanted = {}, seen = {};
         ids.forEach(function (id) { wanted[id] = true; });
         var inputs = form.querySelectorAll('input[name="collector"]');
@@ -216,6 +224,7 @@
             list.appendChild(row);
         });
         setCollectorState(form, policy.profile);
+        return true;
     }
     function shareStrings(strings) {
         var share = isObject(strings.share) ? strings.share : {};
@@ -296,8 +305,11 @@
                 status.textContent = shareErrorText(share, result.error);
                 return;
             }
+            if (!applyPolicy(form, result.policy)) {
+                status.textContent = shareErrorText(share, 'shape');
+                return;
+            }
             status.textContent = '';
-            applyPolicy(form, result.policy);
             updateShare();
         });
         form.addEventListener('input', updateShare);

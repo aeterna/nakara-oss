@@ -62,7 +62,8 @@
 
     function reasonText(value) {
         if (typeof value !== 'string' || value.length === 0) return '';
-        return value.length > 80 ? value.slice(0, 80) + '\u2026' : value;
+        var points = Array.from(value);
+        return points.length > 80 ? points.slice(0, 80).join('') + '\u2026' : value;
     }
 
     function metaText(row, strings) {

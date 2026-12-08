@@ -165,7 +165,8 @@ function caseList(entries) {
             receivedAt: member(source, 'receivedAt'),
             origin: member(source, 'origin'),
         };
-        // The index does not keep the reason; panel.js adds it from the case file when the case has one.
+        // The index does not keep the reason; panel.js listRows() merges the case file into each row, so
+        // reason arrives there when the case has one.
         if (hasOwn(source, 'reason')) row.reason = member(source, 'reason');
         return row;
     });

@@ -251,6 +251,23 @@ test('the case list row keeps a reason of 80 characters whole', () => {
     assert.equal(meta[0].textContent, 'Opened by: staff:42 \u00b7 Reason: ' + 'r'.repeat(80));
 });
 
+test('the case list row truncates by code point so an emoji is never split', () => {
+    const root = renderScreen(casesScreen, {
+        screen: 'cases',
+        cases: [{
+            caseId: 'case-a', openedBy: 'staff:42', openedAt: null,
+            receivedAt: null, state: 'opened', origin: 'connect',
+            reason: 'r'.repeat(79) + '\u{1F600}' + 'tail',
+        }],
+    }, caseStrings.en);
+    const meta = findClass(root, 'case-row-meta');
+
+    assert.equal(
+        meta[0].textContent,
+        'Opened by: staff:42 \u00b7 Reason: ' + 'r'.repeat(79) + '\u{1F600}\u2026',
+    );
+});
+
 test('the shell accepts exactly the contract screens', () => {
     assert.deepEqual(Object.keys(shell.SCREENS).sort(), [
         'case', 'cases', 'code', 'error', 'policy', 'settings',
