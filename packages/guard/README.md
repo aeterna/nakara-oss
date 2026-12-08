@@ -45,7 +45,11 @@ add_principal group.admin group.mod
 Your own resource loads the library with:
 
 ```lua
-server_script '@aeterna_guard/lib/server.lua'   -- defines the global AeternaGuard in that resource
+server_scripts {
+    '@aeterna_core/import.lua',      -- the library uses AeternaCore; load it first
+    '@aeterna_guard/lib/server.lua', -- defines the global AeternaGuard in that resource
+    'server/main.lua',
+}
 ```
 
 ```lua

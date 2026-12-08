@@ -49,6 +49,7 @@ add_principal group.admin group.mod
 A server owner's own resource uses the library with:
 
 ```lua
+server_script '@aeterna_core/import.lua'        -- the library uses AeternaCore; load it first
 server_script '@aeterna_guard/lib/server.lua'   -- defines the global AeternaGuard in that resource
 ```
 
@@ -551,8 +552,10 @@ A temporary bypass of one check for one player, granted by staff, that ends by i
 net events onto `AeternaGuard.event`, for a person to read and apply with `git apply`. It never writes into the
 resource (owner, 2026-12-08, Q1: public in the devkit). `--patch` writes the same diff to a file outside the resource.
 
-- Input: the server-side Lua files the resource's `fxmanifest.lua` lists (`server_script(s)`, `shared_script(s)`), found
-  with the safety scanner's existing parser (`netRegistrations` in `packages/devkit/src/safety/rules/util.js`).
+- Input: the server-only Lua files the resource's `fxmanifest.lua` lists (`server_script(s)`), found with the safety
+  scanner's existing parser (`netRegistrations` in `packages/devkit/src/safety/rules/util.js`). A registration in a
+  `shared_script` file is reported ("shared script: move the handler to a server file"), never rewritten: the client
+  side has no `AeternaGuard`.
 - Rewritten: `RegisterNetEvent('<literal>', function(<params>) … end)` and `RegisterServerEvent` of the same shape,
   where the handler is an inline function with 0 or 1 parameter.
   - 0 parameters → `AeternaGuard.event('<name>', false, {}, function(src) … end)`.
@@ -564,8 +567,9 @@ resource (owner, 2026-12-08, Q1: public in the devkit). `--patch` writes the sam
 - Reported, not rewritten (one line each, file:line and why): a name built at runtime, 2+ parameters or `...`, a
   handler passed by name, `RegisterNetEvent(name)` followed by a separate `AddEventHandler`, and events already
   registered through `AeternaGuard.event`.
-- When anything is rewritten and the manifest has no `@aeterna_guard/lib/server.lua`, the diff adds
-  `server_script '@aeterna_guard/lib/server.lua'` before the first server script.
+- When anything is rewritten, the diff adds what the manifest is missing before the first server script, in this
+  order: `server_script '@aeterna_core/import.lua'` (the library uses `AeternaCore`), then
+  `server_script '@aeterna_guard/lib/server.lua'`. A line already present is not added again.
 - Exit 0 with an empty diff and a "nothing to migrate" line when there is nothing; exit 2 for a folder with no
   `fxmanifest.lua`. Output order is stable (file path, then line).
 - Docs: `packages/devkit/docs/guard-migrate.md` and one line in the devkit README and usage text.
