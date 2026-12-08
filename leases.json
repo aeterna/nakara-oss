@@ -2,18 +2,6 @@
   "version": 1,
   "leases": [
     {
-      "id": "guard-o-L1b-0587001d",
-      "repo": "nakara-oss",
-      "lane": "guard-o-L1b",
-      "host": "mac",
-      "scope": [
-        "packages/guard/lib/server.lua,packages/guard/config.lua,packages/guard/server/money.lua,packages/guard/server/commands.lua,packages/guard/server/audit.lua,packages/guard/server/selftest.lua,packages/guard/spec/lib_bypass_spec.lua,packages/guard/spec/lib_event_spec.lua,packages/guard/spec/server_audit_spec.lua,packages/guard/spec/server_money_spec.lua,packages/guard/spec/config_spec.lua,packages/guard/spec/server_selftest_spec.lua,packages/guard/spec/server_commands_spec.lua"
-      ],
-      "plan": "guard-o",
-      "acquired": "2026-12-08T06:44:08Z",
-      "expires": "2026-12-08T10:44:08Z"
-    },
-    {
       "id": "guard-o-L2-b4a4bf9d",
       "repo": "nakara-oss",
       "lane": "guard-o-L2",
