@@ -227,6 +227,29 @@ refuses a model from clients entirely (`false`). It is per model, not per resour
 server sees the owner and the model, not which script made it. With the list empty nothing changes. The per-player
 `Config.entity.perPlayer` limit still applies on its own.
 
+## Performance / ภาระต่อเซิร์ฟเวอร์
+
+Measured 2026-12-09 with the dev-only [benchmark kit](../../tools/guard-bench/README.md) on a Qbox test server
+(FXServer image `fxserver-enhanced` build 180, AMD Ryzen 5 5600X, no players connected). Each run lasted 30 s. "ms/s"
+is CPU milliseconds the guard event path used per second, the figure to compare with a resource monitor.
+
+| Simulated players | Events per player per second | `pass`: ms/s · µs per call · worst 50 ms batch | `flood`: ms/s · µs per call · worst 50 ms batch |
+| --- | --- | --- | --- |
+| 1 | 2 | 0.43 · — · 0.14 ms | 0.95 · — · 0.60 ms |
+| 32 | 2 | 2.45 · 38 · 1.1 ms | 16.5 · 258 · 10.0 ms |
+| 64 | 2 | 3.47 · 27 · 3.8 ms | 27.3 · 213 · 14.4 ms |
+| 1 | 10 | 0.91 · — · 0.44 ms | 3.67 · — · 1.7 ms |
+| 32 | 10 | 6.28 · 20 · 3.4 ms | 56.2 · 175 · 16.0 ms |
+| 64 | 10 | 9.33 · 15 · 7.6 ms | 104.5 · 163 · 18.8 ms |
+
+- `pass`: every call passes (source, schema, rate limit) and reaches the handler. This is a normal day.
+- `flood`: every call fails its rate limit in `observe` and writes an audit record. The record goes through an export
+  to the guard resource, is compared with recent records for folding, and is logged to the console. The bench does
+  not split the extra cost between those steps.
+- The one-player rows have too few calls for a per-call figure: the timer's own cost over 600 batches dominates.
+- Not measured: the `ace`, `near` and `bucket` checks, the explosion, entity and money checks, and network cost. See the
+  kit's README for why and how to repeat the runs.
+
 ## Self-tests / การทดสอบตัวเอง
 
 Eight rows in `aeterna_core`'s self-test runner ([spec § Self-tests](../../docs/specs/aeterna_guard.md#self-tests-03)).

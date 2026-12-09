@@ -31,7 +31,7 @@ ensure aeterna_guard_bench      # copy tools/guard-bench/guard_bench into your r
 | Command | What it does |
 | --- | --- |
 | `aeterna_guard_bench <players 1-128> <seconds 5-300> <perSecond 1-50> <pass\|flood>` | Runs the scenario for `seconds`. Every 50 ms it fires `players * perSecond / 20` calls spread over the simulated players and times each batch with `os.clock()` |
-| `aeterna_guard_bench_micro <calls 1000-1000000>` | Runs `calls` passing calls for one simulated player in one go. **It blocks the server thread while it runs** |
+| `aeterna_guard_bench_micro <calls 1000-1000000>` | Runs `calls` passing calls for one simulated player in one go. **It blocks the server thread while it runs.** Its figure is dominated by the rate limiter's window scan (see below), not by a normal call |
 
 One run at a time; a second command prints `busy`.
 
@@ -51,6 +51,13 @@ One run at a time; a second command prints `busy`.
 
 `os.clock()` is the CPU time of the whole server process, so other work on the server adds noise. Run on an idle test
 server and repeat a run if a number looks off.
+
+## Why the micro figure is high
+
+`AeternaCore.rateLimit` keeps one timestamp per allowed call inside the window and scans them on each call. The micro
+command lets one player make `calls` calls inside one second, so the window grows to `calls` entries and each call
+scans all of them (100,000 calls measured 147 µs per call on 2026-12-09). A normal event's window holds at most its
+`max` entries per player, so use the `us_per_call` of a `pass` run for the cost of a normal call.
 
 ## Not measured
 

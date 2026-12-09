@@ -769,6 +769,11 @@ under the devkit's default roots, its own `oss.json` so a scan of `tools/guard-b
 - A second command `aeterna_guard_bench_micro <calls>` (console only, 1,000–1,000,000) runs `calls` calls of the `pass`
   scenario for one simulated player in one go, without waiting, and prints `micro calls=<c> cpu_ms=<t>
   us_per_call=<t*1000/c>`. It blocks the server thread while it runs; the README says to use it only on a test server.
+- Finding 2026-12-09 (first run): `AeternaCore.rateLimit` keeps one timestamp per allowed call in the window and scans
+  them on every call, so its cost grows with the window's size. The micro command gives one player a limit of
+  `calls * 2` per second, so its window holds up to `calls` entries and its figure measures that scan, not a normal
+  call (100,000 calls: 147 µs per call). The micro figure is therefore not published; the per-call cost comes from the
+  `pass` runs, whose windows hold at most `perSecond` entries per player.
 - Not measured (README states it): `ace`, `near`, `bucket` checks (they call natives for a real player), the explosion,
   entity and money checks (driven by game events and framework calls that a bench cannot fake without clients), and
   network cost. Client edition (Legacy or Enhanced) does not change these numbers: everything measured runs in the
@@ -780,7 +785,7 @@ under the devkit's default roots, its own `oss.json` so a scan of `tools/guard-b
   `tools/guard-bench/spec/logic_spec.lua` that the README tells you to run with `busted tools/guard-bench/spec`.
 
 Published result: the guard README gains a section "Performance" with a table (players 1 / 32 / 64 at `perSecond` 2
-and 10, both scenarios, plus the micro figure), the FXServer build and machine it ran on, the date, and the command
+and 10, both scenarios), the FXServer build and machine it ran on, the date, and the command
 lines to repeat it. Numbers come only from a run on a real FXServer (workspace AGENTS §10).
 
 ### Docs (O10)
