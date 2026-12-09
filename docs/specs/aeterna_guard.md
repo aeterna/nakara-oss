@@ -839,6 +839,28 @@ rules seen by staff, or to drops.
   no `aeterna_guard:violation` event (a folded repeat never fired one either).
 - Export `bump(id, n)` → same, any invoker (like `append`).
 
+### Review amendments (O12, Q3 2026-12-09)
+
+- **Bump follows the guard's fold window.** `GuardAudit.bump(id, n)` also returns `false` (and changes nothing) when
+  `AeternaCore.time.now() - record.at` is below 0 or above 10, the same window `foldIndexOf` uses. So a repeat is never
+  counted into a record that `append` would no longer fold into (two resources that share a record, or a record the
+  guard wrote earlier than the library cached it).
+- **A refused bump re-appends, so no repeat is lost.** The cache entry keeps a copy of the record it wrote
+  (`entry.record`). When the flush gets `false` or a pcall error from `bump`: copy `entry.record`, set `at` to now, call
+  `append` with it; on a string id, store it as `entry.id`, set `entry.at` to now, and if `pending > 1` call
+  `bump(newId, pending - 1)` once (the append itself counts one). On a second failure, or when `append` returns no id,
+  drop the entry from the table (and fix the key count); the next `writeRecord` writes normally.
+- **Key from cleaned text.** The key uses `cleanText(subject, 96)` and `cleanText(detail, 200)` (what the record holds),
+  so a long caller string cannot make a long key.
+- **Prune at most once per second.** When the table is full, `pruneRepeats` runs only if at least 1 s (by
+  `AeternaCore.time.now()`, seconds; so "a different second") has passed since the last prune; otherwise the new key is
+  not cached. A flood of distinct keys does not cost a 512-entry scan per call.
+
+Tests for the amendments (added to test 23/24): `bump` refuses a record older than 10 s; a flush whose `bump` returns
+`false` appends a fresh record and bumps it by `pending - 1` (total count right); a second failure drops the entry and
+the next call calls `append`; two keys whose `detail` differs only past 200 characters share an entry; with a full table
+of fresh keys, a burst of distinct keys within one second calls the prune scan at most once.
+
 ### Tests (O12)
 
 23. Library: two identical `audit` calls within 10 s call `append` once and return the same id; the second call reads
