@@ -18,7 +18,7 @@
 | `aeterna_camera` | 0.3.0-pilot.1 | แอปกล้องและแกลเลอรี (ถ่ายรูปเมื่อมี `screenshot-basic`) | Camera and gallery apps (photos need `screenshot-basic`) |
 | `aeterna_firsthour` | 0.1.0-pilot.1 | เส้นทางชั่วโมงแรกสำหรับผู้เล่นใหม่: ขั้นตอน คำใบ้ และรางวัลเล็ก ๆ | First-hour path for new players: steps, hints and a small reward |
 | `aeterna_thai` | 0.1.0-pilot.1 | ฟอนต์ไทยสำหรับหน้า NUI และตัวตัดคำไทย | Thai fonts for NUI pages and a Thai word breaker |
-| `aeterna_guard` | 0.1.0-pilot.1 | รูปแบบป้องกันฝั่งเซิร์ฟเวอร์ เริ่มที่ observe | Server-side protection patterns; starts in observe |
+| `aeterna_guard` | 0.1.0-pilot.1 | รูปแบบป้องกันฝั่งเซิร์ฟเวอร์ เริ่มที่ observe ([ไม่ใช่ระบบกันโกง](../../docs/guard-is-not-an-anticheat.md)) | Server-side protection patterns; starts in observe ([not an anticheat](../../docs/guard-is-not-an-anticheat.md)) |
 | `aeterna_gate` | 0.1.0-pilot.1 | ไวต์ลิสต์ด้วยใบสมัคร Discord (ต้องมี `nakara_tickets`) | Whitelist by Discord application (needs `nakara_tickets`) |
 | `aeterna_pulse` | 0.1.0-pilot.1 | สถิติการกลับมาเล่น ส่งให้ Tickets (ต้องมี `nakara_tickets`) | Play-session retention events sent to Tickets (needs `nakara_tickets`) |
 
