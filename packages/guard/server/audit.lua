@@ -296,8 +296,13 @@ function GuardAudit.bump(id, n)
         or math.floor(n) ~= n or n < 1 or n > 1000000 then
         return false
     end
+    local current = now()
     for i = #records, 1, -1 do
         if records[i].id == id then
+            local delta = current - records[i].at
+            if delta < 0 or delta > FOLD_SECONDS then
+                return false
+            end
             records[i].count = (records[i].count or 1) + n
             return true
         end

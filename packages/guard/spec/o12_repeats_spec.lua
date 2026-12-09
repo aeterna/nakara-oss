@@ -257,6 +257,9 @@ describe('aeterna_guard O12 repeat counter', function()
                 seq = seq + 1
                 return 'g' .. tostring(seq)
             end)
+            natives.stub_export('aeterna_guard', 'bump', function()
+                return true
+            end)
 
             -- Fill 512 distinct keys.
             for i = 1, 512 do
@@ -283,6 +286,164 @@ describe('aeterna_guard O12 repeat counter', function()
             -- d514 was cached after pruning expired idle entries.
             guard.audit('cap_check', 1, 'd514')
             assert.are.equal(515, appendCalls)
+        end)
+
+        it('re-appends a fresh record and bumps by pending - 1 when bump returns false', function()
+            local guard, clock = loadGuard({ now = 1000 })
+
+            local origAppend = natives.exports_of('aeterna_guard').append
+            local appendCalls = 0
+            natives.stub_export('aeterna_guard', 'append', function(rec)
+                appendCalls = appendCalls + 1
+                return origAppend(rec)
+            end)
+
+            local origBump = natives.exports_of('aeterna_guard').bump
+            local bumpCalls = {}
+            natives.stub_export('aeterna_guard', 'bump', function(id, n)
+                bumpCalls[#bumpCalls + 1] = { id = id, n = n }
+                return origBump(id, n)
+            end)
+
+            local id1 = guard.audit('reappend_check', 1, 'd', { subject = 's' })
+            assert.are.equal(id1, guard.audit('reappend_check', 1, 'd', { subject = 's' }))
+            assert.are.equal(id1, guard.audit('reappend_check', 1, 'd', { subject = 's' }))
+            assert.are.equal(id1, guard.audit('reappend_check', 1, 'd', { subject = 's' }))
+            assert.are.equal(1, appendCalls)
+
+            -- Move past the 10s fold window so GuardAudit.bump(id1, 3) returns false.
+            clock.now = 1015
+            natives.advance(1000)
+
+            assert.are.equal(2, appendCalls)
+            assert.are.equal(2, #bumpCalls)
+            assert.are.equal(id1, bumpCalls[1].id)
+            assert.are.equal(3, bumpCalls[1].n)
+
+            local list = GuardAudit.list(1, 'reappend_check')
+            local id2 = list[1].id
+            assert.are_not.equal(id1, id2)
+            assert.are.equal(id2, bumpCalls[2].id)
+            assert.are.equal(2, bumpCalls[2].n)
+            assert.are.equal(1, GuardAudit.get(id1).count or 1)
+            assert.are.equal(3, GuardAudit.get(id2).count)
+
+            -- When pending == 1 and bump fails, append counts 1 and no second bump is called.
+            assert.are.equal(id2, guard.audit('reappend_check', 1, 'd', { subject = 's' }))
+            clock.now = 1030
+            natives.advance(1000)
+            assert.are.equal(3, appendCalls)
+            assert.are.equal(3, #bumpCalls)
+            local id3 = GuardAudit.list(1, 'reappend_check')[1].id
+            assert.are_not.equal(id2, id3)
+            assert.are.equal(1, GuardAudit.get(id3).count or 1)
+        end)
+
+        it('drops the cached entry on a second failure or missing append id so the next call appends', function()
+            local guard, clock = loadGuard({ now = 1000 })
+
+            local origAppend = natives.exports_of('aeterna_guard').append
+            local origBump = natives.exports_of('aeterna_guard').bump
+            local appendCalls = 0
+            local failAppend = false
+            local forceBumpFalse = false
+
+            natives.stub_export('aeterna_guard', 'append', function(rec)
+                appendCalls = appendCalls + 1
+                if failAppend then
+                    return nil
+                end
+                return origAppend(rec)
+            end)
+            natives.stub_export('aeterna_guard', 'bump', function(id, n)
+                if forceBumpFalse then
+                    return false
+                end
+                return origBump(id, n)
+            end)
+
+            -- Case 1: bump fails and re-append returns nil -> entry is dropped.
+            local id1 = guard.audit('drop_entry', 1, 'd')
+            assert.are.equal(id1, guard.audit('drop_entry', 1, 'd'))
+            assert.are.equal(1, appendCalls)
+
+            forceBumpFalse = true
+            failAppend = true
+            natives.advance(1000)
+            assert.are.equal(2, appendCalls)
+
+            forceBumpFalse = false
+            failAppend = false
+            clock.now = 1001
+            local id2 = guard.audit('drop_entry', 1, 'd')
+            assert.are.equal(3, appendCalls)
+            assert.are_not.equal(id1, id2)
+
+            -- Case 2: bump fails, re-append succeeds, second bump fails -> entry is dropped.
+            assert.are.equal(id2, guard.audit('drop_entry', 1, 'd'))
+            assert.are.equal(id2, guard.audit('drop_entry', 1, 'd'))
+            forceBumpFalse = true
+            natives.advance(1000)
+            assert.are.equal(4, appendCalls)
+
+            forceBumpFalse = false
+            clock.now = 1002
+            local id3 = guard.audit('drop_entry', 1, 'd')
+            assert.are.equal(5, appendCalls)
+            assert.are_not.equal(id2, id3)
+        end)
+
+        it('shares an entry when detail differs only past 200 characters', function()
+            local guard = loadGuard({ now = 1000 })
+
+            local origAppend = natives.exports_of('aeterna_guard').append
+            local appendCalls = 0
+            natives.stub_export('aeterna_guard', 'append', function(rec)
+                appendCalls = appendCalls + 1
+                return origAppend(rec)
+            end)
+
+            local prefix = string.rep('a', 200)
+            local id1 = guard.audit('long_detail', 1, prefix .. 'first_suffix', { subject = 's' })
+            local id2 = guard.audit('long_detail', 1, prefix .. 'second_suffix', { subject = 's' })
+            assert.are.equal(id1, id2)
+            assert.are.equal(1, appendCalls)
+        end)
+
+        it('scans to prune at most once per distinct second when the table is full', function()
+            local guard, clock = loadGuard({ now = 1000 })
+
+            local seq = 0
+            natives.stub_export('aeterna_guard', 'append', function()
+                seq = seq + 1
+                return 'g' .. tostring(seq)
+            end)
+
+            for i = 1, 512 do
+                guard.audit('prune_rate', 1, 'd' .. tostring(i))
+            end
+
+            local origPairs = _G.pairs
+            local pairsCalls = 0
+            _G.pairs = function(t)
+                pairsCalls = pairsCalls + 1
+                return origPairs(t)
+            end
+
+            local ok, err = pcall(function()
+                for i = 513, 532 do
+                    guard.audit('prune_rate', 1, 'd' .. tostring(i))
+                end
+                assert.are.equal(1, pairsCalls)
+
+                clock.now = 1001
+                guard.audit('prune_rate', 1, 'd533')
+                guard.audit('prune_rate', 1, 'd534')
+                assert.are.equal(2, pairsCalls)
+            end)
+
+            _G.pairs = origPairs
+            assert.is_true(ok, err)
         end)
     end)
 
@@ -353,6 +514,35 @@ describe('aeterna_guard O12 repeat counter', function()
             end
             assert.is_nil(GuardAudit.get(id))
             assert.is_false(GuardAudit.bump(id, 1))
+        end)
+
+        it('refuses a record outside the 10s fold window without changing count', function()
+            local _, clock = loadGuard({ now = 1000 })
+
+            local id = GuardAudit.append({
+                at = 1000,
+                check = 'bump_window',
+                mode = 'observe',
+                action = 'recorded',
+                src = 1,
+                name = 'Alice',
+                resource = 'aeterna_guard',
+                subject = 's',
+                detail = 'd',
+            })
+            assert.is_string(id)
+
+            clock.now = 1010
+            assert.is_true(GuardAudit.bump(id, 1))
+            assert.are.equal(2, GuardAudit.get(id).count)
+
+            clock.now = 1011
+            assert.is_false(GuardAudit.bump(id, 1))
+            assert.are.equal(2, GuardAudit.get(id).count)
+
+            clock.now = 999
+            assert.is_false(GuardAudit.bump(id, 1))
+            assert.are.equal(2, GuardAudit.get(id).count)
         end)
     end)
 end)
