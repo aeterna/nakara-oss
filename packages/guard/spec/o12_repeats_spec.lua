@@ -192,8 +192,15 @@ describe('aeterna_guard O12 repeat counter', function()
 
             assert.are.equal(4, appendCalls)
             assert.are_not.equal(idBase, idDetail)
-            assert.are_not.equal(idBase, idAction)
-            assert.are_not.equal(idBase, idMode)
+            -- The guard resource folds on check/src/subject/detail, so differing action or mode returns idBase.
+            assert.are.equal(idBase, idAction)
+            assert.are.equal(idBase, idMode)
+
+            natives.set_convar('aeterna_guard_mode', 'observe')
+            guard.reloadModes()
+            local idActionRepeat = guard.audit('k_check', 1, 'detail a', { subject = 'sub', action = 'blocked' })
+            assert.are.equal(idAction, idActionRepeat)
+            assert.are.equal(4, appendCalls)
         end)
 
         it('never caches dropped records and never caches on event fallback', function()
