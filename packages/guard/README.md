@@ -29,6 +29,7 @@ enforce.
   untouched; the devkit lint `guard-required` lists them.
 - **Limits are neutral defaults, not tuned against any attack.** A busy server may need higher values.
 - The integrity watchdog records and warns only. It never starts or stops a resource and never runs a console command.
+- What Guard is for and what to run beside it: [Guard is not an anticheat](../../docs/guard-is-not-an-anticheat.md).
 
 ## Install / การติดตั้ง
 
@@ -140,6 +141,34 @@ can hold the player's license; do not show it to players.
 
 Every record also fires the server-local event `aeterna_guard:violation` (`src`, `check`, `mode`, `action`, `detail`,
 `at`).
+
+## Blocked because X → fix / ถูกบล็อกเพราะ X → แก้แบบนี้
+
+Find the record with `aeterna_guard_audit`, then run `aeterna_guard_why <code>`: it prints the same reason and fix as
+this table. "Bypass" means the ACE `aeterna.guard.bypass.<check>`, a group in `Config.bypass.groups`, or
+`aeterna_guard_exempt` (section below). Rows marked **no bypass** stay blocked in both modes.
+
+| Check | Audit `detail` says | What happened | What you can change |
+| --- | --- | --- | --- |
+| `event` | `bad source` | The event came from no connected player (a server-side trigger or a forged source) | Nothing to tune; find who triggers the event. **No bypass** |
+| `event` | a schema error (`amount: type`, `amount: max 10`, …) | The payload did not match the event's schema | Fix the client code that sends it, or the schema in the resource that registers the event. **No bypass** |
+| `event` | `ace aeterna.…` | The player lacks the ACE the event requires | `add_ace` for the right group. **No bypass** |
+| `event` | `rate 10/10000` | More calls than the event's rate (`max`/`windowMs`) | The event's `rate` option or `Config.event.defaultRate`; `aeterna_guard_mode_event`; bypass |
+| `event` | `far 123` / `far` | The player was farther from the event's point than `near.maxDist` | The event's `near` option; bypass |
+| `event` | `bucket` | The player was in another routing bucket | The event's `bucket` option; bypass |
+| `explosion` | `count 6/5` | More explosions in the window than `Config.explosion.perPlayer` | `Config.explosion.perPlayer`; `aeterna_guard_mode_explosion`; bypass |
+| `explosion` | `type 7 count 1` | An explosion type listed in `Config.explosion.blockTypes` | Remove the type from `blockTypes` if your server uses it; bypass |
+| `entity` | `count 31/30` | The client created more networked entities in the window than `Config.entity.perPlayer` | Raise `Config.entity.perPlayer` (ambient traffic counts; read the audit before you enforce); `aeterna_guard_mode_entity`; bypass |
+| `entity_model` | `count 3/2` | More of one model than its `Config.entity.models` window | That model's entry in `Config.entity.models`; `aeterna_guard_mode_entity_model`; bypass |
+| `entity_model` | `not allowed` | A model set to `false` in `Config.entity.models` | Remove the `false` entry; bypass |
+| `entity_model` | `unlisted` | A model not in the list while `Config.entity.unlisted = 'record'` | Add the model, or set `unlisted = 'count'`; bypass |
+| `money` | `cap_call` | One add was larger than `Config.money.perCall` for that account | `Config.money.perCall`; `aeterna_guard_mode_money`; bypass |
+| `money` | `cap_window` | Adds in the window went over `Config.money.perWindow` | `Config.money.perWindow`; `aeterna_guard_mode_money`; bypass |
+| `command` | `ace aeterna.…` | The caller lacks the command's tier ACE | `add_ace` for the right group. **No bypass** |
+| `command` | `rate 5/10000` | More calls than `Config.command.defaultRate` | `Config.command.defaultRate`; `aeterna_guard_mode_command`; bypass |
+| `watchdog` | `stopped <resource>` / `manifest changed <resource>` | A resource in `Config.watchdog.resources` stopped or its file list changed | Nothing, if you did it; otherwise check who restarted or edited it. Records only, never blocks |
+
+A bypassed failure is still recorded, with `action = 'bypassed'` and `via ace|group|exempt` after the detail.
 
 ## Bypass and exemptions / ข้ามการตรวจสำหรับ staff (0.2)
 
