@@ -101,6 +101,13 @@ local function copyRecord(record)
     return copy
 end
 
+local function finiteNumber(value)
+    if type(value) ~= 'number' or value ~= value or value == math.huge or value == -math.huge then
+        return nil
+    end
+    return value
+end
+
 -- Keep the loaded ids and continue the counter after the highest one, so a restart does not reuse an id.
 local function normalize(raw, keepId)
     if type(raw) ~= 'table' then
@@ -142,6 +149,9 @@ local function normalize(raw, keepId)
     if type(raw.count) == 'number' and raw.count >= 1 then
         record.count = math.floor(raw.count)
     end
+    record.value = finiteNumber(raw.value)
+    record.limit = finiteNumber(raw.limit)
+    record.windowMs = finiteNumber(raw.windowMs)
     return record
 end
 
@@ -260,22 +270,48 @@ local function currentMode(check, fallback)
     return fallback
 end
 
-AddEventHandler('aeterna_guard:record', function(raw)
+function GuardAudit.append(raw)
     local record = normalize(raw, false)
     if not record then
-        return
+        return nil
     end
     local index = foldIndexOf(record)
     if index then
         local existing = records[index]
         existing.count = (existing.count or 1) + 1
-        return
+        return existing.id
     end
     records[#records + 1] = record
     trim()
     logRecord(record)
     fireViolation(record)
+    return record.id
+end
+
+function GuardAudit.get(id)
+    if type(id) ~= 'string' or id == '' then
+        return nil
+    end
+    for i = #records, 1, -1 do
+        if records[i].id == id then
+            return copyRecord(records[i])
+        end
+    end
+    return nil
+end
+
+AddEventHandler('aeterna_guard:record', function(raw)
+    GuardAudit.append(raw)
 end)
+
+if exports ~= nil then
+    exports('append', function(raw)
+        return GuardAudit.append(raw)
+    end)
+    exports('record', function(id)
+        return GuardAudit.get(id)
+    end)
+end
 
 function GuardAudit.list(n, check)
     local limit = tonumber(n)

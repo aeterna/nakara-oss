@@ -11,10 +11,35 @@ Written by: Claude Code - Claude Opus 5.5 · 2026-12-08 · plan: the owner's pla
 | O2 exemptions (`aeterna_guard_exempt`, exports) | live-tested on Qbox b180 2026-12-08 | `server_exempt_spec.lua` |
 | O3 `fivem-devkit guard-migrate` | code on `feat/guard-o-w1` | `test/commands/guard-migrate.test.js` |
 | O4 entity model allowlist (`entity_model`) | live-tested on Qbox b180 2026-12-08 | `server_limits_spec.lua` |
-| W2 (O5–O8), W3 (O9–O11) | not started | plan doc |
+| O5 record numbers · `aeterna_guard_why` | live-tested 2026-12-08 on ESX P3 (console) and Qbox b180 (in-game drop record `g17a`, Thai `why`) | `o5_records_spec.lua`, `why_spec.lua`, `server_commands_spec.lua` |
+| O6 disconnect message (code + owner contact) | code on `feat/guard-o-w2`; wording approved by the owner in chat 2026-12-08; live-tested on Qbox b180 2026-12-08 with the owner in game (Thai screen matched) | `server_drop_spec.lua` |
+| O7 presets · export · import | live-tested on ESX P3 2026-12-08 (console; round trip byte-identical) | `server_share_spec.lua` |
+| O8 Tickets guard counts page · Discord digest | migration `0003` applied on real Postgres 17 2026-12-08; page and digest not live-tested (needs the Tickets stack, bot token and a test webhook) | `tickets` vitest (`pulse-guard.test.ts`, `guard-alerts.test.ts`, web `guard.test.tsx`), migration `0003_guard_alerts` |
+| W3 (O9–O11) | not started | plan doc |
 
 Every code commit carries `Delegated-Run:`; review: Q3 by a second model found one blocker (the library read the
 caller resource's global `Config` for group bypass), fixed in `03911f2` before the PR.
+
+## Resume here (paused 2026-12-08 by the owner)
+
+State 2026-12-09: W1 merged into `dev` as #135 (`ac82330`). W2 rebased onto it and open as **#140** (head `dd60d4b`,
+all checks green; local CI on the Mac and tickets vitest + `tsc -b` on win, dispatch `20261209-112014-240139`). The
+guard README and changelog gained the O5–O7 sections (`dd60d4b`, docs only). The owner merges #140.
+
+1. ✅ **Done 2026-12-09:** rebase onto `dev` after #135 (`git rebase --onto origin/dev 99e2d92 feat/guard-o-w2`; the
+   fleet remote needed `fleet sync push --force` because the branch was rewritten), local CI, PR #140.
+2. **O8 live test (optional before or after the PR):** rebuild the Tickets test stack from the scripts in
+   `.claude/tickets-test-server/` (outside git: `tickets-setup.ps1`, `put-secret.sh` for the bot token and client
+   secret that the owner pastes, `tickets-up.cmd`). The `migrate` service applies `0003`. Needs from the owner: the
+   bot token, the client secret and a webhook in a test channel. Check: Guard page counts for a test guild, alerts on
+   with a 15-minute interval, one digest arrives, `last_sent_at` set. Remove the webhook, the secrets and the stack
+   afterwards and list them in this file (workspace §10.4).
+3. **Then W3 (O9–O11)** from the plan doc; release 0.2.0 = the owner's `dev` → `main` merge.
+
+Live-test tooling for a re-run (outside git): `.claude/p3-smoke/guard02w2/` (`p3-guard02w2.ps1 -fw qbox|esx
+-deploy|-undo`, `stage/gdiag` with `gd_rec`, `gd_droptext`, `gd_flood`) and `.claude/p3-smoke/p3-run.ps1`
+(console via the `p3run` trigger file). Method: `docs/maintainers/live-test.md` § Zero-click test. The test
+containers on pik-windows are shared: check who holds the port first (org §3.3).
 
 ## Short rules for other sessions
 
@@ -25,10 +50,19 @@ caller resource's global `Config` for group bypass), fixed in `03911f2` before t
 - Nothing in this package may hold a heuristic, tuned threshold, identity check or ban (ADR 0007 decision 3). A ban
   package (`aeterna_sanction`) is not in this plan (owner, Q3).
 - Public copy never names the paid competitor; say "paid runtime anticheat" (owner, Q4).
+- Since O5 the library hands records to the guard with `exports.aeterna_guard:append(record) -> id`; the
+  `aeterna_guard:record` event is only the fallback. Specs that count records read `GuardAudit`, not emitted events.
+- Event and command rate records carry `limit` and `windowMs` but no `value`: `AeternaCore.rateLimit` has no count.
+- The kick text comes from the guard resource (`exports.aeterna_guard:dropText(id)`), never from the rule text.
+- `fivem-devkit check` reads `Config.` / `AeternaCore.` / `AeternaGuard.` inside locale strings as global reads:
+  name settings as "event.defaultRate in config.lua" instead.
 
 ## Owner's open items
 
-- Merge the PR into `dev` (and later `dev` → `main` for release 0.2.0, plan O11).
+- Merge the PR into `dev` (and later `dev` → `main` for release 0.2.0, plan O11). W2 is stacked on W1: after the W1
+  PR merges, the W2 branch is rebased onto `dev` before its PR opens.
+- Tickets deploy needs migration `0003_guard_alerts` (adds table `guard_alerts`); alerts stay off until a guild turns
+  them on.
 - ESX group bypass live test, once ESX Legacy runs on Lua 5.5 (b180+): `exports.aeterna_core:fw_group(src)` returns
   the player's group and `Config.bypass.groups` lets that group through (see Live test).
 - Decide the default `Config.entity.perPlayer` (30 per 10 s) before anyone runs `entity` in `enforce`: one player on
@@ -68,6 +102,53 @@ join; the cause was not measured. Not tested live: the ESX group path (client re
 Cleanup: test copies restored from backups, `gdiag`, `p3run`, the server.cfg lines and the temporary desktop shortcut
 removed, all three test containers stopped. No rcon was opened.
 
+## Live test W2 (2026-12-08, branch `d85002d`)
+
+Server: `aeterna-p3-esx` on pik-windows (:30160), because :30150 was in use by the rongroi R9 run
+(owner-approved). ESX itself fails to load on this build (`es_extended` const-variable errors, the known
+b180+/Lua 5.5 issue); `aeterna_core`, `aeterna_guard`, `p3run` and the throwaway `gdiag` started cleanly, and
+none of the checks below goes through the framework. Config change for the test: `Config.drop.contact` = a Thai
+test text. Commands went through the `p3run` trigger file; no rcon was opened.
+
+| UTC | Step | Result |
+| --- | --- | --- |
+| 10:36 | `gd_rec`: `AeternaGuard.audit` without and with `measure` | `append` returned ids `g7`, `g8` (string) to the caller resource |
+| 10:37 | `aeterna_guard_why g7` / `g8` / `g999` / no arg | g7: header, detail, cause, fix lines, no measure line; g8: `measured 60000 of 50000 in 600 s`; g999: not found; usage |
+| 10:36 / 10:41 | `exports.aeterna_guard:dropText` (en, then `aeterna_locale th` + restart) | en 168 bytes with code and contact; th exactly 250 bytes, valid UTF-8, code sentence intact, contact cut on a character boundary (`… #supp`); no-code variant also 250 bytes |
+| 10:37 | `aeterna_guard_preset watch` / `standard` / `strict` / `nope` | 6 mode lines + drop line each, values as in the spec table; usage on a bad name; nothing applied |
+| 10:38 | `aeterna_guard_export` | `aeterna-guard:1:…` 944 chars; decodes to the live modes, drop and config |
+| 10:38–10:39 | `aeterna_guard_import`: own export · numeric model keys + Thai contact · bad mode · bad JSON · bad prefix · bad base64 · no arg | prints `set` lines + `Config.*` lines (numeric keys as `[-1216765807] = false`); rejected `(modes.event)`, `(json)`, `(prefix)`, `(base64)`; usage |
+| 10:40 | export again after the imports | byte-identical to the first export: import changed nothing |
+| 10:41 | `aeterna_guard_why g8` and `status` in Thai | Thai measure line `วัดได้ 60000 จาก 50000 ใน 600 วินาที`; records survived `restart aeterna_guard` |
+| 10:43 | Tickets migrations `0000`–`0003` on a throwaway `postgres:17-alpine` | all apply; `guard_alerts` columns/defaults/FK cascade as in `schema.ts`; FK refuses an unknown guild |
+
+Findings:
+- With the Thai locale the code sentence takes ~150 of the 250 bytes, so a contact over about 30 Thai/Latin
+  characters gets cut. Behaviour matches the spec (contact cut first); the README should tell owners to keep
+  `Config.drop.contact` short (an invite link).
+- `tickets/packages/db/migrations/meta/0003_snapshot.json` is missing (0000–0002 have one). The runtime migrator
+  only needs the journal, but the next `drizzle-kit generate` would diff against the 0002 snapshot and emit
+  `guard_alerts` again. Fixed in `4364e9d` (snapshot generated by drizzle-kit on win, dispatch
+  `20261208-104446-c5cc31`; re-run `20261208-104536-a543ee` says `No schema changes`).
+
+In-game part on Qbox b180 (`aeterna-p3-qbox`, :30150 after the R9 run ended), `aeterna_locale th`,
+`aeterna_guard_drop true`, the owner in game:
+
+| UTC | Step | Result |
+| --- | --- | --- |
+| 12:00:21 | `gd_group` | player 1, `bypassed(event)=false` |
+| 12:00:38 | `gd_flood 1`: one guarded event, rate 1 per 60 s, enforce, `drop = true`, called twice | handler ran 1 of 2; record `g17a event dropped rate 1/60000` written before the drop |
+| 12:00:38 | owner's screen | Thai disconnect message with code `g17a` and the contact text; owner: "ตรงตามที่คาด" |
+| 12:01:08 | `aeterna_guard_why g17a` | Thai: `event enforce dropped`, detail, cause and fix lines; no measure line (rate records carry no count, per spec) |
+| 12:01:19 | `gd_group` | `players online: 0` |
+
+Seen on the way, not new: ambient population again went over the 0.1 entity default (`count 59/30` records for
+player 1); this is the open owner item above.
+
+Still open: O8 against the full Tickets stack (needs the bot token, client secret and a test webhook from the
+owner). Cleanup: both servers restored from `prev-guard02w2` (`-undo`), `gdiag`/`p3run`/server.cfg lines removed,
+all four containers stopped, `guard02w2.tar` deleted, throwaway Postgres removed. No rcon was opened.
+
 ## Rollback
 
 Revert the squash commit of the PR on `dev`. No storage, KVP key or convar was renamed; the new convar
@@ -81,3 +162,12 @@ Revert the squash commit of the PR on `dev`. No storage, KVP key or convar was r
 | 2026-12-08 | W1: 5 engineer lanes on agy (L1a `20261208-134642-9871e3`, L1b `20261208-134642-39c84a`, L2 `20261208-134926-d51576` after a `diff-too-large` refusal, L3 `20261208-134517-425d9a`, L4 `20261208-134516-6605d3`) |
 | 2026-12-08 | Integration on `feat/guard-o-w1`; fix runs F1 (`20261208-135134-643850`), F2 (`20261208-135134-99593c`); Q3 review; fix runs G1 (`20261208-135728-9ce67d`), G2 (`20261208-135728-83c3a7`), F3 |
 | 2026-12-08 | Rebased on `dev` (`8cc4161`); live test on Qbox b180 with the owner in game (section Live test) |
+| 2026-12-08 | W2 contracts (`811983f`, O6 amendment `97bbb17`, Q3 follow-ups); lanes on agy split after `diff-too-large` refusals: L5a `20261208-164731-c8dec6` (+ fixes `165200-686e60`, `165445-12d4c1`), L5b `20261208-165705-cb8dff` (+ fixes `170130-f18743`, `…`), L6 `20261208-170504-bd066c` (+ fix `170902-273375`), L8w-a `164539-3d786a`, L8w-b `164824-a7e209`, L8s-a `164652-975677`, L8s-b `165010-c1fcdd` (+ fixes, `170902-879b36`, `171350-55682a`) |
+| 2026-12-08 | Q3 review of O5 + O8 (second model): no blocker; 8 findings fixed (drop keeps measure, rate value dropped, export of `guard_alerts`, `last_sent_at` reset, changed-field audit, page state, web test) |
+| 2026-12-08 | Owner approved the O6 disconnect wording in chat |
+| 2026-12-08 | L7 `20261208-171209-45356d`; Q3 of O6 + O7: no blocker, fixed numeric model keys, Thai contact length, sanitised error key, export cap (`171813-1cb415`) |
+| 2026-12-08 | Local CI on `3c5def1` (Mac): `npm run ci` exit 0 · busted 1702/0 · check 0 · kit graph 0 · safety 0 errors (2 pre-existing warnings) · DCO OK · tickets on win (`776c3e8`, dispatch `20261208-101143`…): typecheck 0 · web build 0 · vitest 86 files / 467 tests. `npm run ci` on win fails only on busted (win has Lua 5.1, fleet handoff) |
+| 2026-12-08 | Live test W2, console part, on `aeterna-p3-esx` (section Live test W2); two findings (Thai contact length note, missing drizzle snapshot) |
+| 2026-12-08 | Live test W2, in-game drop on Qbox b180 with the owner (record `g17a`, Thai screen matched); servers restored |
+| 2026-12-08 | Paused by the owner; resume steps in section Resume here |
+| 2026-12-09 | #135 merged (`ac82330`); W2 rebased, local CI green (Mac + win), README/changelog for O5–O7, PR #140 opened |

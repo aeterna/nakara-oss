@@ -613,3 +613,114 @@ client script made it, so a per-resource rule cannot be checked on the server.
     and the result passes `fivem-devkit safety`; the resource folder is unchanged after the run.
 17. Entity models: per-model window, `false`, `unlisted = 'record'`, server-owned entities ignored, empty config
     records nothing, mode and bypass respected.
+
+## 0.2 additions, wave 2 (O5–O7)
+
+Written by: Claude Code - Claude Opus 5.5 · status: spec, 2026-12-08 · owner decisions in chat 2026-12-08: records
+stay on the server (O5), the player sees a disconnect message, not a new screen (O6), presets switch modes only and
+hold no numbers (O7). Same limits as wave 1: no heuristic, no tuned threshold, no identity check, no ban.
+
+Lanes (each owns only its files; they run one after another because all three touch the locale files and `oss.json`):
+O5 (L5) → O6 (L6) → O7 (L7). O8 lives on the Tickets side: [`aeterna_pulse.md`](aeterna_pulse.md) § Guard counts
+page and alerts.
+
+### Record fields and lookup (O5)
+
+- `writeRecord` takes an optional `opts.measure = { value = number, limit = number, windowMs = number? }` and keeps
+  the numbers as record fields `value`, `limit`, `windowMs` (each optional, finite numbers only, others dropped). The
+  text in `detail` stays as it is.
+- Callers fill it where the number exists: event and command rates (`limit` = `max`, `windowMs`; no `value`, because
+  `AeternaCore.rateLimit` returns only allowed/denied and has no count — Q3 2026-12-08),
+  explosion and entity counts (`count`, `max`, `windowMs`), entity model windows, money caps (`value` = amount or
+  running total, `limit` = cap). Checks with no number (schema, source, ACE, `not allowed`, `unlisted`) leave it out.
+  A drop keeps the numbers: `AeternaGuard.drop` and `dropPlayer` take the same `measure` and pass it to the `dropped`
+  record.
+- The library hands a record to the guard resource with a server export `append(record) -> id` instead of the
+  `aeterna_guard:record` event, so the caller learns the record id at once (O6 needs it). If the export is not
+  available (guard stopped), the library falls back to the event and the id is `nil`. The export accepts calls only
+  from a resource that loaded the library (any invoker) and normalises the record as `normalize` does now; a record
+  that fails normalisation returns `nil`.
+- `GuardAudit.get(id)` returns a copy of one record or `nil`. Export `record(id)` returns the same copy. Like
+  `recent`, it may include `license`; a caller must not show `license` to players.
+- Folding (an identical record within 10 s adds to `count`) keeps the first record's id; `append` returns that id.
+
+### `aeterna_guard_why <id>` (O5)
+
+Admin tier, registered with `AeternaGuard.command`. Prints, through the existing `tell`:
+
+1. `guard.why.head`: `{id} {at} {check} {mode} {action} src {src} {name} resource {resource}`
+2. `guard.why.measure` when `value` and `limit` exist: `measured {value} of {limit}` plus ` in {seconds} s` when
+   `windowMs` exists; otherwise `guard.why.detail`: `detail: {detail}`
+3. `guard.why.reason.<check>`: one fixed sentence per check saying what the check compares (for example `entity`:
+   "This player's client created more networked entities in the window than Config.entity.perPlayer allows.").
+4. `guard.why.fix.<check>`: one fixed sentence naming the settings an owner can change (the config key, the mode
+   convar, `aeterna.guard.bypass.<check>`, `aeterna_guard_exempt`). When `action` is `bypassed`, `guard.why.bypassed`
+   instead: "This was let through by a bypass ({via})."
+
+Unknown id → `guard.why.none`. Bad argument → `guard.why.usage`. The fixed sentences describe the public config only;
+they contain no number and no advice about players. Keys exist for every check in the catalogue plus `money`,
+`command`, `watchdog`, `exempt`, with a generic fallback `guard.why.reason.other` / `guard.why.fix.other`.
+
+### Disconnect message (O6)
+
+- `Config.drop = { contact = '' }`: text the owner sets (a Discord invite, "open a ticket in #support"), cleaned to 120
+  visible characters with `AeternaCore.text.clean`. Empty means no contact line. Invalid type logs one config error
+  and resets to `''`.
+- `dropMessage` no longer shows the rule text. The player sees `guard.drop.message` with `{code}` = the record id from
+  `append`: en "You were disconnected by the server's protection. Code: {code}." · th
+  "คุณถูกตัดการเชื่อมต่อโดยระบบป้องกันของเซิร์ฟเวอร์ รหัส: {code}" — followed, when `contact` is set, by
+  `guard.drop.contact`: en " Contact staff: {contact}" · th " ติดต่อทีมงาน: {contact}". With no id (fallback path),
+  `guard.drop.nocode` replaces the code sentence: en "You were disconnected by the server's protection." · th
+  "คุณถูกตัดการเชื่อมต่อโดยระบบป้องกันของเซิร์ฟเวอร์"
+- Who builds it: the library runs inside caller resources, which have neither the guard's `Config` nor its locale
+  files. So the guard resource builds the text: a new `server/drop.lua` validates `Config.drop` at start and exports
+  `dropText(id) -> string` (message with code and contact, or the no-code message when `id` is `nil`). The library's
+  `dropPlayer` writes the `dropped` record (getting the id from `append`), then calls `exports.aeterna_guard:dropText(id)`
+  under `pcall`; if that fails or returns no string, it uses the fixed English no-code sentence above. `dropMessage(detail)`
+  and the rule text in the kick message are removed.
+- The rule text stays in the record (`detail`) for staff (`aeterna_guard_why`). Total message ≤ 250 bytes; the contact
+  part is cut first.
+- The words are player-facing copy: the owner approves them in the PR before merge (AGENTS §6).
+- `guard.drop.prefix` is removed from both locale files.
+
+### Presets, export and import (O7)
+
+No command changes a running server: modes are still read only from convars at start (§ Modes), so every command
+below prints lines for the owner to paste and restart.
+
+- **Presets** (`server/presets.lua`, data only, no numbers):
+
+  | Preset | `enforce` | `observe` | `aeterna_guard_drop` |
+  | --- | --- | --- | --- |
+  | `watch` | — | all checks | `false` |
+  | `standard` | `event`, `command` | `explosion`, `entity`, `entity_model`, `money` | `false` |
+  | `strict` | `event`, `command`, `explosion`, `money` | `entity`, `entity_model` | `true` |
+
+  `entity` and `entity_model` stay `observe` in every preset: their limits depend on the server's population and must
+  be set by the owner before enforcing them (live test 2026-12-08: one player on Qbox passed the default
+  `Config.entity.perPlayer` 1,172 times in 8 minutes from ambient population alone).
+- `aeterna_guard_preset <name>` (admin): prints the `set aeterna_guard_mode_<check> "<mode>"` lines and the drop line
+  for that preset (`guard.preset.*`). Unknown name → `guard.preset.usage` listing the three names.
+- `aeterna_guard_export` (admin): prints one line `aeterna-guard:1:<base64>` where the base64 holds JSON of the running
+  modes (per check), `aeterna_guard_drop`, and the config tables `event.defaultRate`, `explosion.perPlayer`,
+  `explosion.blockTypes`, `entity.perPlayer`, `entity.models`, `entity.unlisted`, `money` caps, `command` rates,
+  `bypass.groups`, `exempt.maxMs`, `drop.contact`. Never ids, licenses, exemptions or audit records. Base64 because
+  the console splits arguments on spaces; the helper lives in `packages/guard/shared/logic/b64.lua` (own code, no copy).
+- `aeterna_guard_import <code>` (console tier): accepts only the `aeterna-guard:1:` prefix, at most 8,192 characters,
+  base64 that decodes to a JSON object, and only the keys above with the same types and ranges `config.lua` validates
+  (unknown keys refused, not dropped). On success prints the convar lines and a `config.lua` block to paste
+  (`guard.import.*`); on failure prints the first failing key (`guard.import.bad`). Changes nothing at runtime.
+- `oss.json` gains `aeterna_guard_why`, `aeterna_guard_preset`, `aeterna_guard_export`, `aeterna_guard_import` under
+  `registeredCommands`.
+
+### Tests (0.2 wave 2)
+
+18. Records: `measure` numbers stored and non-numbers dropped; `append` returns the id, folding returns the first id;
+    `get` / `record` return a copy and `nil` for an unknown id; fallback to the event when the export is missing.
+19. `aeterna_guard_why`: each line for a record with and without `measure`, `bypassed`, unknown id, bad argument; every
+    check in the catalogue has a reason and a fix key in both locales.
+20. Disconnect: message with code, with and without contact, no-code fallback, length cap cuts contact first, rule
+    text never in the message, invalid `Config.drop.contact` resets.
+21. Presets: each preset prints the table's lines; `entity` / `entity_model` observe in all three.
+22. Export / import: round trip equals the running values; wrong prefix, bad base64, bad JSON, unknown key, wrong
+    type, out-of-range value and an over-long code each refused with the key named; import changes no convar.

@@ -129,8 +129,13 @@ sv_entityLockdown relaxed  # client scripts may not create networked entities
 | `aeterna_guard_audit [n] [check]` | admin | Last `n` (≤ 50, default 20) records, optionally of one check |
 | `aeterna_guard_reload` | console | Re-reads the mode convars |
 | `aeterna_guard_exempt <id> <check> <minutes> <reason…>` | admin | Exempts one player from one check until it ends (0.2). `… <check> off` removes it; `aeterna_guard_exempt <id>` lists that player's exemptions |
+| `aeterna_guard_why <id>` | admin | Explains one record (`g17a`): check, mode, action, measured value against the limit, why the check fires and which setting to change (0.2) |
+| `aeterna_guard_preset <watch\|standard\|strict>` | admin | Prints the `set aeterna_guard_mode_*` and `aeterna_guard_drop` lines of a preset; changes nothing (0.2) |
+| `aeterna_guard_export` | admin | Prints the current modes and limits as one `aeterna-guard:1:` code (≤ 8,192 characters) (0.2) |
+| `aeterna_guard_import <code>` | console | Checks a code and prints the `server.cfg` and `config.lua` lines it holds; any bad field refuses the whole code and nothing is printed to paste (0.2) |
 
-Exports (server): `mode(check)` → `'observe'` or `'enforce'` · `recent(n?, check?)` → up to 50 audit records. A record
+Exports (server): `mode(check)` → `'observe'` or `'enforce'` · `recent(n?, check?)` → up to 50 audit records ·
+`record(id)` → one record or `nil` · `dropText(id?)` → the disconnect text for a record (0.2). A record
 can hold the player's license; do not show it to players.
 
 Every record also fires the server-local event `aeterna_guard:violation` (`src`, `check`, `mode`, `action`, `detail`,
@@ -155,6 +160,36 @@ Three ways, checked in this order:
 3. Temporary exemption: `aeterna_guard_exempt 12 entity 30 building the event stage`. It ends by itself, is gone after
    a restart, and every grant, removal and expiry is recorded. Other resources may call the `exempt` export only when
    `Config.exempt.resources` lists them.
+
+## Record codes and the disconnect message / รหัสบันทึกและข้อความตอนเตะ (0.2)
+
+Every record gets a short code (`g17a`). `aeterna_guard_audit` shows it; `aeterna_guard_why g17a` explains the record
+in the server's language (`aeterna_locale`, English or Thai).
+
+When a check drops a player (`aeterna_guard_drop` on, and `drop = true` on that check in `config.lua` or on that event's options), the player sees the code, so a
+report to staff can name the record:
+
+- en: `You were disconnected by the server's protection. Code: g17a. Contact staff: <contact>`
+- th: `คุณถูกตัดการเชื่อมต่อโดยระบบป้องกันของเซิร์ฟเวอร์ รหัส: g17a ติดต่อทีมงาน: <contact>`
+
+`Config.drop.contact` sets the contact part (a Discord invite, "open a ticket in #support"); empty leaves it out. The
+whole text is capped at 250 bytes and the contact is cut first. A Thai character takes 3 bytes, so with the Thai text
+keep the contact to about 30 characters (a short invite link or channel name).
+
+## Presets, export and import / ชุดค่าตั้งต้น ส่งออก นำเข้า (0.2)
+
+Nothing here changes a running server: each command prints lines for you to paste and restart.
+
+| Preset | `event` | `command` | `explosion` | `money` | `entity`, `entity_model` | `aeterna_guard_drop` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `watch` | observe | observe | observe | observe | observe | false |
+| `standard` | enforce | enforce | observe | observe | observe | false |
+| `strict` | enforce | enforce | enforce | enforce | observe | true |
+
+`aeterna_guard_export` prints one code with the modes and the limits in `config.lua` (rates, caps, model list, bypass
+groups, exemption length, contact). Paste it into `aeterna_guard_import` on another server, from the console, to get
+the same layout back as `server.cfg` and `config.lua` lines. A code with a wrong prefix, bad base64 or JSON, an unknown
+check or an out-of-range value is refused as a whole (`Import rejected (modes.event).`).
 
 ## Entity model allowlist / จำกัด entity ตาม model (0.2)
 
