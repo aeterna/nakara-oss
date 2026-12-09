@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../oss.schema.json",
+  "name": "guard_bench",
+  "resource": "aeterna_guard_bench",
+  "capabilities": {
+    "http": [],
+    "commands": [],
+    "registeredCommands": ["aeterna_guard_bench", "aeterna_guard_bench_micro"],
+    "convars": { "read": [], "write": [] },
+    "netEvents": { "server": [], "client": [] },
+    "nui": false,
+    "db": { "tables": [], "ddl": false },
+    "files": { "write": [] }
+  }
+}
