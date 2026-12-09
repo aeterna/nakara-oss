@@ -157,6 +157,25 @@ Server: P3 Qbox container `aeterna-p3-qbox` (image `game-server-fxserver-enhance
 players. Staged with `.claude/p3-smoke/guardbench/p3-guardbench.ps1` (outside git; backup + `-undo`), commands through
 `p3-run.ps1` (no rcon). Results: guard README § Performance.
 
+Raw result lines (server console, prefix `[aeterna_guard_bench]` removed; two runs repeated after `busy`):
+
+```text
+micro calls=100000 cpu_ms=14722.079 us_per_call=147.221
+micro calls=100000 cpu_ms=14625.020 us_per_call=146.250
+result players=1 perSecond=2 scenario=pass calls=60 handled=60 cpu_ms=12.996 ms_per_s=0.433 us_per_call=216.600 worst_tick_ms=0.136 ticks=600
+result players=32 perSecond=2 scenario=pass calls=1920 handled=1920 cpu_ms=73.534 ms_per_s=2.451 us_per_call=38.299 worst_tick_ms=1.127 ticks=600
+result players=64 perSecond=2 scenario=pass calls=3840 handled=3840 cpu_ms=104.156 ms_per_s=3.472 us_per_call=27.124 worst_tick_ms=3.790 ticks=600
+result players=1 perSecond=10 scenario=pass calls=300 handled=300 cpu_ms=27.142 ms_per_s=0.905 us_per_call=90.473 worst_tick_ms=0.435 ticks=600
+result players=32 perSecond=10 scenario=pass calls=9600 handled=9600 cpu_ms=188.420 ms_per_s=6.281 us_per_call=19.627 worst_tick_ms=3.386 ticks=600
+result players=64 perSecond=10 scenario=pass calls=19200 handled=19200 cpu_ms=279.952 ms_per_s=9.332 us_per_call=14.581 worst_tick_ms=7.596 ticks=600
+result players=1 perSecond=2 scenario=flood calls=60 handled=60 cpu_ms=28.529 ms_per_s=0.951 us_per_call=475.483 worst_tick_ms=0.597 ticks=600
+result players=32 perSecond=2 scenario=flood calls=1920 handled=1920 cpu_ms=495.139 ms_per_s=16.505 us_per_call=257.885 worst_tick_ms=9.988 ticks=600
+result players=64 perSecond=2 scenario=flood calls=3840 handled=3840 cpu_ms=819.653 ms_per_s=27.322 us_per_call=213.451 worst_tick_ms=14.434 ticks=600
+result players=1 perSecond=10 scenario=flood calls=300 handled=300 cpu_ms=110.124 ms_per_s=3.671 us_per_call=367.080 worst_tick_ms=1.661 ticks=600
+result players=32 perSecond=10 scenario=flood calls=9600 handled=9600 cpu_ms=1684.722 ms_per_s=56.157 us_per_call=175.492 worst_tick_ms=16.042 ticks=600
+result players=64 perSecond=10 scenario=flood calls=19200 handled=19200 cpu_ms=3135.953 ms_per_s=104.532 us_per_call=163.331 worst_tick_ms=18.780 ticks=600
+```
+
 Findings for the owner:
 
 1. **The `flood` path costs about 10× the `pass` path** (163–258 µs against 15–38 µs per call at 32–64 players).
