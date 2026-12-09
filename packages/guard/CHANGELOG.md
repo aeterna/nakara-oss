@@ -12,6 +12,11 @@ All notable changes to `aeterna_guard` are documented here. The format follows
   with `action = 'bypassed'`. New check `entity_model` (per-model allowlist, `Config.entity.models` and
   `Config.entity.unlisted`, mode convar `aeterna_guard_mode_entity_model`, starts in `observe`). Agent: AGY CLI -
   gemini-4-hydrogen-medium (code) · Claude Code - Claude Opus 5.5 (spec, README, changelog).
+- Record codes and `aeterna_guard_why <id>` (export `record`); the disconnect message shows the record code and
+  `Config.drop.contact` (export `dropText`, 250-byte cap, contact cut first); `aeterna_guard_preset`
+  (`watch` / `standard` / `strict`), `aeterna_guard_export` and `aeterna_guard_import` print paste-ready lines and change
+  nothing at run time. Agent: AGY CLI - gemini-4-hydrogen-medium (code) · Claude Code - Claude Opus 5.5 (README,
+  changelog).
 
 ## [0.1.0-pilot.1] - 2026-12-06
 
