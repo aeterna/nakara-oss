@@ -140,6 +140,9 @@ describe('aeterna_guard O5 records', function()
             assert.is_string(firstId)
             assert.are.equal(firstId, secondId)
 
+            -- O12: identical audit repeats in the library flush to GuardAudit.bump after 1s.
+            natives.advance(1000)
+
             local rec = exports.aeterna_guard:record(firstId)
             assert.is_table(rec)
             assert.are.equal(2, rec.count)
