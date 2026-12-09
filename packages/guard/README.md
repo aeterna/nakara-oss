@@ -29,6 +29,7 @@ enforce.
   untouched; the devkit lint `guard-required` lists them.
 - **Limits are neutral defaults, not tuned against any attack.** A busy server may need higher values.
 - The integrity watchdog records and warns only. It never starts or stops a resource and never runs a console command.
+- What Guard is for and what to run beside it: [Guard is not an anticheat](../../docs/guard-is-not-an-anticheat.md).
 
 ## Install / การติดตั้ง
 
@@ -141,6 +142,34 @@ can hold the player's license; do not show it to players.
 Every record also fires the server-local event `aeterna_guard:violation` (`src`, `check`, `mode`, `action`, `detail`,
 `at`).
 
+## Blocked because X → fix / ถูกบล็อกเพราะ X → แก้แบบนี้
+
+Find the record with `aeterna_guard_audit`, then run `aeterna_guard_why <code>`: it prints the same reason and fix as
+this table. "Bypass" means the ACE `aeterna.guard.bypass.<check>`, a group in `Config.bypass.groups`, or
+`aeterna_guard_exempt` (section below). Rows marked **no bypass** stay blocked in both modes.
+
+| Check | Audit `detail` says | What happened | What you can change |
+| --- | --- | --- | --- |
+| `event` | `bad source` | The event came from no connected player (a server-side trigger or a forged source) | Nothing to tune; find who triggers the event. **No bypass** |
+| `event` | a schema error (`amount: type`, `amount: max 10`, …) | The payload did not match the event's schema | Fix the client code that sends it, or the schema in the resource that registers the event. **No bypass** |
+| `event` | `ace aeterna.…` | The player lacks the ACE the event requires | `add_ace` for the right group. **No bypass** |
+| `event` | `rate 10/10000` | More calls than the event's rate (`max`/`windowMs`) | The event's `rate` option or `Config.event.defaultRate`; `aeterna_guard_mode_event`; bypass |
+| `event` | `far 123` / `far` | The player was farther from the event's point than `near.maxDist` | The event's `near` option; bypass |
+| `event` | `bucket` | The player was in another routing bucket | The event's `bucket` option; bypass |
+| `explosion` | `count 6/5` | More explosions in the window than `Config.explosion.perPlayer` | `Config.explosion.perPlayer`; `aeterna_guard_mode_explosion`; bypass |
+| `explosion` | `type 7 count 1` | An explosion type listed in `Config.explosion.blockTypes` | Remove the type from `blockTypes` if your server uses it; bypass |
+| `entity` | `count 31/30` | The client created more networked entities in the window than `Config.entity.perPlayer` | Raise `Config.entity.perPlayer` (ambient traffic counts; read the audit before you enforce); `aeterna_guard_mode_entity`; bypass |
+| `entity_model` | `count 3/2` | More of one model than its `Config.entity.models` window | That model's entry in `Config.entity.models`; `aeterna_guard_mode_entity_model`; bypass |
+| `entity_model` | `not allowed` | A model set to `false` in `Config.entity.models` | Remove the `false` entry; bypass |
+| `entity_model` | `unlisted` | A model not in the list while `Config.entity.unlisted = 'record'` | Add the model, or set `unlisted = 'count'`; bypass |
+| `money` | `cap_call` | One add was larger than `Config.money.perCall` for that account | `Config.money.perCall`; `aeterna_guard_mode_money`; bypass |
+| `money` | `cap_window` | Adds in the window went over `Config.money.perWindow` | `Config.money.perWindow`; `aeterna_guard_mode_money`; bypass |
+| `command` | `ace aeterna.…` | The caller lacks the command's tier ACE | `add_ace` for the right group. **No bypass** |
+| `command` | `rate 5/10000` | More calls than `Config.command.defaultRate` | `Config.command.defaultRate`; `aeterna_guard_mode_command`; bypass |
+| `watchdog` | `stopped <resource>` / `manifest changed <resource>` | A resource in `Config.watchdog.resources` stopped or its file list changed | Nothing, if you did it; otherwise check who restarted or edited it. Records only, never blocks |
+
+A bypassed failure is still recorded, with `action = 'bypassed'` and `via ace|group|exempt` after the detail.
+
 ## Bypass and exemptions / ข้ามการตรวจสำหรับ staff (0.2)
 
 A staff member who trips a check can be let through **for that check only**. The bypass is looked up only after a
@@ -197,6 +226,29 @@ check or an out-of-range value is refused as a whole (`Import rejected (modes.ev
 refuses a model from clients entirely (`false`). It is per model, not per resource: for an entity a client creates the
 server sees the owner and the model, not which script made it. With the list empty nothing changes. The per-player
 `Config.entity.perPlayer` limit still applies on its own.
+
+## Performance / ภาระต่อเซิร์ฟเวอร์
+
+Measured 2026-12-09 with the dev-only [benchmark kit](../../tools/guard-bench/README.md) on a Qbox test server
+(FXServer image `fxserver-enhanced` build 180, AMD Ryzen 5 5600X, no players connected). Each run lasted 30 s. "ms/s"
+is CPU milliseconds the guard event path used per second, the figure to compare with a resource monitor.
+
+| Simulated players | Events per player per second | `pass`: ms/s · µs per call · worst 50 ms batch | `flood`: ms/s · µs per call · worst 50 ms batch |
+| --- | --- | --- | --- |
+| 1 | 2 | 0.43 · — · 0.14 ms | 0.95 · — · 0.60 ms |
+| 32 | 2 | 2.45 · 38 · 1.1 ms | 16.5 · 258 · 10.0 ms |
+| 64 | 2 | 3.47 · 27 · 3.8 ms | 27.3 · 213 · 14.4 ms |
+| 1 | 10 | 0.91 · — · 0.44 ms | 3.67 · — · 1.7 ms |
+| 32 | 10 | 6.28 · 20 · 3.4 ms | 56.2 · 175 · 16.0 ms |
+| 64 | 10 | 9.33 · 15 · 7.6 ms | 104.5 · 163 · 18.8 ms |
+
+- `pass`: every call passes (source, schema, rate limit) and reaches the handler. This is a normal day.
+- `flood`: every call fails its rate limit in `observe` and writes an audit record. The record goes through an export
+  to the guard resource, is compared with recent records for folding, and is logged to the console. The bench does
+  not split the extra cost between those steps.
+- The one-player rows have too few calls for a per-call figure: the timer's own cost over 600 batches dominates.
+- Not measured: the `ace`, `near` and `bucket` checks, the explosion, entity and money checks, and network cost. See the
+  kit's README for why and how to repeat the runs.
 
 ## Self-tests / การทดสอบตัวเอง
 

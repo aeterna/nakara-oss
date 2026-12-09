@@ -15,7 +15,9 @@ Written by: Claude Code - Claude Opus 5.5 · 2026-12-08 · plan: the owner's pla
 | O6 disconnect message (code + owner contact) | code on `feat/guard-o-w2`; wording approved by the owner in chat 2026-12-08; live-tested on Qbox b180 2026-12-08 with the owner in game (Thai screen matched) | `server_drop_spec.lua` |
 | O7 presets · export · import | live-tested on ESX P3 2026-12-08 (console; round trip byte-identical) | `server_share_spec.lua` |
 | O8 Tickets guard counts page · Discord digest | migration `0003` applied on real Postgres 17 2026-12-08; page and digest not live-tested (needs the Tickets stack, bot token and a test webhook) | `tickets` vitest (`pulse-guard.test.ts`, `guard-alerts.test.ts`, web `guard.test.tsx`), migration `0003_guard_alerts` |
-| W3 (O9–O11) | not started | plan doc |
+| O9 benchmark kit + numbers | kit `tools/guard-bench` (engineer run `20261209-185028-b6d65a`); measured 2026-12-09 on P3 Qbox (fxserver-enhanced b180), numbers in the guard README § Performance | `tools/guard-bench/spec/logic_spec.lua` (busted 14/0, not in CI) |
+| O10 docs | guard README "Blocked because X → fix"; `docs/guard-is-not-an-anticheat.md` (names no product; brand scan 0 hits) | owner reviews the wording in the PR |
+| O11 release 0.2.0 | not started | owner's `dev` → `main` merge |
 
 Every code commit carries `Delegated-Run:`; review: Q3 by a second model found one blocker (the library read the
 caller resource's global `Config` for group bypass), fixed in `03911f2` before the PR.
@@ -149,6 +151,43 @@ Still open: O8 against the full Tickets stack (needs the bot token, client secre
 owner). Cleanup: both servers restored from `prev-guard02w2` (`-undo`), `gdiag`/`p3run`/server.cfg lines removed,
 all four containers stopped, `guard02w2.tar` deleted, throwaway Postgres removed. No rcon was opened.
 
+## Benchmark (2026-12-09, branch `feat/guard-o-w3`)
+
+Server: P3 Qbox container `aeterna-p3-qbox` (image `game-server-fxserver-enhanced:b180`), AMD Ryzen 5 5600X, no
+players. Staged with `.claude/p3-smoke/guardbench/p3-guardbench.ps1` (outside git; backup + `-undo`), commands through
+`p3-run.ps1` (no rcon). Results: guard README § Performance.
+
+Raw result lines (server console, prefix `[aeterna_guard_bench]` removed; two runs repeated after `busy`):
+
+```text
+micro calls=100000 cpu_ms=14722.079 us_per_call=147.221
+micro calls=100000 cpu_ms=14625.020 us_per_call=146.250
+result players=1 perSecond=2 scenario=pass calls=60 handled=60 cpu_ms=12.996 ms_per_s=0.433 us_per_call=216.600 worst_tick_ms=0.136 ticks=600
+result players=32 perSecond=2 scenario=pass calls=1920 handled=1920 cpu_ms=73.534 ms_per_s=2.451 us_per_call=38.299 worst_tick_ms=1.127 ticks=600
+result players=64 perSecond=2 scenario=pass calls=3840 handled=3840 cpu_ms=104.156 ms_per_s=3.472 us_per_call=27.124 worst_tick_ms=3.790 ticks=600
+result players=1 perSecond=10 scenario=pass calls=300 handled=300 cpu_ms=27.142 ms_per_s=0.905 us_per_call=90.473 worst_tick_ms=0.435 ticks=600
+result players=32 perSecond=10 scenario=pass calls=9600 handled=9600 cpu_ms=188.420 ms_per_s=6.281 us_per_call=19.627 worst_tick_ms=3.386 ticks=600
+result players=64 perSecond=10 scenario=pass calls=19200 handled=19200 cpu_ms=279.952 ms_per_s=9.332 us_per_call=14.581 worst_tick_ms=7.596 ticks=600
+result players=1 perSecond=2 scenario=flood calls=60 handled=60 cpu_ms=28.529 ms_per_s=0.951 us_per_call=475.483 worst_tick_ms=0.597 ticks=600
+result players=32 perSecond=2 scenario=flood calls=1920 handled=1920 cpu_ms=495.139 ms_per_s=16.505 us_per_call=257.885 worst_tick_ms=9.988 ticks=600
+result players=64 perSecond=2 scenario=flood calls=3840 handled=3840 cpu_ms=819.653 ms_per_s=27.322 us_per_call=213.451 worst_tick_ms=14.434 ticks=600
+result players=1 perSecond=10 scenario=flood calls=300 handled=300 cpu_ms=110.124 ms_per_s=3.671 us_per_call=367.080 worst_tick_ms=1.661 ticks=600
+result players=32 perSecond=10 scenario=flood calls=9600 handled=9600 cpu_ms=1684.722 ms_per_s=56.157 us_per_call=175.492 worst_tick_ms=16.042 ticks=600
+result players=64 perSecond=10 scenario=flood calls=19200 handled=19200 cpu_ms=3135.953 ms_per_s=104.532 us_per_call=163.331 worst_tick_ms=18.780 ticks=600
+```
+
+Findings for the owner:
+
+1. **The `flood` path costs about 10× the `pass` path** (163–258 µs against 15–38 µs per call at 32–64 players).
+   A rate-limited call in `observe` writes a record through the `append` export, then folding scans recent records and
+   the record is logged. One client sending 1,000 guarded events a second would cost the server about 0.2 s of CPU
+   per second (estimate from the measured per-call figure, not measured directly). Possible follow-up: count repeats
+   in the library before calling the export. That is a code change to `packages/guard`, not in this plan; the owner
+   decides.
+2. **`AeternaCore.rateLimit` scans every timestamp in the window on each call**, so a limit with a large `max` costs
+   more per call (micro run: 147 µs per call with 100,000 entries). With the default limits (`event` 10, `command` 5 per 10 s) a window holds at most 5–10
+   entries per player.
+
 ## Rollback
 
 Revert the squash commit of the PR on `dev`. No storage, KVP key or convar was renamed; the new convar
@@ -171,3 +210,4 @@ Revert the squash commit of the PR on `dev`. No storage, KVP key or convar was r
 | 2026-12-08 | Live test W2, in-game drop on Qbox b180 with the owner (record `g17a`, Thai screen matched); servers restored |
 | 2026-12-08 | Paused by the owner; resume steps in section Resume here |
 | 2026-12-09 | #135 merged (`ac82330`); W2 rebased, local CI green (Mac + win), README/changelog for O5–O7, PR #140 opened |
+| 2026-12-09 | #140 merged (`c42735f`). W3: spec O9–O10 (`41e0eac`), bench kit L9 `20261209-185028-b6d65a` (first try refused: branch not pushed), O10 docs, benchmark on P3 Qbox 11:55–12:06 server-log time (14 runs; 2 repeated after `busy`), server restored |
