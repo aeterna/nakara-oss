@@ -101,7 +101,7 @@ end
 describe('AeternaGuard modes', function()
     it('defaults every check to observe when no convar is set', function()
         local guard = boot()
-        for _, check in ipairs({ 'event', 'explosion', 'entity', 'money', 'command' }) do
+        for _, check in ipairs({ 'event', 'explosion', 'entity', 'entity_model', 'money', 'command' }) do
             assert.are.equal('observe', guard.mode(check))
         end
         assert.are.equal('observe', guard.mode('unlisted_owner_check'))
@@ -117,6 +117,7 @@ describe('AeternaGuard modes', function()
         assert.are.equal('enforce', guard.mode('event'))
         assert.are.equal('enforce', guard.mode('explosion'))
         assert.are.equal('enforce', guard.mode('entity'))
+        assert.are.equal('enforce', guard.mode('entity_model'))
         assert.are.equal('observe', guard.mode('money'))
         assert.are.equal('enforce', guard.mode('command'))
     end)

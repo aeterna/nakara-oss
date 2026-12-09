@@ -47,6 +47,13 @@ test('issue returns a 32 hex ticket, a 12 hex nonce and the default 300000 ms li
     assert.equal(store.stateOf(issued.ticket), 'issued');
 });
 
+test('issue caps ttlMs at one hour: 3600001 throws, 3600000 is accepted', () => {
+    const { store } = makeStore(5000);
+    assert.throws(() => issue(store, { ttlMs: 3600001 }), TypeError);
+    const issued = issue(store, { ttlMs: 3600000 });
+    assert.equal(issued.expiresAt, 5000 + 3600000);
+});
+
 test('issued -> uploading when an upload is accepted', () => {
     const { store } = makeStore();
     const { ticket } = issue(store);

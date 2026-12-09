@@ -296,6 +296,249 @@ describe('GuardLimits entities', function()
 end)
 
 --------------------------------------------------------------------------------
+-- Entity model allowlist (O4) and bypass
+--------------------------------------------------------------------------------
+
+local function stubBypass(fn)
+    AeternaGuard.bypassed = fn
+end
+
+local function spyAudit()
+    local calls = {}
+    local orig = AeternaGuard.audit
+    AeternaGuard.audit = function(check, src, detail, opts)
+        calls[#calls + 1] = { check = check, src = src, detail = detail, opts = opts }
+        return orig(check, src, detail, opts)
+    end
+    return calls
+end
+
+describe('GuardLimits entity models', function()
+    it('records nothing when models is empty and unlisted is count', function()
+        boot({ convars = { aeterna_guard_mode_entity_model = 'enforce' } })
+        Config.entity.perPlayer = { max = 10, windowMs = 10000 }
+        Config.entity.models = {}
+        Config.entity.unlisted = 'count'
+        local cancels = trackCancel()
+        stubEntityOwner(1)
+
+        for _ = 1, 3 do
+            natives.fire('entityCreating', 500)
+        end
+
+        assert.are.equal(0, #records())
+        assert.are.equal(0, cancels())
+    end)
+
+    it('enforces per-model sliding windows and hashes model names once', function()
+        boot({ convars = { aeterna_guard_mode_entity_model = 'enforce' } })
+        local hashCalls = 0
+        natives.stub('GetHashKey', function(name)
+            hashCalls = hashCalls + 1
+            return 'hash:' .. tostring(name)
+        end)
+        Config.entity.perPlayer = { max = 100, windowMs = 10000 }
+        Config.entity.models = {
+            adder = { max = 2, windowMs = 5000 },
+            [5678] = { max = 1, windowMs = 5000 },
+        }
+        local cancels = trackCancel()
+
+        local adderHash = 'hash:adder'
+        assert.is_false(GuardLimits.feedEntity(1, adderHash).recorded)
+        assert.is_false(GuardLimits.feedEntity(1, adderHash).recorded)
+        local over = GuardLimits.feedEntity(1, adderHash)
+        assert.is_true(over.recorded)
+        assert.is_true(over.cancel)
+        assert.are.equal(1, hashCalls)
+
+        -- Other player has an independent window.
+        assert.is_false(GuardLimits.feedEntity(2, adderHash).recorded)
+
+        -- Numeric hash key works as well.
+        assert.is_false(GuardLimits.feedEntity(1, 5678).recorded)
+        local numOver = GuardLimits.feedEntity(1, 5678)
+        assert.is_true(numOver.recorded)
+        assert.is_true(numOver.cancel)
+
+        local list = records()
+        assert.are.equal(2, #list)
+        assert.are.equal('entity_model', list[1].check)
+        assert.are.equal(adderHash, list[1].subject)
+        assert.are.equal('count 3/2', list[1].detail)
+        assert.are.equal('blocked', list[1].action)
+        assert.are.equal('5678', list[2].subject)
+        assert.are.equal('count 2/1', list[2].detail)
+
+        -- Advancing past windowMs expires old entries.
+        natives.advance(5001)
+        assert.is_false(GuardLimits.feedEntity(1, adderHash).recorded)
+        assert.are.equal(0, cancels())
+    end)
+
+    it('records and cancels false models according to entity_model mode', function()
+        boot()
+        Config.entity.perPlayer = { max = 100, windowMs = 10000 }
+        Config.entity.models = { rhino = false }
+        local cancels = trackCancel()
+
+        natives.stub('NetworkGetEntityOwner', function() return 1 end)
+        natives.stub('GetEntityModel', function() return GetHashKey('rhino') end)
+
+        natives.fire('entityCreating', 100)
+        local rec = lastRecord()
+        assert.are.equal('entity_model', rec.check)
+        assert.are.equal('recorded', rec.action)
+        assert.are.equal('not allowed', rec.detail)
+        assert.are.equal(tostring(GetHashKey('rhino')), rec.subject)
+        assert.are.equal(0, cancels())
+
+        boot({ convars = { aeterna_guard_mode_entity_model = 'enforce' } })
+        Config.entity.perPlayer = { max = 100, windowMs = 10000 }
+        Config.entity.models = { rhino = false }
+        cancels = trackCancel()
+        natives.stub('NetworkGetEntityOwner', function() return 1 end)
+        natives.stub('GetEntityModel', function() return GetHashKey('rhino') end)
+
+        natives.fire('entityCreating', 100)
+        rec = lastRecord()
+        assert.are.equal('entity_model', rec.check)
+        assert.are.equal('blocked', rec.action)
+        assert.are.equal('not allowed', rec.detail)
+        assert.are.equal(1, cancels())
+    end)
+
+    it('records unlisted models when Config.entity.unlisted is record', function()
+        boot({ convars = { aeterna_guard_mode_entity_model = 'enforce' } })
+        Config.entity.perPlayer = { max = 100, windowMs = 10000 }
+        Config.entity.models = { adder = { max = 2, windowMs = 10000 } }
+        Config.entity.unlisted = 'record'
+
+        assert.is_false(GuardLimits.feedEntity(1, GetHashKey('adder')).recorded)
+        local res = GuardLimits.feedEntity(1, 9999)
+        assert.is_true(res.recorded)
+        assert.is_true(res.cancel)
+        local rec = lastRecord()
+        assert.are.equal('entity_model', rec.check)
+        assert.are.equal('9999', rec.subject)
+        assert.are.equal('unlisted', rec.detail)
+    end)
+
+    it('ignores server-owned entities and clears model windows on playerDropped', function()
+        boot({ convars = { aeterna_guard_mode_entity_model = 'enforce' } })
+        Config.entity.perPlayer = { max = 100, windowMs = 10000 }
+        Config.entity.models = { rhino = false, adder = { max = 1, windowMs = 10000 } }
+        Config.entity.unlisted = 'record'
+
+        assert.is_false(GuardLimits.feedEntity(0, GetHashKey('rhino')).recorded)
+        assert.is_false(GuardLimits.feedEntity(-1, 9999).recorded)
+        assert.is_false(GuardLimits.feedEntity(nil, 9999).recorded)
+
+        assert.is_false(GuardLimits.feedEntity(1, GetHashKey('adder')).recorded)
+        fireDrop(1)
+        assert.is_false(GuardLimits.feedEntity(1, GetHashKey('adder')).recorded)
+        assert.are.equal(0, #records())
+    end)
+
+    it('runs per-player entity limit first and independently of entity_model', function()
+        boot({
+            convars = {
+                aeterna_guard_mode_entity = 'observe',
+                aeterna_guard_mode_entity_model = 'enforce',
+            },
+        })
+        Config.entity.perPlayer = { max = 1, windowMs = 10000 }
+        Config.entity.models = { rhino = false }
+
+        local first = GuardLimits.feedEntity(1, GetHashKey('rhino'))
+        assert.is_true(first.recorded)
+        assert.is_true(first.cancel)
+
+        local second = GuardLimits.feedEntity(1, GetHashKey('rhino'))
+        assert.is_true(second.recorded)
+        assert.is_true(second.cancel)
+
+        local list = records()
+        assert.are.equal(3, #list)
+        assert.are.equal('entity_model', list[1].check)
+        assert.are.equal('entity', list[2].check)
+        assert.are.equal('count 2/1', list[2].detail)
+        assert.are.equal('entity_model', list[3].check)
+        assert.are.equal('not allowed', list[3].detail)
+    end)
+
+    it('bypasses failed explosion, entity and entity_model checks without looking up on pass', function()
+        boot({
+            convars = {
+                aeterna_guard_mode_explosion = 'enforce',
+                aeterna_guard_mode_entity = 'enforce',
+                aeterna_guard_mode_entity_model = 'enforce',
+            },
+        })
+        Config.explosion.perPlayer = { max = 1, windowMs = 10000 }
+        Config.entity.perPlayer = { max = 1, windowMs = 10000 }
+        Config.entity.models = { rhino = false }
+
+        local bypassCalls = {}
+        stubBypass(function(src, check)
+            bypassCalls[#bypassCalls + 1] = { src = src, check = check }
+            if check == 'explosion' then return true, 'ace' end
+            if check == 'entity' then return true, 'group' end
+            if check == 'entity_model' then return true, 'exempt' end
+            return false
+        end)
+        local auditCalls = spyAudit()
+
+        -- Passing calls must not invoke AeternaGuard.bypassed.
+        assert.is_false(GuardLimits.feedExplosion(1, { explosionType = 0 }).recorded)
+        assert.is_false(GuardLimits.feedEntity(1, 1234).recorded)
+        assert.are.equal(0, #bypassCalls)
+
+        -- Failing calls invoke bypass, record action 'bypassed' with 'via <via>', and do not cancel.
+        local exp = GuardLimits.feedExplosion(1, { explosionType = 0 })
+        assert.is_true(exp.recorded)
+        assert.is_false(exp.cancel)
+
+        local ent = GuardLimits.feedEntity(1, GetHashKey('rhino'))
+        assert.is_true(ent.recorded)
+        assert.is_false(ent.cancel)
+
+        assert.are.equal(3, #bypassCalls)
+        assert.are.equal('explosion', auditCalls[1].check)
+        assert.are.equal('bypassed', auditCalls[1].opts.action)
+        assert.are.equal('count 2/1 via ace', auditCalls[1].detail)
+
+        assert.are.equal('entity', auditCalls[2].check)
+        assert.are.equal('bypassed', auditCalls[2].opts.action)
+        assert.are.equal('count 2/1 via group', auditCalls[2].detail)
+
+        assert.are.equal('entity_model', auditCalls[3].check)
+        assert.are.equal('bypassed', auditCalls[3].opts.action)
+        assert.are.equal('not allowed via exempt', auditCalls[3].detail)
+    end)
+
+    it('matches unsigned hex keys against signed 32-bit entity models', function()
+        boot({ convars = { aeterna_guard_mode_entity_model = 'enforce' } })
+        Config.entity.perPlayer = { max = 100, windowMs = 10000 }
+        Config.entity.models = {
+            [0xB7074463] = false,
+            [0x80000001] = { max = 1, windowMs = 10000 },
+        }
+
+        local blocked = GuardLimits.feedEntity(1, -1224260509)
+        assert.is_true(blocked.recorded)
+        assert.is_true(blocked.cancel)
+        assert.are.equal('not allowed', lastRecord().detail)
+
+        assert.is_false(GuardLimits.feedEntity(1, -2147483647).recorded)
+        local over = GuardLimits.feedEntity(1, -2147483647)
+        assert.is_true(over.recorded)
+        assert.is_true(over.cancel)
+        assert.are.equal('count 2/1', lastRecord().detail)
+    end)
+end)
+
+--------------------------------------------------------------------------------
 -- Integrity watchdog
 --------------------------------------------------------------------------------
 

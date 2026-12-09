@@ -33,6 +33,10 @@
         () => require('./tickets.js'),
         () => require('./server/js/tickets.js'),
     );
+    const { createOpenCase } = loadModule(
+        () => require('./opencase.js'),
+        () => require('./server/js/opencase.js'),
+    );
     const { createRelayClient, parseRelayConfig } = loadModule(
         () => require('./relay.js'),
         () => require('./server/js/relay.js'),
@@ -68,6 +72,10 @@
     const { createPanel, nativeBool } = loadModule(
         () => require('./panel.js'),
         () => require('./server/js/panel.js'),
+    );
+    const { evidenceCounts } = loadModule(
+        () => require('./caseview.js'),
+        () => require('./server/js/caseview.js'),
     );
     const crypto = require('crypto');
 
@@ -206,6 +214,21 @@
         const store = new TicketStore({ now: Date.now, randomBytes: crypto.randomBytes });
         const onReport = (event) => {
             storage.saveReport(event);
+            try {
+                const declined = event.declined === true;
+                const counts = declined
+                    ? { found: 0, notFound: 0, unmeasured: 0 }
+                    : evidenceCounts(event.record);
+                emit('nakara_rongroi:caseSubmitted', event.caseId, {
+                    found: counts.found,
+                    notFound: counts.notFound,
+                    unmeasured: counts.unmeasured,
+                    declined,
+                    submittedAt: event.receivedAt,
+                });
+            } catch {
+                // A listener error must not turn a stored report into a failed upload.
+            }
             log(`report received ${event.ticket}`);
         };
         const { damaged } = storage.load();
@@ -284,6 +307,7 @@
             rotateKitKey: () => rotateKitKey(kvp),
             storageWarning,
             makeCode,
+            emit: (name, ...args) => emit(name, ...args),
         });
 
         // One case every 250 ms: a storage write blocks the tick, and Enhanced's writes are the slowest
@@ -329,35 +353,7 @@
         // makeCode (above) can run before this line only through api calls, which start after startup.
         pump = relay ? createRelayPump({ relay, store, ingest: handler.ingestRelay, graceMs: RELAY_GRACE_MS, log }) : null;
 
-        function openCase({ caseId, policy, serverOrigin, ttlMs } = {}) {
-            if (storage.hasCase(caseId)) throw new TypeError('case id is already open');
-            const issued = store.issue({ caseId, policy, ttlMs });
-            try {
-                storage.openCase({
-                    caseId,
-                    ticket: issued.ticket,
-                    openedAt: issued.issuedAt,
-                    policy,
-                    expiresAt: issued.expiresAt,
-                    serverOrigin,
-                });
-                return {
-                    ticket: issued.ticket,
-                    nonce: issued.nonce,
-                    expiresAt: issued.expiresAt,
-                    pairingCode: makeCode({
-                        serverOrigin,
-                        ticket: issued.ticket,
-                        nonce: issued.nonce,
-                        expiresAt: issued.expiresAt,
-                        policy,
-                    }),
-                };
-            } catch (err) {
-                store.cancel(issued.ticket);
-                throw err;
-            }
-        }
+        const openCase = createOpenCase({ storage, store, makeCode });
 
         function getCase(caseId) {
             if (typeof caseId !== 'string' || caseId.length === 0) return null;
@@ -534,6 +530,20 @@
             deletePlayerData,
             getPairingCode,
         } : null));
+        exports('requestCheck', (src, reason, policy) => {
+            const valid = typeof src === 'number' || (typeof src === 'string' && /^[0-9]+$/.test(src));
+            if (!valid) return { ok: false, code: 'no-player' };
+            try {
+                return panel.requestCheck({
+                    target: Number(src),
+                    reason,
+                    policy,
+                    openedBy: GetInvokingResource() || 'unknown',
+                });
+            } catch {
+                return { ok: false, code: 'case-not-opened' };
+            }
+        });
         SetHttpHandler(handler);
         setInterval(() => handler.sweep(), 10000);
 

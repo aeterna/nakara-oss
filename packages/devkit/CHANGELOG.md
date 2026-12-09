@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `guard-migrate <folder> [--patch <file>]`: prints a unified diff that moves a resource's server net events onto `AeternaGuard.event` for a person to review; never writes into the resource. Event names built at runtime, handlers with 2+ parameters, handlers passed by name, shared scripts and handlers whose body uses an outer `src` are reported, not rewritten (`packages/devkit/docs/guard-migrate.md`). Agent: AGY CLI - gemini-4-hydrogen-medium.
+
 ## 0.2.0-pilot.1 - 2026-12-06
 
 - `safety`: count the fxmanifest `loadscreen` key as NUI use, and accept `SaveResourceFile` paths built from a literal prefix covered by a `files.write` glob (e.g. `'photos/' .. id .. '.jpg'` with `photos/*`).

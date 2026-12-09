@@ -8,14 +8,23 @@ AeternaGuard = AeternaGuard or {}
 local unpack = table.unpack or unpack -- luacheck: ignore 143
 
 local RESOURCE = tostring(GetCurrentResourceName() or '')
-local MODE_CHECKS = { 'event', 'explosion', 'entity', 'money', 'command' }
+local MODE_CHECKS = { 'event', 'explosion', 'entity', 'entity_model', 'money', 'command' }
 -- Literal convar names: the safety scanner cannot check a convar name built at runtime.
 local MODE_CONVARS = {
     event = 'aeterna_guard_mode_event',
     explosion = 'aeterna_guard_mode_explosion',
     entity = 'aeterna_guard_mode_entity',
+    entity_model = 'aeterna_guard_mode_entity_model',
     money = 'aeterna_guard_mode_money',
     command = 'aeterna_guard_mode_command',
+}
+local BYPASS_CHECKS = {
+    event = true,
+    explosion = true,
+    entity = true,
+    entity_model = true,
+    money = true,
+    command = true,
 }
 local DEFAULT_EVENT_RATE = { max = 10, windowMs = 10000 }
 local DEFAULT_COMMAND_RATE = { max = 5, windowMs = 10000 }
@@ -63,6 +72,8 @@ local function readCheckMode(name, fallback)
         raw = tostring(GetConvar('aeterna_guard_mode_explosion', fallback))
     elseif name == 'entity' then
         raw = tostring(GetConvar('aeterna_guard_mode_entity', fallback))
+    elseif name == 'entity_model' then
+        raw = tostring(GetConvar('aeterna_guard_mode_entity_model', fallback))
     elseif name == 'money' then
         raw = tostring(GetConvar('aeterna_guard_mode_money', fallback))
     elseif name == 'command' then
@@ -105,6 +116,56 @@ function AeternaGuard.mode(check)
         return modes[check]
     end
     return defaultMode
+end
+
+function AeternaGuard.bypassed(src, check)
+    if not BYPASS_CHECKS[check] then
+        return false
+    end
+    local numeric = tonumber(src)
+    if not numeric or numeric <= 0 then
+        return false
+    end
+    numeric = math.floor(numeric)
+
+    if type(AeternaCore) == 'table' and type(AeternaCore.can) == 'function'
+        and AeternaCore.can(numeric, 'aeterna.guard.bypass.' .. check) then
+        return true, 'ace'
+    end
+
+    if exports ~= nil then
+        local ok, groupAllowed = pcall(function()
+            return exports.aeterna_guard:groupBypass(numeric, check)
+        end)
+        if ok and groupAllowed == true then
+            return true, 'group'
+        end
+
+        local exemptOk, exempt = pcall(function()
+            return exports.aeterna_guard:isExempt(numeric, check)
+        end)
+        if exemptOk and exempt == true then
+            return true, 'exempt'
+        end
+    end
+
+    return false
+end
+
+function AeternaGuard.exempt(src, check, ms, reason)
+    if not BYPASS_CHECKS[check] then
+        return false, 'check'
+    end
+    if exports == nil then
+        return false, 'unavailable'
+    end
+    local ok, res, extra = pcall(function()
+        return exports.aeterna_guard:exempt(src, check, ms, reason)
+    end)
+    if not ok then
+        return false, 'unavailable'
+    end
+    return res, extra
 end
 
 AeternaGuard.reloadModes()
@@ -199,7 +260,7 @@ function AeternaGuard.audit(check, src, detail, opts)
     local action = 'recorded'
     local subject = check
     if type(opts) == 'table' then
-        if opts.action == 'recorded' or opts.action == 'blocked' then
+        if opts.action == 'recorded' or opts.action == 'blocked' or opts.action == 'bypassed' then
             action = opts.action
         end
         if type(opts.subject) == 'string' and opts.subject ~= '' then
@@ -345,6 +406,11 @@ local function buildGuarded(name, schema, config, handler, ctx)
         -- first failed check stops the rest of the checks.
         local failed = false
         local function reject(detail)
+            local isBypassed, via = AeternaGuard.bypassed(numeric, 'event')
+            if isBypassed then
+                writeRecord('event', numeric, 'bypassed', detail .. ' via ' .. via, name, mode)
+                return false
+            end
             if mode == 'enforce' then
                 if config.drop and dropEnabled then
                     AeternaGuard.drop(numeric, detail, 'event', name, mode)
@@ -653,12 +719,16 @@ local function buildCommand(name, tier, handler, rate, ace)
 
         if not AeternaCore.rateLimit(numeric, 'guard:command:' .. name, rate.max, rate.windowMs) then
             local detail = 'rate ' .. tostring(rate.max) .. '/' .. tostring(rate.windowMs)
-            if mode == 'enforce' then
+            local isBypassed, via = AeternaGuard.bypassed(numeric, 'command')
+            if isBypassed then
+                writeRecord('command', numeric, 'bypassed', detail .. ' via ' .. via, name, mode)
+            elseif mode == 'enforce' then
                 writeRecord('command', numeric, 'blocked', detail, name, mode)
                 tell(numeric, localeOr('guard.command.slow', 'That command was used too often. Wait a moment and try again.'))
                 return
+            else
+                writeRecord('command', numeric, 'recorded', detail, name, mode)
             end
-            writeRecord('command', numeric, 'recorded', detail, name, mode)
         end
 
         handler(numeric, args)

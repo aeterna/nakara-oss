@@ -6,6 +6,37 @@ All notable changes to `nakara_rongroi` are documented here. The format follows
 
 ## Unreleased
 
+## [0.3.0] - 2026-12-09
+
+Other server resources, such as a runtime anticheat, can now ask for a PC check (README, "Bridge for other server resources"). The
+player still pairs and agrees in Rongroi Connect every time, and nothing bans, kicks or scores anyone. Envelopes and
+pairing codes are unchanged, so Connect 0.2.0 and later keep working. Tested in game on FXServer Legacy and Enhanced
+(b182) with Connect and the 0.17.0 scanner, 2026-12-08.
+
+### Added
+
+- `exports.nakara_rongroi:requestCheck(src, reason, policy?)` opens a case for a player and shows them their pairing
+  code. It returns `{ ok = true, caseId, expiresAt }` or `{ ok = false, code }` with `no-player`, `case-open`,
+  `bad-reason`, `bad-policy`, `rate-limited`, `not-configured` or `case-not-opened`. At most 5 calls per resource in
+  10 seconds; a player with an open case is refused, not replaced. `policy` goes through the same checks as the
+  Policy screen, and the server name always comes from the saved settings or `server.cfg`, never from the caller.
+- Server-local events `nakara_rongroi:caseOpened(caseId, info)` (from the staff panel and from `requestCheck`) and
+  `nakara_rongroi:caseSubmitted(caseId, summary)`; `summary` holds counts only (`found`, `notFound`, `unmeasured`,
+  `declined`, `submittedAt`).
+- The case list and case view show why a case was opened (`reason`, cut to 80 characters in the list) and who opened
+  it; a case opened by a resource shows "Resource: <name>".
+- Policy share code: the Policy screen shows an `rrp1.` code of the scan profile, collectors and elevation, without the
+  server name. Pasting a code fills the form; staff still press Save. A code that is malformed, too long or names an
+  unknown profile is refused with a message.
+- `docs/with-a-runtime-anticheat.md`: calling `requestCheck` from an anticheat's flag event and following the case
+  events, with what not to do with the counts.
+
+### Fixed
+
+- A ticket's `ttlMs` above one hour is refused, the same limit as the panel (60 s to 1 h).
+- When making the pairing code or storing the case fails, `openCase` leaves no case and no Relay registration behind,
+  so the same case id can be opened again.
+
 ## [0.2.0] - 2026-11-22
 
 Easy adoption (aeterna-rongroi ADR 0097, Kit ADR 0001 section 14). A Kit with no relay convars still issues `rr1.`

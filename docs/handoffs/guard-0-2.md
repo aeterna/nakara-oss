@@ -1,0 +1,83 @@
+# Handoff — `aeterna_guard` 0.2 staff tooling (plan O)
+
+Written by: Claude Code - Claude Opus 5.5 · 2026-12-08 · plan: the owner's plan doc (plan O) · spec: [`docs/specs/aeterna_guard.md`](../specs/aeterna_guard.md) § 0.2 additions
+
+## Status now
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| G0 (Q1–Q5) | owner answered 2026-12-08, every recommendation | plan doc |
+| O1 bypass (ACE · framework group · exemption) | live-tested on Qbox b180 2026-12-08 (ACE, exemption); ESX group path not live-tested (see Live test) | specs `lib_bypass_spec.lua`, `server_bypass_spec.lua`, core `fw_*_spec.lua` |
+| O2 exemptions (`aeterna_guard_exempt`, exports) | live-tested on Qbox b180 2026-12-08 | `server_exempt_spec.lua` |
+| O3 `fivem-devkit guard-migrate` | code on `feat/guard-o-w1` | `test/commands/guard-migrate.test.js` |
+| O4 entity model allowlist (`entity_model`) | live-tested on Qbox b180 2026-12-08 | `server_limits_spec.lua` |
+| W2 (O5–O8), W3 (O9–O11) | not started | plan doc |
+
+Every code commit carries `Delegated-Run:`; review: Q3 by a second model found one blocker (the library read the
+caller resource's global `Config` for group bypass), fixed in `03911f2` before the PR.
+
+## Short rules for other sessions
+
+- The guard library (`@aeterna_guard/lib/server.lua`) runs inside other resources: it must never read `Config`; ask
+  the guard resource through an export (`groupBypass`, `isExempt`, `exempt`).
+- A bypass never skips a fake source, a schema failure, an event's own ACE or a command tier.
+- New checks start in `observe` (owner, 2026-12-08, Q2).
+- Nothing in this package may hold a heuristic, tuned threshold, identity check or ban (ADR 0007 decision 3). A ban
+  package (`aeterna_sanction`) is not in this plan (owner, Q3).
+- Public copy never names the paid competitor; say "paid runtime anticheat" (owner, Q4).
+
+## Owner's open items
+
+- Merge the PR into `dev` (and later `dev` → `main` for release 0.2.0, plan O11).
+- ESX group bypass live test, once ESX Legacy runs on Lua 5.5 (b180+): `exports.aeterna_core:fw_group(src)` returns
+  the player's group and `Config.bypass.groups` lets that group through (see Live test).
+- Decide the default `Config.entity.perPlayer` (30 per 10 s) before anyone runs `entity` in `enforce`: one player on
+  Qbox went over it 1,172 times in 8 minutes from ambient population alone (see Live test). This is the 0.1 default,
+  not a 0.2 change.
+
+## Live test (2026-12-08, branch `8cc4161`)
+
+Method: `docs/maintainers/live-test.md`. Servers on pik-windows: `aeterna-p3-qbox` (:30150, FXServer b180, Qbox) and
+`aeterna-esx-test` (:30160, b177, ESX Legacy reporting 1.16.3). Test copies only: `aeterna_core` + `aeterna_guard` from
+the branch, a throwaway diagnostics resource `gdiag` and the `p3run` console runner, guard config set to
+`bypass.groups = { admin = { '*' } }`, `exempt.resources = { 'gdiag' }`, `entity.models = { mp_m_freemode_01 = false,
+mp_f_freemode_01 = false, adder = { max = 1, windowMs = 60000 } }`, mode `observe`. The owner was in game on Qbox.
+
+| Time (UTC) | Step | Result |
+| --- | --- | --- |
+| 08:09 | boot, Qbox and ESX (b180) | `aeterna_core`, `aeterna_guard`, `gdiag` started, no script error. ESX itself fails on b180 (Lua 5.5), known |
+| 08:10 | `aeterna_core_selftest`, Qbox | guard rows `event_pipeline`, `modes_default` (with `entity_model`), `audit_record`, `server_cfg`, `world_limits`, `command_tiers` PASS · FAIL 0 |
+| 08:10 / 08:11 | `GetHashKey` vs `GetEntityModel`, b180 and b177 | both signed 32-bit integers: `adder` = `-1216765807` from both; `mp_f_freemode_01` = `-1667301416` |
+| 08:11 | boot, ESX b177 | all started, `[fatal]` 0 · the FiveM client refuses b177 as outdated, so no ESX player could join |
+| 08:32 | `fw_group`, Qbox player | `nil` (Qbox adapter returns nil by design); `groupBypass` `false` |
+| 08:32 | event rate fail, no bypass | blocked (handler ran 1 of 2) |
+| 08:33 | `add_ace group.admin aeterna.guard.bypass.event allow` | `bypassed … via ace`; after `remove_ace`, blocked again |
+| 08:33 | `aeterna_guard_exempt 1 event 1 …` (console) | `grant 60s by console` audit; `isExempt` true; rate fail → `bypassed … via exempt` |
+| 08:33 | `exports.aeterna_guard:exempt` from `gdiag`, Thai reason | `grant 30s by gdiag: live test ทดสอบ`; `exemptions` count 2 |
+| 08:34 | after expiry | `expired` audit for both; `isExempt` false; count 0; rate fail blocked again |
+| 08:35 | client-created `adder` twice (rule max 1) | second: `entity_model … count 2/1` |
+| 08:35 | client-created ped `mp_f_freemode_01` (rule `false`, negative hash) | `entity_model … not allowed` |
+| 08:35 | client-created `zentorno` (unlisted, `count`) | no `entity_model` record |
+| 08:36 | `entity_model` exemption, then the ped again | `entity_model bypassed … not allowed via exempt` |
+
+Seen, not measured further: the player's own ped (`mp_m_freemode_01`, rule `false`) gave no `entity_model` record at
+join; the cause was not measured. Not tested live: the ESX group path (client refuses b177; ESX fails on b180).
+`xPlayer.getGroup` in ESX 1.16 is `function self.getGroup() return self.group end`
+(`es_extended/server/classes/player/base.lua`), which the adapter's `pcall(xPlayer.getGroup, xPlayer)` calls correctly.
+
+Cleanup: test copies restored from backups, `gdiag`, `p3run`, the server.cfg lines and the temporary desktop shortcut
+removed, all three test containers stopped. No rcon was opened.
+
+## Rollback
+
+Revert the squash commit of the PR on `dev`. No storage, KVP key or convar was renamed; the new convar
+`aeterna_guard_mode_entity_model` and config keys default to "change nothing".
+
+## Log
+
+| When | What |
+| --- | --- |
+| 2026-12-08 | G0 answered; spec 0.2 (`23b896b`), core `fw.group` doc (`e3ac44e`) |
+| 2026-12-08 | W1: 5 engineer lanes on agy (L1a `20261208-134642-9871e3`, L1b `20261208-134642-39c84a`, L2 `20261208-134926-d51576` after a `diff-too-large` refusal, L3 `20261208-134517-425d9a`, L4 `20261208-134516-6605d3`) |
+| 2026-12-08 | Integration on `feat/guard-o-w1`; fix runs F1 (`20261208-135134-643850`), F2 (`20261208-135134-99593c`); Q3 review; fix runs G1 (`20261208-135728-9ce67d`), G2 (`20261208-135728-83c3a7`), F3 |
+| 2026-12-08 | Rebased on `dev` (`8cc4161`); live test on Qbox b180 with the owner in game (section Live test) |

@@ -34,9 +34,11 @@ local function fake_player(src, inventory)
         job = { name = 'police', label = 'Police', grade = 2, grade_label = 'Sergeant', onDuty = true },
         money = { money = 100, bank = 500 },
         inventory = inventory or {},
+        group = 'user',
     }
     function player:getName() return self.name end
     function player:getJob() return self.job end
+    function player:getGroup() return self.group end
     function player:getAccount(account) return { money = self.money[account] or 0 } end
     function player:addAccountMoney(account, amount) self.money[account] = (self.money[account] or 0) + amount end
     function player:removeAccountMoney(account, amount) self.money[account] = (self.money[account] or 0) - amount end
@@ -185,5 +187,26 @@ describe('aeterna_core fw esx adapter', function()
             assert.are.same({ false, 'bad_item' }, { fw.item.add(1, name, 1) })
             assert.are.same({ false, 'bad_item' }, { fw.item.remove(1, name, 1) })
         end
+    end)
+
+    it('reads the player group via xPlayer.getGroup() and returns nil when not loaded', function()
+        local player = fake_player(1)
+        player.group = 'admin'
+        local fw = load_fw({ esx = fake_esx({ [1] = player }) })
+        assert.are.equal('admin', fw.group(1))
+        assert.are.equal('admin', exports.aeterna_core:fw_group(1))
+        assert.is_nil(fw.group(2))
+    end)
+
+    it('returns nil when xPlayer.getGroup raises or returns an empty string', function()
+        local player = fake_player(1)
+        function player:getGroup() error('boom') end
+        local fw = load_fw({ esx = fake_esx({ [1] = player }) })
+        assert.is_nil(fw.group(1))
+
+        local emptyPlayer = fake_player(2)
+        emptyPlayer.group = ''
+        local fw2 = load_fw({ esx = fake_esx({ [2] = emptyPlayer }) })
+        assert.is_nil(fw2.group(2))
     end)
 end)

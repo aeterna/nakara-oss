@@ -13,6 +13,8 @@ commands:
   doctor             check a server install (checks arrive in Kit 0.3 lane E)
   safety [paths...]  scan for dangerous code + capability violations (default: config roots)
   scan [folder]      scan a resource folder (checks arrive in Kit 0.3 lane I; default: current directory)
+  guard-migrate <folder> [--patch <file>]
+                     emit a unified diff moving server net events onto AeternaGuard.event
   list               list built-in checks
 
 options:
@@ -27,6 +29,7 @@ const { values, positionals } = parseArgs({
     config: { type: 'string' },
     format: { type: 'string' },
     cwd: { type: 'string' },
+    patch: { type: 'string' },
     help: { type: 'boolean', short: 'h' },
   },
 });
@@ -54,6 +57,13 @@ try {
   } else if (cmd === 'doctor' || cmd === 'scan') {
     result = await commands[cmd]({ cwd, args: rest, format: fmt });
     findings = result.findings;
+  } else if (cmd === 'guard-migrate') {
+    const gmArgs = values.patch !== undefined ? [...rest, '--patch', values.patch] : rest;
+    result = await commands['guard-migrate']({ cwd, args: gmArgs, format: fmt });
+    if (result.diff && values.patch === undefined) process.stdout.write(result.diff);
+    for (const r of result.reported) process.stderr.write(`${r.file}:${r.line}: ${r.reason}\n`);
+    if (result.message) process.stderr.write(`${result.message}\n`);
+    process.exit(result.exitCode);
   } else {
     process.stderr.write(`unknown command: ${cmd}\n\n${USAGE}`);
     process.exit(2);

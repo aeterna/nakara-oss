@@ -96,6 +96,35 @@ Server to client events: `nakara_rongroi:showCode`, `nakara_rongroi:panel:data` 
 `api(1)` adds `getCase`, `listCases`, `deleteCase`, `deletePlayerData` and `getPairingCode`. It never returns the
 private key or an envelope.
 
+## Bridge for other server resources
+
+Any resource on the same server, such as a runtime anticheat, can ask for a PC check without a staff member
+pressing anything. The player still pairs and consents on the Rongroi Connect screen every time, and staff
+see which resource opened the case. Nothing here bans, kicks or scores a player: the case holds evidence only
+(ADR 0002 in aeterna-rongroi).
+
+`exports.nakara_rongroi:requestCheck(src, reason, policy?)`
+
+- `src`: the player's server id, online now.
+- `reason`: plain text up to 200 characters, shown to staff with the case. It is not shown to the player.
+- `policy`: optional. Same shape and checks as a policy saved from the Policy screen. Without it, the saved
+  policy is used.
+- Opens a case for that player and sends them their pairing code (`nakara_rongroi:showCode`), the same as
+  `/rongroi` does. The case records `openedBy` (`resource:<name>`, from `GetInvokingResource()`) and `reason`.
+- Returns a table: `{ ok = true, caseId, expiresAt }`, or `{ ok = false, code }` with `code` one of `no-player`,
+  `case-open` (the player already has an open case), `bad-reason`, `bad-policy`, `rate-limited`, `not-configured`
+  (no public origin or server name) and `case-not-opened`.
+- Rate limit: 5 calls per calling resource per 10 s. A player with an open case gets `case-open`; the case is not replaced.
+
+Examples for wiring it to a runtime anticheat: [docs/with-a-runtime-anticheat.md](docs/with-a-runtime-anticheat.md).
+
+Server-side events (`TriggerEvent`, never sent to clients):
+
+- `nakara_rongroi:caseOpened(caseId, info)`: `info` = `{ src, openedBy, reason, expiresAt }`. `openedBy` is
+  `"staff:<server id>"` for a case opened from the panel.
+- `nakara_rongroi:caseSubmitted(caseId, summary)`: after a report is stored. `summary` = `{ found, notFound,
+  unmeasured, declined, submittedAt }`, counts only (all 0 when the player declined). No verdict, score or finding detail; staff read the report in the panel.
+
 ## Capabilities
 
 From [`oss.json`](oss.json): SetHttpHandler paths `policy/*`, `report` and `report/chunk`; the convar read
