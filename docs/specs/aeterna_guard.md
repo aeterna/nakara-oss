@@ -724,3 +724,75 @@ below prints lines for the owner to paste and restart.
 21. Presets: each preset prints the table's lines; `entity` / `entity_model` observe in all three.
 22. Export / import: round trip equals the running values; wrong prefix, bad base64, bad JSON, unknown key, wrong
     type, out-of-range value and an over-long code each refused with the key named; import changes no convar.
+
+## 0.2 additions, wave 3 (O9–O10)
+
+Written by: Claude Code - Claude Opus 5.5 · status: spec, 2026-12-09 · owner decisions in chat 2026-12-08: the
+benchmark may use simulated players on a test server (Q5); the comparison page names no other product, only the
+category "paid runtime anticheat" (Q4). Same limits as waves 1–2: no heuristic, no tuned threshold, no identity check,
+no ban, and no new code in `packages/guard`.
+
+### Benchmark kit `tools/guard-bench` (O9)
+
+A dev-only resource like `tools/guard-redteam`: never shipped (release zips are built only from `packages/<name>`), not
+under the devkit's default roots, its own `oss.json` so a scan of `tools/guard-bench` stays clean.
+
+- Folder `tools/guard-bench/guard_bench/`, resource `aeterna_guard_bench`, server only. `fxmanifest.lua` loads
+  `@aeterna_core/import.lua`, `@aeterna_guard/lib/server.lua`, then `server.lua`; dependencies `aeterna_core`,
+  `aeterna_guard`. `README.md` beside the folder (install, commands, how to read the output, what is not measured).
+- Simulated players: the bench builds one guarded wrapper per simulated player with
+  `AeternaGuard._selftestEvent(name, schema, opts, handler, { src = <id>, mode = <mode> })` (the seam the guard's own
+  self-tests use; it builds the same wrapper as `AeternaGuard.event` and registers no net event). Ids start at 60001
+  so they never equal a connected player. The handler counts calls and does nothing else. The wrapper runs the full
+  `guard.event` path: source check, schema (`AeternaCore.validate`), rate limit (`AeternaCore.rateLimit`), and on a
+  failed rate check the audit record (`append`, folding).
+- Schema used for every call: `{ type = 'table', fields = { amount = { type = 'number', integer = true, min = 1,
+  max = 10 }, note = { type = 'string', maxLen = 32 } }, extra = false }`, payload `{ amount = 5, note = 'bench' }`.
+  No `ace`, `near` or `bucket` (they need a real player; see Not measured).
+- Console command `aeterna_guard_bench <players> <seconds> <perSecond> <scenario>` (source 0 only; any other source
+  is ignored), registered with plain `RegisterCommand` and restricted to the console in the handler:
+  - `players` 1–128, `seconds` 5–300, `perSecond` (events per simulated player per second) 1–50.
+  - `scenario` `pass` = rate `{ max = perSecond * 2, windowMs = 1000 }` so every call passes; `flood` = rate
+    `{ max = 1, windowMs = 60000 }` in `observe` so every call after the first fails the rate check and writes (folds
+    into) an audit record. Mode is `observe` in both, so nothing is blocked and no player is dropped.
+  - A run uses one `CreateThread` loop that wakes every 50 ms (`Wait(50)`) and fires `players * perSecond / 20` calls
+    spread round-robin over the players (fractions carried to the next tick). Around each tick's batch it reads
+    `os.clock()` before and after and adds the difference to the run's CPU total; it also counts calls and the worst
+    single tick.
+  - One run at a time; a second command while a run is active prints `busy` and does nothing.
+- Output (console `print`, one line each, prefix `[aeterna_guard_bench]`):
+  - start: `start players=<n> seconds=<s> perSecond=<r> scenario=<pass|flood>`
+  - end: `result players=<n> perSecond=<r> scenario=<s> calls=<c> handled=<h> cpu_ms=<total> ms_per_s=<total/seconds>
+    us_per_call=<total*1000/calls> worst_tick_ms=<max> ticks=<t>`, numbers with 3 decimals.
+  - `ms_per_s` is the figure to compare with a resource monitor reading (milliseconds of CPU the guard path used per
+    second of wall time).
+- A second command `aeterna_guard_bench_micro <calls>` (console only, 1,000–1,000,000) runs `calls` calls of the `pass`
+  scenario for one simulated player in one go, without waiting, and prints `micro calls=<c> cpu_ms=<t>
+  us_per_call=<t*1000/c>`. It blocks the server thread while it runs; the README says to use it only on a test server.
+- Not measured (README states it): `ace`, `near`, `bucket` checks (they call natives for a real player), the explosion,
+  entity and money checks (driven by game events and framework calls that a bench cannot fake without clients), and
+  network cost. Client edition (Legacy or Enhanced) does not change these numbers: everything measured runs in the
+  server's Lua runtime.
+- `oss.json`: `registeredCommands` `aeterna_guard_bench`, `aeterna_guard_bench_micro`; everything else empty.
+- Tests: `tools/guard-bench/spec/` is not run by CI (tools are outside `npm run test:lua`); the bench's own logic that
+  can be tested without FXServer (argument parsing and ranges, calls-per-tick carry, result line format) lives in a
+  pure module `tools/guard-bench/guard_bench/logic.lua` loaded by `server.lua`, with busted specs in
+  `tools/guard-bench/spec/logic_spec.lua` that the README tells you to run with `busted tools/guard-bench/spec`.
+
+Published result: the guard README gains a section "Performance" with a table (players 1 / 32 / 64 at `perSecond` 2
+and 10, both scenarios, plus the micro figure), the FXServer build and machine it ran on, the date, and the command
+lines to repeat it. Numbers come only from a run on a real FXServer (workspace AGENTS §10).
+
+### Docs (O10)
+
+- Guard README section "Blocked because X → fix" (`ถูกบล็อกเพราะ X → แก้แบบนี้`): one row per check (`event` with each
+  detail word — `bad source`, schema error, `ace`, `rate`, `far`, `bucket` —, `explosion`, `entity`, `entity_model`,
+  `money`, `command`, `watchdog`), columns: what the audit line says, what it means, what an owner changes (config key,
+  mode convar, bypass ACE, `aeterna_guard_exempt`). Written from the `guard.why.reason.*` / `guard.why.fix.*` sentences
+  so the README and `aeterna_guard_why` say the same thing.
+- New page `docs/guard-is-not-an-anticheat.md` (English, Thai summary at the top): what Guard checks (what reaches the
+  server), what it does not (client-side cheats), what to run beside it (a paid runtime anticheat, the server's own
+  staff tools, the devkit `guard-required` lint), and why Guard is free and open: no cloud, no licence key, no
+  automatic changes to other resources, observe before enforce. It names no other product. Linked from the guard
+  README's Honest limits and from the kit README.
+- Both are public copy: the owner reviews them in the PR (AGENTS §6).
