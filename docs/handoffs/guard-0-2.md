@@ -17,6 +17,7 @@ Written by: Claude Code - Claude Opus 5.5 · 2026-12-08 · plan: the owner's pla
 | O8 Tickets guard counts page · Discord digest | migration `0003` applied on real Postgres 17 2026-12-08; page and digest not live-tested (needs the Tickets stack, bot token and a test webhook) | `tickets` vitest (`pulse-guard.test.ts`, `guard-alerts.test.ts`, web `guard.test.tsx`), migration `0003_guard_alerts` |
 | O9 benchmark kit + numbers | kit `tools/guard-bench` (engineer run `20261209-185028-b6d65a`); measured 2026-12-09 on P3 Qbox (fxserver-enhanced b180), numbers in the guard README § Performance | `tools/guard-bench/spec/logic_spec.lua` (busted 14/0, not in CI) |
 | O10 docs | guard README "Blocked because X → fix"; `docs/guard-is-not-an-anticheat.md` (names no product; brand scan 0 hits) | owner reviews the wording in the PR |
+| O12 repeat counter (flood cost) | owner chose 2026-12-09 to fix before 0.2.0; engineer runs `20261209-200435-1cafce` (code) · `20261209-201136-9eb0b7` (Q3 amendments) · two spec-only fixes; Q3 by a second model twice (round 2: no defects); re-measured on P3 Qbox b180, guard README § Performance updated | `o12_repeats_spec.lua` |
 | O11 release 0.2.0 | not started | owner's `dev` → `main` merge |
 
 Every code commit carries `Delegated-Run:`; review: Q3 by a second model found one blocker (the library read the
@@ -178,7 +179,7 @@ result players=64 perSecond=10 scenario=flood calls=19200 handled=19200 cpu_ms=3
 
 Findings for the owner:
 
-1. **The `flood` path costs about 10× the `pass` path** (163–258 µs against 15–38 µs per call at 32–64 players).
+1. **Fixed by O12 (see § Benchmark after O12).** ~~The `flood` path costs about 10× the `pass` path~~ (163–258 µs against 15–38 µs per call at 32–64 players).
    A rate-limited call in `observe` writes a record through the `append` export, then folding scans recent records and
    the record is logged. One client sending 1,000 guarded events a second would cost the server about 0.2 s of CPU
    per second (estimate from the measured per-call figure, not measured directly). Possible follow-up: count repeats
@@ -187,6 +188,50 @@ Findings for the owner:
 2. **`AeternaCore.rateLimit` scans every timestamp in the window on each call**, so a limit with a large `max` costs
    more per call (micro run: 147 µs per call with 100,000 entries). With the default limits (`event` 10, `command` 5 per 10 s) a window holds at most 5–10
    entries per player.
+
+## Benchmark after O12 (2026-12-09, branch `feat/guard-o-flood`)
+
+Same server, commands and kit as § Benchmark. Two runs: `0efefcd` (repeat counter without the Q3 amendments) and
+`8125252` (final, numbers in the README). The amendments put `cleanText` of subject and detail in the cache key, which
+costs part of the gain (64×10 `flood`: 34.6 ms/s at `0efefcd`, 49.7 at `8125252`). A cheaper key (truncate only) is a
+possible follow-up; the owner decides. The micro figure (137–158 µs) is the rate-limit window scan of finding 2,
+not changed here.
+
+Final `8125252` (prefix removed):
+
+```text
+micro calls=100000 cpu_ms=13741.459 us_per_call=137.415
+result players=1 perSecond=2 scenario=pass calls=60 handled=60 cpu_ms=11.733 ms_per_s=0.391 us_per_call=195.550 worst_tick_ms=0.145 ticks=600
+result players=32 perSecond=2 scenario=pass calls=1920 handled=1920 cpu_ms=66.407 ms_per_s=2.214 us_per_call=34.587 worst_tick_ms=1.276 ticks=600
+result players=64 perSecond=2 scenario=pass calls=3840 handled=3840 cpu_ms=171.501 ms_per_s=5.717 us_per_call=44.662 worst_tick_ms=73.447 ticks=600
+result players=1 perSecond=10 scenario=pass calls=300 handled=300 cpu_ms=26.227 ms_per_s=0.874 us_per_call=87.423 worst_tick_ms=0.311 ticks=600
+result players=32 perSecond=10 scenario=pass calls=9600 handled=9600 cpu_ms=173.001 ms_per_s=5.767 us_per_call=18.021 worst_tick_ms=2.614 ticks=600
+result players=64 perSecond=10 scenario=pass calls=19200 handled=19200 cpu_ms=294.663 ms_per_s=9.822 us_per_call=15.347 worst_tick_ms=5.788 ticks=600
+result players=1 perSecond=2 scenario=flood calls=60 handled=60 cpu_ms=23.792 ms_per_s=0.793 us_per_call=396.533 worst_tick_ms=2.411 ticks=600
+result players=32 perSecond=2 scenario=flood calls=1920 handled=1920 cpu_ms=313.530 ms_per_s=10.451 us_per_call=163.297 worst_tick_ms=20.986 ticks=600
+result players=64 perSecond=2 scenario=flood calls=3840 handled=3840 cpu_ms=513.693 ms_per_s=17.123 us_per_call=133.774 worst_tick_ms=22.766 ticks=600
+result players=1 perSecond=10 scenario=flood calls=300 handled=300 cpu_ms=76.023 ms_per_s=2.534 us_per_call=253.410 worst_tick_ms=2.703 ticks=600
+result players=32 perSecond=10 scenario=flood calls=9600 handled=9600 cpu_ms=842.121 ms_per_s=28.071 us_per_call=87.721 worst_tick_ms=13.723 ticks=600
+result players=64 perSecond=10 scenario=flood calls=19200 handled=19200 cpu_ms=1492.120 ms_per_s=49.737 us_per_call=77.715 worst_tick_ms=15.387 ticks=600
+```
+
+Intermediate `0efefcd`:
+
+```text
+micro calls=100000 cpu_ms=15781.711 us_per_call=157.817
+result players=1 perSecond=2 scenario=pass calls=60 handled=60 cpu_ms=12.856 ms_per_s=0.429 us_per_call=214.267 worst_tick_ms=0.457 ticks=600
+result players=32 perSecond=2 scenario=pass calls=1920 handled=1920 cpu_ms=67.253 ms_per_s=2.242 us_per_call=35.028 worst_tick_ms=1.214 ticks=600
+result players=64 perSecond=2 scenario=pass calls=3840 handled=3840 cpu_ms=91.708 ms_per_s=3.057 us_per_call=23.882 worst_tick_ms=2.232 ticks=600
+result players=1 perSecond=10 scenario=pass calls=300 handled=300 cpu_ms=26.477 ms_per_s=0.883 us_per_call=88.257 worst_tick_ms=0.655 ticks=600
+result players=32 perSecond=10 scenario=pass calls=9600 handled=9600 cpu_ms=169.810 ms_per_s=5.660 us_per_call=17.689 worst_tick_ms=1.061 ticks=600
+result players=64 perSecond=10 scenario=pass calls=19200 handled=19200 cpu_ms=272.508 ms_per_s=9.084 us_per_call=14.193 worst_tick_ms=5.186 ticks=600
+result players=1 perSecond=2 scenario=flood calls=60 handled=60 cpu_ms=23.266 ms_per_s=0.776 us_per_call=387.767 worst_tick_ms=3.594 ticks=600
+result players=32 perSecond=2 scenario=flood calls=1920 handled=1920 cpu_ms=245.635 ms_per_s=8.188 us_per_call=127.935 worst_tick_ms=2.626 ticks=600
+result players=64 perSecond=2 scenario=flood calls=3840 handled=3840 cpu_ms=392.119 ms_per_s=13.071 us_per_call=102.114 worst_tick_ms=4.384 ticks=600
+result players=1 perSecond=10 scenario=flood calls=300 handled=300 cpu_ms=61.354 ms_per_s=2.045 us_per_call=204.513 worst_tick_ms=0.889 ticks=600
+result players=32 perSecond=10 scenario=flood calls=9600 handled=9600 cpu_ms=615.307 ms_per_s=20.510 us_per_call=64.094 worst_tick_ms=10.531 ticks=600
+result players=64 perSecond=10 scenario=flood calls=19200 handled=19200 cpu_ms=1038.683 ms_per_s=34.623 us_per_call=54.098 worst_tick_ms=14.931 ticks=600
+```
 
 ## Rollback
 
@@ -211,3 +256,4 @@ Revert the squash commit of the PR on `dev`. No storage, KVP key or convar was r
 | 2026-12-08 | Paused by the owner; resume steps in section Resume here |
 | 2026-12-09 | #135 merged (`ac82330`); W2 rebased, local CI green (Mac + win), README/changelog for O5–O7, PR #140 opened |
 | 2026-12-09 | #140 merged (`c42735f`). W3: spec O9–O10 (`41e0eac`), bench kit L9 `20261209-185028-b6d65a` (first try refused: branch not pushed), O10 docs, benchmark on P3 Qbox 11:55–12:06 server-log time (14 runs; 2 repeated after `busy`), server restored |
+| 2026-12-09 | #142 merged (`2fc5171`). Owner chose to fix the flood cost before 0.2.0: spec O12 (`f1b35fb`), runs `20261209-200435-1cafce` + `20261209-200720-6f390c` (test), Q3 (4 findings) → amendments spec (`f6525a7`), runs `20261209-201136-9eb0b7` + `20261209-202319-a7969c` (test), Q3 round 2 no defects; bench twice on P3 Qbox, server restored |

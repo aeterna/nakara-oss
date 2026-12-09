@@ -6,6 +6,11 @@ All notable changes to `aeterna_guard` are documented here. The format follows
 
 ## [Unreleased]
 
+- Repeat counter (spec § 0.2 additions: repeat counter, O12): a repeat of a record the library wrote within 10 s
+  adds to a count sent once a second through the new export `bump`, instead of building a record and calling `append`
+  each time. Records, ids, drop texts and `aeterna_guard_why` are unchanged; a drop always writes its own record. The
+  `flood` benchmark row at 64 players × 10 events/s went from 104.5 to 49.7 ms/s. Agent: AGY CLI -
+  gemini-4-hydrogen-medium (code) · Claude Code - Claude Opus 5.5 (spec, README, changelog).
 - Staff tooling (spec § 0.2): bypass of a failed mode check through the ACE `aeterna.guard.bypass[.<check>]`, a
   framework group (`Config.bypass.groups`, ESX through `AeternaCore.fw.group`) or a temporary exemption
   (`aeterna_guard_exempt`, exports `exempt` / `isExempt` / `exemptions` / `unexempt`); bypassed failures are recorded

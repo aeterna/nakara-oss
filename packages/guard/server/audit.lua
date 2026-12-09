@@ -288,6 +288,28 @@ function GuardAudit.append(raw)
     return record.id
 end
 
+function GuardAudit.bump(id, n)
+    if type(id) ~= 'string' or id == '' then
+        return false
+    end
+    if type(n) ~= 'number' or n ~= n or n == math.huge or n == -math.huge
+        or math.floor(n) ~= n or n < 1 or n > 1000000 then
+        return false
+    end
+    local current = now()
+    for i = #records, 1, -1 do
+        if records[i].id == id then
+            local delta = current - records[i].at
+            if delta < 0 or delta > FOLD_SECONDS then
+                return false
+            end
+            records[i].count = (records[i].count or 1) + n
+            return true
+        end
+    end
+    return false
+end
+
 function GuardAudit.get(id)
     if type(id) ~= 'string' or id == '' then
         return nil
@@ -307,6 +329,9 @@ end)
 if exports ~= nil then
     exports('append', function(raw)
         return GuardAudit.append(raw)
+    end)
+    exports('bump', function(id, n)
+        return GuardAudit.bump(id, n)
     end)
     exports('record', function(id)
         return GuardAudit.get(id)

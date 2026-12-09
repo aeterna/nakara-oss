@@ -801,3 +801,74 @@ lines to repeat it. Numbers come only from a run on a real FXServer (workspace A
   automatic changes to other resources, observe before enforce. It names no other product. Linked from the guard
   README's Honest limits and from the kit README.
 - Both are public copy: the owner reviews them in the PR (AGENTS §6).
+
+## 0.2 additions: repeat counter in the library (O12)
+
+Written by: Claude Code - Claude Opus 5.5 · status: spec, 2026-12-09 · owner decision in chat 2026-12-09: fix before
+0.2.0. Why: the benchmark (§ Benchmark kit, guard README § Performance) measured a rate-limited call in `observe` at
+163–258 µs against 15–38 µs for a passing call, because every failed call builds a record (player name, license,
+six text cleans), calls the `append` export, and the guard resource scans recent records to fold it. A client that
+floods one event makes the server do that work per event. No change to what a record contains, to ids, to folding
+rules seen by staff, or to drops.
+
+### Library side (`packages/guard/lib/server.lua`)
+
+- A local table `repeats` keyed by `check .. '\0' .. src .. '\0' .. subject .. '\0' .. detail .. '\0' .. action ..
+  '\0' .. mode` (raw values, before `cleanText`). Entry: `{ id = string, at = seconds, pending = integer, timer =
+  boolean }`.
+- At the top of `writeRecord`, before any native call or `cleanText`:
+  - `action == 'dropped'` → never use the table (a drop always writes its own record and gets its own id).
+  - If an entry exists, `entry.id` is a string, and `AeternaCore.time.now() - entry.at` is between 0 and 10 (the guard's
+    fold window, § Audit), add 1 to `entry.pending`, schedule a flush if `entry.timer` is false, and return `entry.id`.
+    Nothing else runs: no record is built and no export is called.
+  - Otherwise build and write the record as today. When `append` returns a string id, store
+    `{ id = id, at = <the record's at>, pending = 0, timer = false }` under the key, replacing an expired entry. When the
+    event fallback is used (no id), store nothing.
+- Flush: `SetTimeout(1000, fn)` sets `entry.timer = true`; when it fires it calls
+  `exports.aeterna_guard:bump(entry.id, entry.pending)` under `pcall` if `pending > 0`, then sets `pending = 0` and
+  `timer = false`. So repeats of one record cost at most one export call per second. When `SetTimeout` is not a
+  function, flush at once in the same call instead (counts stay right, cost is not reduced).
+- Size: before inserting a new key, if the table holds 512 keys, remove every entry older than 10 s whose `pending` is
+  0 and `timer` is false; if it still holds 512, do not cache this key (write normally). The table never grows past 512.
+- `AeternaGuard.reloadModes()` does not clear the table (the mode is part of the key).
+
+### Guard side (`packages/guard/server/audit.lua`)
+
+- `GuardAudit.bump(id, n)`: `n` must be an integer 1–1,000,000 and `id` a record still in the ring buffer; adds `n` to
+  that record's `count` (default 1) and returns `true`; anything else returns `false` and changes nothing. No log line,
+  no `aeterna_guard:violation` event (a folded repeat never fired one either).
+- Export `bump(id, n)` → same, any invoker (like `append`).
+
+### Review amendments (O12, Q3 2026-12-09)
+
+- **Bump follows the guard's fold window.** `GuardAudit.bump(id, n)` also returns `false` (and changes nothing) when
+  `AeternaCore.time.now() - record.at` is below 0 or above 10, the same window `foldIndexOf` uses. So a repeat is never
+  counted into a record that `append` would no longer fold into (two resources that share a record, or a record the
+  guard wrote earlier than the library cached it).
+- **A refused bump re-appends, so no repeat is lost.** The cache entry keeps a copy of the record it wrote
+  (`entry.record`). When the flush gets `false` or a pcall error from `bump`: copy `entry.record`, set `at` to now, call
+  `append` with it; on a string id, store it as `entry.id`, set `entry.at` to now, and if `pending > 1` call
+  `bump(newId, pending - 1)` once (the append itself counts one). On a second failure, or when `append` returns no id,
+  drop the entry from the table (and fix the key count); the next `writeRecord` writes normally.
+- **Key from cleaned text.** The key uses `cleanText(subject, 96)` and `cleanText(detail, 200)` (what the record holds),
+  so a long caller string cannot make a long key.
+- **Prune at most once per second.** When the table is full, `pruneRepeats` runs only if at least 1 s (by
+  `AeternaCore.time.now()`, seconds; so "a different second") has passed since the last prune; otherwise the new key is
+  not cached. A flood of distinct keys does not cost a 512-entry scan per call.
+
+Tests for the amendments (added to test 23/24): `bump` refuses a record older than 10 s; a flush whose `bump` returns
+`false` appends a fresh record and bumps it by `pending - 1` (total count right); a second failure drops the entry and
+the next call calls `append`; two keys whose `detail` differs only past 200 characters share an entry; with a full table
+of fresh keys, a burst of distinct keys within one second calls the prune scan at most once.
+
+### Tests (O12)
+
+23. Library: two identical `audit` calls within 10 s call `append` once and return the same id; the second call reads
+    no player native (`GetPlayerName`, identifiers); after the clock passes 10 s the next call calls `append` again;
+    different `detail`, `action` or `mode` are separate keys; `dropped` always calls `append`; when `append` is missing
+    (event fallback) nothing is cached; pending repeats are sent with one `bump(id, n)` after 1 s with the right `n`;
+    a second burst after the flush schedules a new flush; the 512-key cap.
+24. Guard: `bump` adds to `count`; refuses an unknown id, `n` of 0, a negative, a fraction, a non-number, and over
+    1,000,000.
+25. Benchmark re-run on a real FXServer (same commands as § Benchmark kit); the guard README § Performance is updated
+    with the new `flood` figures.
