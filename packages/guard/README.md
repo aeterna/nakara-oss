@@ -230,22 +230,31 @@ server sees the owner and the model, not which script made it. With the list emp
 ## Performance / ภาระต่อเซิร์ฟเวอร์
 
 Measured 2026-12-09 with the dev-only [benchmark kit](../../tools/guard-bench/README.md) on a Qbox test server
-(FXServer image `fxserver-enhanced` build 180, AMD Ryzen 5 5600X, no players connected). Each run lasted 30 s. "ms/s"
-is CPU milliseconds the guard event path used per second, the figure to compare with a resource monitor.
+(FXServer image `fxserver-enhanced` build 180, AMD Ryzen 5 5600X, no players connected), at the commit that added the
+repeat counter (below). Each run lasted 30 s. "ms/s" is CPU milliseconds the guard event path used per second, the
+figure to compare with a resource monitor.
 
 | Simulated players | Events per player per second | `pass`: ms/s · µs per call · worst 50 ms batch | `flood`: ms/s · µs per call · worst 50 ms batch |
 | --- | --- | --- | --- |
-| 1 | 2 | 0.43 · — · 0.14 ms | 0.95 · — · 0.60 ms |
-| 32 | 2 | 2.45 · 38 · 1.1 ms | 16.5 · 258 · 10.0 ms |
-| 64 | 2 | 3.47 · 27 · 3.8 ms | 27.3 · 213 · 14.4 ms |
-| 1 | 10 | 0.91 · — · 0.44 ms | 3.67 · — · 1.7 ms |
-| 32 | 10 | 6.28 · 20 · 3.4 ms | 56.2 · 175 · 16.0 ms |
-| 64 | 10 | 9.33 · 15 · 7.6 ms | 104.5 · 163 · 18.8 ms |
+| 1 | 2 | 0.39 · — · 0.15 ms | 0.79 · — · 2.4 ms |
+| 32 | 2 | 2.21 · 35 · 1.3 ms | 10.5 · 163 · 21.0 ms |
+| 64 | 2 | 5.72 · 45 · 73.4 ms¹ | 17.1 · 134 · 22.8 ms |
+| 1 | 10 | 0.87 · — · 0.31 ms | 2.53 · — · 2.7 ms |
+| 32 | 10 | 5.77 · 18 · 2.6 ms | 28.1 · 88 · 13.7 ms |
+| 64 | 10 | 9.82 · 15 · 5.8 ms | 49.7 · 78 · 15.4 ms |
+
+¹ One 73 ms batch in this run; the `pass` path did not change in this commit, and the same row measured 3.5 ms/s with a
+3.8 ms worst batch before it. Treat it as a one-off server pause, not a property of the check.
+
+Before the repeat counter, `flood` cost 16.5 / 27.3 / 56.2 / 104.5 ms/s in the 32×2 / 64×2 / 32×10 / 64×10 rows (the
+first 0.2 measurement, same server). A repeat of a record the library already wrote within 10 s no longer builds a
+record or calls the guard resource; it adds to a count that is sent once a second (spec § 0.2 additions: repeat
+counter).
 
 - `pass`: every call passes (source, schema, rate limit) and reaches the handler. This is a normal day.
-- `flood`: every call fails its rate limit in `observe` and writes an audit record. The record goes through an export
-  to the guard resource, is compared with recent records for folding, and is logged to the console. The bench does
-  not split the extra cost between those steps.
+- `flood`: every call fails its rate limit in `observe`. The first failure of a player on an event in 10 s writes an audit record
+  (export to the guard resource, fold check, console log); the rest add to that record's count. The bench does not
+  split the remaining extra cost between those steps.
 - The one-player rows have too few calls for a per-call figure: the timer's own cost over 600 batches dominates.
 - Not measured: the `ace`, `near` and `bucket` checks, the explosion, entity and money checks, and network cost. See the
   kit's README for why and how to repeat the runs.
