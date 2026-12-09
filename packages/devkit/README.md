@@ -10,6 +10,7 @@ Tooling for FiveM resource authors and server owners:
 - **`safety`** — scans any resource for dangerous code (dynamic `load`, OS commands, secret convar
   reads, ACE grants, obfuscation, binaries) and checks the code against its declared capabilities
   (`oss.json`). Run it on anything before you install it. See [docs/safety.md](docs/safety.md).
+- **`guard-migrate`** — emits a unified diff moving server net events onto `AeternaGuard.event`. See [docs/guard-migrate.md](docs/guard-migrate.md).
 - **busted harness** — FiveM native stubs + a resource loader so you can unit-test resource Lua
   offline. See [busted/README.md](busted/README.md).
 

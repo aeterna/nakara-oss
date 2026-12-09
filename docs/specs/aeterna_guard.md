@@ -49,6 +49,7 @@ add_principal group.admin group.mod
 A server owner's own resource uses the library with:
 
 ```lua
+server_script '@aeterna_core/import.lua'        -- the library uses AeternaCore; load it first
 server_script '@aeterna_guard/lib/server.lua'   -- defines the global AeternaGuard in that resource
 ```
 
@@ -447,3 +448,168 @@ All busted cases pass, the red-team script rejects every bad call, `fivem-devkit
 over-declared items, `check-kit-graph` accepts the single edge to `aeterna_core`, the smoke steps pass on both test
 servers, the eight self-tests report PASS or MOCK, the README carries the honest limits and the `server.cfg` block,
 and the maintainer has recorded the private-code comparison in the handoff (ADR 0007 decision 1).
+
+## 0.2 additions (staff tooling)
+
+Written by: Claude Code - Claude Opus 5.5 · status: spec, 2026-12-08 · owner G0 (Q1–Q5) passed in chat 2026-12-08
+
+0.2 adds tools for the staff who run Guard, not new detection. Nothing in this section adds a heuristic, a threshold
+tuned against an attack, an identity check or a ban (ADR 0007 decision 3). Every new check starts in `observe`
+(owner, 2026-12-08, Q2). Lanes: O1 bypass (L1a core, L1b guard library), O2 exemptions (L2), O3 `guard-migrate`
+codemod (L3), O4 entity model allowlist (L4). Each lane owns only the files listed under it.
+
+### Check catalogue (O1)
+
+The names below are the only checks a bypass or an exemption can name. A bypass never applies to a fake source, a
+payload that fails its schema, an ACE check (`opts.ace`) or a command tier: those stay enforced for everyone.
+
+| Check | What a bypass skips |
+| --- | --- |
+| `event` | `guard.event` checks 4–5 (rate, distance, bucket) |
+| `explosion` | explosion count and blocked types |
+| `entity` | the per-player entity count |
+| `entity_model` | the per-model allowlist (O4) |
+| `money` | `guard.money` caps (`perCall`, `perWindow`) |
+| `command` | the command rate limit of an allowed caller |
+
+`entity_model` is a new mode check: convar `aeterna_guard_mode_entity_model` (inherits `aeterna_guard_mode`), listed by
+`aeterna_guard_status`, `mode('entity_model')` and the `modes_default` self-test. The library's `MODE_CHECKS` and its
+literal convar reads gain this one entry.
+
+### Bypass (O1)
+
+A player is bypassed for a check when any one of these is true, tested in this order:
+
+1. ACE: `AeternaCore.can(src, 'aeterna.guard.bypass.<check>')`. ACE is hierarchical, so
+   `add_ace group.admin aeterna.guard.bypass allow` covers every check.
+2. Framework group: `exports.aeterna_guard:groupBypass(src, check)` is `true`. That export (in the guard resource,
+   `server/bypass.lua`) reads Guard's own `Config.bypass.groups[<group>]` (the check or `'*'`), where `<group>` comes
+   from `exports.aeterna_core:fw_group(src)` (L1a below). Called through `pcall`; an error or `nil` means not
+   bypassed. **The library never reads `Config`:** it runs inside other resources, where the global `Config` is that
+   resource's own table (found in Q3 review, 2026-12-08).
+3. Exemption: `exports.aeterna_guard:isExempt(src, check)` is `true` (O2). Called through `pcall`; a missing export
+   (O2 not installed yet) means not bypassed.
+
+Rules:
+
+- The bypass is looked up only after a check has failed, never on the normal path, so a player who passes every check
+  costs nothing extra.
+- A bypassed failure is recorded with the new action `bypassed` (audit `action` gains this value; logged at `info`) and
+  `detail` = the normal detail plus ` via ace` / ` via group` / ` via exempt`. The handler runs, the event is not
+  cancelled, the money move is allowed. Folding (identical records within 10 s) applies as for any record.
+- Console (`src == 0`) is never counted by any check, so it needs no bypass.
+- Library API: `AeternaGuard.bypassed(src, check) -> boolean, via` (`via` = `'ace' | 'group' | 'exempt'`), and
+  `AeternaGuard.exempt(src, check, ms, reason)` = a thin call to `exports.aeterna_guard:exempt(...)` (O2), returning its
+  result, or `false, 'unavailable'` when the export is missing. An unknown `check` returns `false` (and for `exempt`,
+  `false, 'check'`).
+- The resource checks (explosion, entity, entity_model, money) call the same `AeternaGuard.bypassed`.
+
+`config.lua` additions (all owned by L1b, read by the other lanes; every value checked at start like the rest):
+
+```lua
+Config.bypass = {
+    -- Framework group -> checks it bypasses, e.g. { admin = { '*' }, mod = { 'event', 'command' } }. Empty by default.
+    groups = {},
+}
+Config.exempt = {
+    maxMs = 3600000,          -- longest exemption, 1 s .. 24 h
+    resources = {},           -- resources (besides aeterna_guard) allowed to call the exempt export; empty = none
+}
+Config.entity.models = {}     -- O4: model name or hash -> { max, windowMs } or false; empty = O4 records nothing
+Config.entity.unlisted = 'count' -- O4: 'count' (only the per-player limit applies) or 'record' (see O4)
+```
+
+#### L1a: `AeternaCore.fw.group(src)` (core, read only)
+
+| Call | Returns | Notes |
+| --- | --- | --- |
+| `AeternaCore.fw.group(src)` | `string` or `nil` | esx: `xPlayer.getGroup()` (verify the name against ESX Legacy 1.16.x in the live test). qbx: `nil`, because Qbox permissions are ACE principals and step 1 already covers them. standalone: `nil`. Never raises; `nil` for a player that is not loaded |
+| export `fw_group(src)` | same | For `aeterna_guard`'s library, which runs in other resources |
+
+Read access only, inside `packages/core/server/fw/**` (ADR 0006). Added to `docs/specs/aeterna_core.md` § fw bridge API
+and to the conformance spec.
+
+### Exemptions (O2)
+
+A temporary bypass of one check for one player, granted by staff, that ends by itself.
+
+| Call (server export of `aeterna_guard`) | Returns | Notes |
+| --- | --- | --- |
+| `exempt(src, check, ms, reason)` | `true, expiresAt` or `false, err` | `err`: `'caller'` (invoking resource is not in `Config.exempt.resources`, or cannot be read: a `nil` invoker is refused; the guard's own command calls the grant function directly, not through the export), `'src'` (not a connected player), `'check'` (not in the catalogue), `'ms'` (not an integer 1000..`Config.exempt.maxMs`), `'reason'` (empty or over 120 UTF-8 characters after `text.clean`). A second grant for the same player and check replaces the first |
+| `isExempt(src, check)` | boolean | Expired grants are removed when looked up |
+| `exemptions(src?)` | array | `{ src, check, expiresAt, reason, by }`, ≤ 50, for `aeterna_guard_audit`-style admin panels |
+| `unexempt(src, check)` | boolean | Same caller rule as `exempt` |
+
+- Command `aeterna_guard_exempt <id> <check> <minutes> <reason…>` (tier `admin`) grants; `aeterna_guard_exempt <id>
+  <check> off` removes; `aeterna_guard_exempt <id>` lists that player's grants. Registered through
+  `AeternaGuard.command`, declared in `oss.json` `registeredCommands`.
+- Every grant, removal and expiry writes an audit record `check = 'exempt'`, `action = 'recorded'`,
+  `subject = <check>`, `detail = 'grant <seconds>s by <resource or staff name>: <reason>'` / `'removed by …'` /
+  `'expired'` (expiry is recorded when found expired, not by a timer).
+- Grants live in memory only: a resource restart or `playerDropped` removes them. Clients can never grant: there is
+  no net event, and exports run only on the server.
+
+### `guard-migrate` codemod (O3, devkit)
+
+`fivem-devkit guard-migrate <resource-folder> [--patch <file>]` prints a unified diff that moves a resource's server
+net events onto `AeternaGuard.event`, for a person to read and apply with `git apply`. It never writes into the
+resource (owner, 2026-12-08, Q1: public in the devkit). `--patch` writes the same diff to a file outside the resource.
+
+- Input: the server-only Lua files the resource's `fxmanifest.lua` lists (`server_script(s)`), found with the safety
+  scanner's existing parser (`netRegistrations` in `packages/devkit/src/safety/rules/util.js`). A registration in a
+  `shared_script` file is reported ("shared script: move the handler to a server file"), never rewritten: the client
+  side has no `AeternaGuard`.
+- Rewritten: `RegisterNetEvent('<literal>', function(<params>) … end)` and `RegisterServerEvent` of the same shape,
+  where the handler is an inline function with 0 or 1 parameter.
+  - 0 parameters → `AeternaGuard.event('<name>', false, {}, function(src) … end)`.
+  - 1 parameter `p` → `AeternaGuard.event('<name>', TODO_SCHEMA_<n>, {}, function(src, p) … end)` plus, once at the top
+    of the file, `local TODO_SCHEMA_<n> = nil -- guard-migrate: describe the payload of '<name>' (aeterna_core § Validation)`.
+    `AeternaGuard.event` returns `false, 'schema'` for `nil`, so the event stays unregistered until a person writes the
+    schema: the diff cannot silently accept every payload.
+  - The body is kept byte for byte; `source` still works inside it. When the body uses the name `src` without
+  declaring it, the event is reported ("handler body uses src"), not rewritten: the new `src` parameter would shadow
+  the outer one.
+- The `TODO_SCHEMA_<n>` locals go after a first `#!` line when the file has one.
+- Reported, not rewritten (one line each, file:line and why): a name built at runtime, 2+ parameters or `...`, a
+  handler passed by name, `RegisterNetEvent(name)` followed by a separate `AddEventHandler`, and events already
+  registered through `AeternaGuard.event`.
+- When anything is rewritten, the diff adds what the manifest is missing before the first server script, in this
+  order: `server_script '@aeterna_core/import.lua'` (the library uses `AeternaCore`), then
+  `server_script '@aeterna_guard/lib/server.lua'`. A line already present is not added again.
+- Exit 0 with an empty diff and a "nothing to migrate" line when there is nothing; exit 2 for a folder with no
+  `fxmanifest.lua`. Output order is stable (file path, then line).
+- Docs: `packages/devkit/docs/guard-migrate.md` and one line in the devkit README and usage text.
+
+### Entity model allowlist (O4)
+
+Per-model limits on entities a player's client creates, in place of one switch for everything. Server-created entities
+are never counted, as before.
+
+Why per model and not per resource: for an entity a client creates, the server sees the owner and the model, not which
+client script made it, so a per-resource rule cannot be checked on the server.
+
+- `Config.entity.models` keys are model names (hashed once at start with `GetHashKey`) or numeric hashes. Both the
+  configured hash and the entity's model are compared as signed 32-bit integers (`h >= 2^31` → `h - 2^32`), so a key
+  written as unsigned hex matches. A value
+  `{ max, windowMs }` limits that model per player in its own sliding window; `false` means the model is never allowed
+  from a client.
+- `Config.entity.unlisted`: `'count'` (default) — a model not in the list is counted only by the existing per-player
+  limit; `'record'` — a client entity whose model is not in the list is a violation of `entity_model`.
+- A violation records `check = 'entity_model'`, `subject = <model hash>`, `detail = 'count <n>/<max>'`,
+  `'not allowed'` or `'unlisted'`; in `enforce` (`aeterna_guard_mode_entity_model`) the event is cancelled; `drop`
+  follows `Config.entity.drop` as for `entity`. The per-player `entity` limit still runs first and independently.
+- Bypass and exemptions apply (`entity_model` in the catalogue).
+- With an empty `models` list and `unlisted = 'count'`, O4 changes nothing.
+
+### Tests (0.2)
+
+13. Bypass: ACE, group and exemption each skip a failed mode check and record `bypassed via <x>`; none of them skips
+    source, schema, ACE or command tier; the lookup does not run when the check passes; a missing O2 export or a failing
+    `fw_group` means not bypassed.
+14. `fw.group`: esx returns the group, qbx and standalone return `nil`, an adapter error returns `nil` (conformance).
+15. Exemptions: every `err` code; expiry by fake clock records `expired` once; replace on second grant; `playerDropped`
+    clears; a caller resource outside the allowlist is refused.
+16. `guard-migrate`: fixtures for each rewritten and each reported shape; the diff applies with `git apply` to a copy
+    and the result passes `fivem-devkit safety`; the resource folder is unchanged after the run.
+17. Entity models: per-model window, `false`, `unlisted = 'record'`, server-owned entities ignored, empty config
+    records nothing, mode and bypass respected.

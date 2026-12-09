@@ -328,6 +328,15 @@ local function preCheck(first, second, third)
         return true
     end
 
+    local isBypassed, via
+    if type(AeternaGuard) == 'table' and type(AeternaGuard.bypassed) == 'function' then
+        isBypassed, via = AeternaGuard.bypassed(src, 'money')
+    end
+    if isBypassed then
+        recordMoney(src, 'bypassed', tostring(err) .. ' via ' .. tostring(via), account)
+        return true
+    end
+
     local mode = currentMode()
     recordMoney(src, mode == 'enforce' and 'blocked' or 'recorded', err, account)
     if mode == 'enforce' then

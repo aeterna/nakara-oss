@@ -94,6 +94,7 @@ stop the containers you started and remove throwaway databases.
 |---|---|
 | Server BOOL natives return the **number `1`** for true and `false` for false: `IsPlayerAceAllowed`, `IsPrincipalAceAllowed`, `DoesEntityExist`, `SaveResourceFile` (measured with a throwaway probe printing `type(v)`) | `native() == true` is always false, so an ACE check refused an admin and every photo write looked failed. Use `AeternaCore.yes(v)` (`v == true or v == 1`) or a plain `if native() then`; never compare with `true`. Client natives were not measured; treat them the same way |
 | The GTA key settings menu (Settings → Key Bindings → FiveM) has no Thai glyphs | a Thai `RegisterKeyMapping` label shows as boxes; key labels stay English (`AeternaCore.keyLabel`) |
+| `GetHashKey` and `GetEntityModel` return **signed** 32-bit integers on the server (`adder` = `-1216765807` from both; b180 and b177, aeterna_guard 0.2 live test 2026-12-08) | compare model hashes as signed; normalise config keys written unsigned (`0xB779A091`) before comparing (`packages/guard/server/limits.lua` `toSigned32`) |
 | A server.cfg line runs before resources start, and a resource added after boot is unknown until `refresh` | a throwaway runner resource that reads a trigger file can run `refresh`, `stop`/`start` and console commands without rcon (kit-test `kw3run`, outside git) |
 
 

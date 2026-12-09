@@ -113,7 +113,7 @@ local function normalize(raw, keepId)
     if raw.mode ~= 'observe' and raw.mode ~= 'enforce' then
         return nil
     end
-    if raw.action ~= 'recorded' and raw.action ~= 'blocked' and raw.action ~= 'dropped' then
+    if raw.action ~= 'recorded' and raw.action ~= 'blocked' and raw.action ~= 'dropped' and raw.action ~= 'bypassed' then
         return nil
     end
     local at = tonumber(raw.at)

@@ -9,10 +9,11 @@ local MODE_CHECKS = {
     event = true,
     explosion = true,
     entity = true,
+    entity_model = true,
     money = true,
     command = true,
 }
-local STATUS_CHECKS = { 'event', 'explosion', 'entity', 'money', 'command', 'watchdog' }
+local STATUS_CHECKS = { 'event', 'explosion', 'entity', 'entity_model', 'money', 'command', 'watchdog' }
 
 -- The library's denied line reaches a player through chat:addMessage and the console through print;
 -- commands reply the same way without registering a net event.

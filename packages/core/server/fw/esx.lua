@@ -133,6 +133,21 @@ function Adapter.player(src)
     }
 end
 
+function Adapter.group(src)
+    local ESX = esx()
+    if not ESX then return nil end
+    local xPlayer = playerOf(ESX, src)
+    if not xPlayer then return nil end
+    if type(xPlayer.getGroup) ~= 'function' then return nil end
+    local ok, group = pcall(xPlayer.getGroup, xPlayer) -- verify in live test
+    if not ok then
+        fail('getGroup', group)
+        return nil
+    end
+    if type(group) ~= 'string' or group == '' then return nil end
+    return group
+end
+
 function Adapter.moneyGet(src, account)
     local acct = ACCOUNT[account]
     if not acct then return nil, 'bad_account' end

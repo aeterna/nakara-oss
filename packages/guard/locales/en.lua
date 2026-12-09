@@ -10,5 +10,12 @@ Locales.en['guard.audit.empty'] = 'No audit records.'
 Locales.en['guard.reload.done'] = 'Guard reloaded.'
 Locales.en['guard.cfg.matches'] = 'server.cfg matches the recommended Guard block.'
 Locales.en['guard.cfg.differs'] = 'server.cfg differs from the recommended Guard block: {convars}'
+Locales.en['guard.exempt.usage'] = 'Usage: aeterna_guard_exempt <id> [<check> <minutes> <reason> | <check> off]'
+Locales.en['guard.exempt.granted'] = 'Exempted {src} from {check} for {seconds}s.'
+Locales.en['guard.exempt.removed'] = 'Removed {check} exemption for {src}.'
+Locales.en['guard.exempt.none'] = 'No active {check} exemption for {src}.'
+Locales.en['guard.exempt.empty'] = 'No active exemptions for {src}.'
+Locales.en['guard.exempt.line'] = '{check}: {seconds}s left by {by} ({reason})'
+Locales.en['guard.exempt.invalid'] = 'Exemption failed: {err}'
 
 return Locales.en

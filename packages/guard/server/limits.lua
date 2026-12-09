@@ -7,15 +7,23 @@ local M = GuardLimits
 
 local explosionWindows = {}
 local entityWindows = {}
+local entityModelWindows = {}
+local modelHashCache = {}
+local lastModelsSource = nil
+local compiledModels = {}
 
-local function windowOf(section)
-    local config = Config and Config[section]
-    local window = type(config) == 'table' and config.perPlayer or nil
+local function normalizeWindow(window)
     local max = type(window) == 'table' and tonumber(window.max) or nil
     local windowMs = type(window) == 'table' and tonumber(window.windowMs) or nil
     if not max or max < 1 then max = 1 end
     if not windowMs or windowMs <= 0 then windowMs = 10000 end
     return math.floor(max), windowMs
+end
+
+local function windowOf(section)
+    local config = Config and Config[section]
+    local window = type(config) == 'table' and config.perPlayer or nil
+    return normalizeWindow(window)
 end
 
 local function prune(list, cutoff)
@@ -56,11 +64,99 @@ local function isBlockedType(typeId)
     return false
 end
 
-local function audit(check, src, subject, detail, mode)
+local TWO_31 = 2147483648
+local TWO_32 = 4294967296
+
+local function toSigned32(h)
+    if type(h) ~= 'number' then
+        return h
+    end
+    if h >= TWO_31 then
+        return h - TWO_32
+    end
+    return h
+end
+
+local function resolveModels()
+    local config = Config and Config.entity
+    local models = type(config) == 'table' and config.models or nil
+    if type(models) ~= 'table' then
+        lastModelsSource = nil
+        compiledModels = {}
+        return compiledModels
+    end
+    if models ~= lastModelsSource then
+        local resolved = {}
+        for key, value in pairs(models) do
+            if type(key) == 'number' then
+                resolved[toSigned32(key)] = value
+            elseif type(key) == 'string' then
+                local hash = modelHashCache[key]
+                if hash == nil then
+                    hash = type(GetHashKey) == 'function' and GetHashKey(key) or key
+                    modelHashCache[key] = hash
+                end
+                resolved[toSigned32(hash)] = value
+            end
+        end
+        compiledModels = resolved
+        lastModelsSource = models
+    end
+    return compiledModels
+end
+
+local function unlistedMode()
+    local config = Config and Config.entity
+    if type(config) == 'table' and config.unlisted == 'record' then
+        return 'record'
+    end
+    return 'count'
+end
+
+local function recordViolation(check, src, subject, detail)
+    local mode = AeternaGuard.mode(check)
+    if type(AeternaGuard.bypassed) == 'function' then
+        local ok, via = AeternaGuard.bypassed(src, check)
+        if ok then
+            local fullDetail = type(via) == 'string' and via ~= '' and (detail .. ' via ' .. via) or detail
+            AeternaGuard.audit(check, src, fullDetail, {
+                action = 'bypassed',
+                subject = subject,
+            })
+            return true, false
+        end
+    end
     AeternaGuard.audit(check, src, detail, {
         action = mode == 'enforce' and 'blocked' or 'recorded',
         subject = subject,
     })
+    return true, mode == 'enforce'
+end
+
+local function checkEntityModel(ownerKey, src, model, now)
+    local models = resolveModels()
+    local modelKey = toSigned32(model)
+    local rule = models[modelKey]
+    if rule == false then
+        return recordViolation('entity_model', src, tostring(modelKey), 'not allowed')
+    end
+    if type(rule) == 'table' then
+        local max, windowMs = normalizeWindow(rule)
+        local byModel = windowFor(entityModelWindows, ownerKey)
+        local list = windowFor(byModel, modelKey)
+        prune(list, now - windowMs)
+        local count = #list + 1
+        list[#list + 1] = now
+        if count > max then
+            local detail = 'count ' .. tostring(count) .. '/' .. tostring(max)
+            return recordViolation('entity_model', src, tostring(modelKey), detail)
+        end
+        return false, false
+    end
+    if unlistedMode() == 'record' then
+        return recordViolation('entity_model', src, tostring(modelKey), 'unlisted')
+    end
+    return false, false
 end
 
 -- Feed one explosion from `sender`; returns what the caller must do: { recorded, cancel }.
@@ -94,17 +190,13 @@ function M.feedExplosion(sender, ev)
         return result
     end
 
-    local mode = AeternaGuard.mode('explosion')
     local detail
     if blockedType then
         detail = 'type ' .. tostring(typeId) .. ' count ' .. tostring(count)
     else
         detail = 'count ' .. tostring(count) .. '/' .. tostring(max)
     end
-    audit('explosion', numeric or 0, tostring(typeId), detail, mode)
-
-    result.recorded = true
-    result.cancel = mode == 'enforce'
+    result.recorded, result.cancel = recordViolation('explosion', numeric or 0, tostring(typeId), detail)
     return result
 end
 
@@ -121,23 +213,25 @@ function M.feedEntity(owner, model)
         return result
     end
 
+    local src = numeric or 0
+    local ownerKey = tostring(owner)
     local max, windowMs = windowOf('entity')
     local now = GetGameTimer()
-    local list = windowFor(entityWindows, tostring(owner))
+    local list = windowFor(entityWindows, ownerKey)
     prune(list, now - windowMs)
 
     local count = #list + 1
     list[#list + 1] = now
-    if count <= max then
-        return result
+    if count > max then
+        local detail = 'count ' .. tostring(count) .. '/' .. tostring(max)
+        local recorded, cancel = recordViolation('entity', src, tostring(model), detail)
+        result.recorded = result.recorded or recorded
+        result.cancel = result.cancel or cancel
     end
 
-    local mode = AeternaGuard.mode('entity')
-    local detail = 'count ' .. tostring(count) .. '/' .. tostring(max)
-    audit('entity', numeric or 0, tostring(model), detail, mode)
-
-    result.recorded = true
-    result.cancel = mode == 'enforce'
+    local modelRecorded, modelCancel = checkEntityModel(ownerKey, src, model, now)
+    result.recorded = result.recorded or modelRecorded
+    result.cancel = result.cancel or modelCancel
     return result
 end
 
@@ -163,6 +257,7 @@ AddEventHandler('playerDropped', function()
         local key = tostring(src)
         explosionWindows[key] = nil
         entityWindows[key] = nil
+        entityModelWindows[key] = nil
     end
 end)
 
