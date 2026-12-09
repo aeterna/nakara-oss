@@ -22,14 +22,12 @@ caller resource's global `Config` for group bypass), fixed in `03911f2` before t
 
 ## Resume here (paused 2026-12-08 by the owner)
 
-State at pause: W2 is complete on `feat/guard-o-w2` (pushed, stacked on W1), live-tested for O5–O7 and the O6 screen
-(section Live test W2). W1 PR #135 is still open (head `99e2d92`). Nothing of W2 is on `dev` yet.
+State 2026-12-09: W1 merged into `dev` as #135 (`ac82330`). W2 rebased onto it and open as **#140** (head `dd60d4b`,
+all checks green; local CI on the Mac and tickets vitest + `tsc -b` on win, dispatch `20261209-112014-240139`). The
+guard README and changelog gained the O5–O7 sections (`dd60d4b`, docs only). The owner merges #140.
 
-1. **After #135 merges into `dev`:** in the W2 worktree run
-   `git fetch origin && git rebase --onto origin/dev 99e2d92 feat/guard-o-w2`, then local CI (`npm run ci` on the Mac;
-   tickets typecheck + web build + vitest on win with `tools/fleet … dispatch exec`, recipe in the Log row "Local CI"),
-   `git push --force-with-lease`, and open **one** PR into `dev`. Its body carries the O6 wording the owner approved,
-   the Q3 summary and a link to section Live test W2. The owner merges.
+1. ✅ **Done 2026-12-09:** rebase onto `dev` after #135 (`git rebase --onto origin/dev 99e2d92 feat/guard-o-w2`; the
+   fleet remote needed `fleet sync push --force` because the branch was rewritten), local CI, PR #140.
 2. **O8 live test (optional before or after the PR):** rebuild the Tickets test stack from the scripts in
    `.claude/tickets-test-server/` (outside git: `tickets-setup.ps1`, `put-secret.sh` for the bot token and client
    secret that the owner pastes, `tickets-up.cmd`). The `migrate` service applies `0003`. Needs from the owner: the
@@ -172,3 +170,4 @@ Revert the squash commit of the PR on `dev`. No storage, KVP key or convar was r
 | 2026-12-08 | Live test W2, console part, on `aeterna-p3-esx` (section Live test W2); two findings (Thai contact length note, missing drizzle snapshot) |
 | 2026-12-08 | Live test W2, in-game drop on Qbox b180 with the owner (record `g17a`, Thai screen matched); servers restored |
 | 2026-12-08 | Paused by the owner; resume steps in section Resume here |
+| 2026-12-09 | #135 merged (`ac82330`); W2 rebased, local CI green (Mac + win), README/changelog for O5–O7, PR #140 opened |
