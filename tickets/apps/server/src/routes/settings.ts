@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { getSettings, updateSettings, TicketError, writeAudit, type TicketsDb } from '@nakara-tickets/db';
+import { getSettings, rongroiCases, updateSettings, TicketError, writeAudit, type TicketsDb } from '@nakara-tickets/db';
 
 const snowflakeRegex = /^[0-9]{17,20}$/;
 
@@ -10,6 +11,8 @@ const guildSettingsSchema = z.object({
   logChannelId: z.string().regex(snowflakeRegex).nullable(),
   ratingDm: z.boolean().default(false),
   privacyPolicyUrl: z.string().url().nullable().optional(),
+  rongroiChannelId: z.string().regex(snowflakeRegex).nullable().optional(),
+  rongroiViewerRoleIds: z.array(z.string().regex(snowflakeRegex)).max(25).optional(),
 });
 
 export default async function (app: FastifyInstance) {
@@ -72,6 +75,31 @@ export default async function (app: FastifyInstance) {
           (parsed.data.privacyPolicyUrl ?? null) !== (before.privacy_policy_url ?? null)
         ) {
           changedFields.push('privacyPolicyUrl');
+        }
+        if (
+          Object.prototype.hasOwnProperty.call(parsed.data, 'rongroiChannelId') &&
+          (parsed.data.rongroiChannelId ?? null) !== (before.rongroi_channel_id ?? null)
+        ) {
+          changedFields.push('rongroiChannelId');
+          await db
+            .update(rongroiCases)
+            .set({
+              notice_state: 'pending',
+              notice_failures: 0,
+              notice_next_attempt_at: null,
+            })
+            .where(
+              and(
+                eq(rongroiCases.guild_id, req.guildId),
+                eq(rongroiCases.notice_state, 'failed'),
+              ),
+            );
+        }
+        if (
+          parsed.data.rongroiViewerRoleIds !== undefined &&
+          JSON.stringify(parsed.data.rongroiViewerRoleIds) !== JSON.stringify(before.rongroi_viewer_role_ids ?? [])
+        ) {
+          changedFields.push('rongroiViewerRoleIds');
         }
 
         await writeAudit(db, {

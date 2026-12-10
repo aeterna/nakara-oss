@@ -19,6 +19,7 @@ import {
   handleRatingModal,
   handleTagCommand,
   handleTagAutocomplete,
+  handleRongroiCaseCommand,
   handleDeleteMyData,
   runCloseHooks,
 } from './handlers/index.js';
@@ -120,6 +121,28 @@ export function getSlashCommands() {
           description: 'Request deletion of your ticket data',
           description_localizations: { th: 'ขอลบข้อมูลตั๋วของคุณ' },
           type: 1, // Subcommand
+        },
+      ],
+    },
+    {
+      name: 'rongroi',
+      description: 'Rongroi case lookup',
+      description_localizations: { th: 'เคส Rongroi (PC check)' },
+      options: [
+        {
+          name: 'case',
+          description: 'Look up a case by code',
+          description_localizations: { th: 'ดูสรุปเคส Rongroi ด้วยรหัส' },
+          type: 1, // Subcommand
+          options: [
+            {
+              name: 'code',
+              description: 'Case code (8–32 hex characters)',
+              description_localizations: { th: 'รหัสเคส 8–32 ตัวอักษร (0-9, a-f)' },
+              type: 3, // String
+              required: true,
+            },
+          ],
         },
       ],
     },
@@ -229,6 +252,10 @@ export async function handleInteraction(
           if (categoryId && targetChannel?.id) {
             await handlePanelSend(port, deps.db, interaction, [categoryId], targetChannel.id);
           }
+        }
+      } else if (commandName === 'rongroi') {
+        if (sub === 'case') {
+          await handleRongroiCaseCommand(port, deps.db, interaction);
         }
       }
     }

@@ -12,6 +12,7 @@ import gate from './gate.js';
 import me from './me.js';
 import panels from './panels.js';
 import pulse from './pulse.js';
+import rongroiEvents from './rongroi-events.js';
 import settings from './settings.js';
 import sla from './sla.js';
 import stats from './stats.js';
@@ -22,7 +23,7 @@ import tickets from './tickets.js';
 export default async function (app: FastifyInstance) {
   for (const plugin of [
     actions, audit, auth, blocks, bridge, categories, data,
-    discordLookup, gameServers, gate, me, panels, pulse, settings, sla, stats, system, tags, tickets,
+    discordLookup, gameServers, gate, me, panels, pulse, rongroiEvents, settings, sla, stats, system, tags, tickets,
   ]) {
     app.register(plugin);
   }

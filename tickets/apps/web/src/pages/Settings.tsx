@@ -14,6 +14,8 @@ export const Settings: React.FC<SettingsProps> = ({ guildId, locale }) => {
   const [logChannelId, setLogChannelId] = useState<string>('');
   const [ratingDm, setRatingDm] = useState<boolean>(false);
   const [privacyPolicyUrl, setPrivacyPolicyUrl] = useState<string>('');
+  const [rongroiChannelId, setRongroiChannelId] = useState<string>('');
+  const [rongroiViewerRoleIds, setRongroiViewerRoleIds] = useState<string>('');
 
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
@@ -33,6 +35,11 @@ export const Settings: React.FC<SettingsProps> = ({ guildId, locale }) => {
           setLogChannelId(data.logChannelId || '');
           setRatingDm(Boolean(data.ratingDm));
           setPrivacyPolicyUrl(data.privacyPolicyUrl || '');
+          setRongroiChannelId(data.rongroi_channel_id ?? data.rongroiChannelId ?? '');
+          const viewerRoles = data.rongroi_viewer_role_ids ?? data.rongroiViewerRoleIds;
+          setRongroiViewerRoleIds(
+            Array.isArray(viewerRoles) ? viewerRoles.join(', ') : '',
+          );
         }
       } catch (err: unknown) {
         if (mounted) {
@@ -63,6 +70,11 @@ export const Settings: React.FC<SettingsProps> = ({ guildId, locale }) => {
       logChannelId: logChannelId.trim() || null,
       ratingDm,
       privacyPolicyUrl: privacyPolicyUrl.trim() || null,
+      rongroiChannelId: rongroiChannelId.trim() || null,
+      rongroiViewerRoleIds: rongroiViewerRoleIds
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0),
     };
 
     try {
@@ -151,6 +163,30 @@ export const Settings: React.FC<SettingsProps> = ({ guildId, locale }) => {
             value={privacyPolicyUrl}
             onChange={(e) => setPrivacyPolicyUrl(e.target.value)}
             placeholder="https://example.com/privacy"
+          />
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="settings-rongroi-channel" className="form-label">{t('rongroiChannelId', locale)}</label>
+          <input
+            id="settings-rongroi-channel"
+            type="text"
+            className="form-control"
+            value={rongroiChannelId}
+            onChange={(e) => setRongroiChannelId(e.target.value)}
+            placeholder="123456789012345678"
+          />
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="settings-rongroi-roles" className="form-label">{t('rongroiViewerRoleIds', locale)}</label>
+          <input
+            id="settings-rongroi-roles"
+            type="text"
+            className="form-control"
+            value={rongroiViewerRoleIds}
+            onChange={(e) => setRongroiViewerRoleIds(e.target.value)}
+            placeholder="123456789012345678, 234567890123456789"
           />
         </div>
 

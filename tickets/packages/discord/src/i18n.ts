@@ -28,6 +28,10 @@ export const baseTranslations = {
     error: 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง',
     modal_input_fallback: 'ข้อมูล',
     unknown_user_fallback: 'ผู้ใช้',
+    rongroi_no_permission: 'คุณไม่มีสิทธิ์ดูข้อมูลเคส Rongroi',
+    rongroi_invalid_code: 'รหัสเคสต้องเป็นเลขฐานสิบหกพิมพ์เล็ก 8–32 ตัวอักษร',
+    rongroi_not_found: 'ไม่พบเคสที่ตรงกับรหัสนี้',
+    rongroi_ambiguous: 'พบรหัสตรงกันหลายเคส กรุณาพิมพ์ตัวอักษรเพิ่ม',
   },
   en: {
     ticket_limit: 'You have reached the maximum number of open tickets.',
@@ -51,6 +55,10 @@ export const baseTranslations = {
     error: 'An error occurred. Please try again.',
     modal_input_fallback: 'Input',
     unknown_user_fallback: 'User',
+    rongroi_no_permission: 'You do not have permission to view Rongroi cases.',
+    rongroi_invalid_code: 'Code must be 8–32 hexadecimal characters.',
+    rongroi_not_found: 'Case not found.',
+    rongroi_ambiguous: 'Ambiguous code, please type more characters.',
   },
 } as const;
 
