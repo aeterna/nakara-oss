@@ -23,6 +23,10 @@ export interface GuildSettings {
   logChannelId: string | null;
   ratingDm: boolean;
   privacyPolicyUrl: string | null;
+  rongroiChannelId?: string | null;
+  rongroiViewerRoleIds?: string[];
+  rongroi_channel_id?: string | null;
+  rongroi_viewer_role_ids?: string[];
 }
 
 export interface FormField {

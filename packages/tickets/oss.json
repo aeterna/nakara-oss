@@ -11,6 +11,7 @@
     "convars": {
       "read": [
         "nakara_tickets_api",
+        "nakara_tickets_rongroi_retention_days",
         "gamename",
         "sv_projectName"
       ],

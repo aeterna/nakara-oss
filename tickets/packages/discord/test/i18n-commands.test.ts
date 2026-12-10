@@ -28,7 +28,7 @@ describe('discord slash command localizations (KF)', () => {
   it('gives every command and option a non-empty Thai description_localization', () => {
     const commands = collectCommands(getSlashCommands() as SlashCommandLike[]);
 
-    expect(commands.length).toBe(13);
+    expect(commands.length).toBe(16);
     for (const { path, command } of commands) {
       const thai = command.description_localizations?.th;
       expect(thai, path).toBeTruthy();

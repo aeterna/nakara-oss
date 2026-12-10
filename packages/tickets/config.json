@@ -7,6 +7,10 @@
     "aeterna_pulse",
     "aeterna_gate"
   ],
+  "rongroi": {
+    "forward": false,
+    "sendReason": false
+  },
   "teleportSpots": {
     "hospital": {
       "x": 300.0,
