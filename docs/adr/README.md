@@ -9,3 +9,4 @@ Decisions for nakara-oss. Numbering starts here at 0001 and is separate from oth
 - [0005 — Starter Kit 0.2 (phone, five new packages, test kit)](0005-starter-kit-0-2.md) · accepted · 2026-11-21
 - [0006 — Starter Kit 0.3 (framework bridge, five new packages, pilot release)](0006-kit-0-3-framework-bridge-and-pilot.md) · accepted · 2026-12-05
 - [0007 — Nakara Guard (`aeterna_guard`)](0007-nakara-guard.md) · accepted · 2026-12-05
+- [0008 — Rongroi case notices in Nakara Tickets](0008-rongroi-case-notices-in-tickets.md) · accepted · 2026-12-10
