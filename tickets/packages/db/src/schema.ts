@@ -411,6 +411,7 @@ export const rongroiCases = pgTable('rongroi_cases', {
   notice_state: text('notice_state').notNull().default('pending'),
   notice_failures: integer('notice_failures').notNull().default(0),
   notice_claimed_at: timestamp('notice_claimed_at', { withTimezone: true }),
+  notice_next_attempt_at: timestamp('notice_next_attempt_at', { withTimezone: true }),
 }, (t) => [
   primaryKey({ columns: [t.game_server_id, t.case_id] }),
   index('rongroi_cases_guild_id_short_code_idx').on(t.guild_id, t.short_code),

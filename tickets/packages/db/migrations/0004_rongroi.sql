@@ -19,6 +19,7 @@ CREATE TABLE "rongroi_cases" (
 	"notice_state" text DEFAULT 'pending' NOT NULL,
 	"notice_failures" integer DEFAULT 0 NOT NULL,
 	"notice_claimed_at" timestamp with time zone,
+	"notice_next_attempt_at" timestamp with time zone,
 	CONSTRAINT "rongroi_cases_game_server_id_case_id_pk" PRIMARY KEY("game_server_id","case_id")
 );
 --> statement-breakpoint

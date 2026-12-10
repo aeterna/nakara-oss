@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { getSettings, updateSettings, TicketError, writeAudit, type TicketsDb } from '@nakara-tickets/db';
+import { getSettings, rongroiCases, updateSettings, TicketError, writeAudit, type TicketsDb } from '@nakara-tickets/db';
 
 const snowflakeRegex = /^[0-9]{17,20}$/;
 
@@ -80,6 +81,19 @@ export default async function (app: FastifyInstance) {
           (parsed.data.rongroiChannelId ?? null) !== (before.rongroi_channel_id ?? null)
         ) {
           changedFields.push('rongroiChannelId');
+          await db
+            .update(rongroiCases)
+            .set({
+              notice_state: 'pending',
+              notice_failures: 0,
+              notice_next_attempt_at: null,
+            })
+            .where(
+              and(
+                eq(rongroiCases.guild_id, req.guildId),
+                eq(rongroiCases.notice_state, 'failed'),
+              ),
+            );
         }
         if (
           parsed.data.rongroiViewerRoleIds !== undefined &&

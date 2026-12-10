@@ -33,7 +33,9 @@ export type RongroiEventInput = RongroiOpenedEvent | RongroiSubmittedEvent;
 export type RongroiCaseRow = typeof rongroiCases.$inferSelect;
 export type RongroiValidationResult = { ok: true } | { ok: false; field: string };
 
+const MAX_DATE_MS = 8.64e15;
 const isNonNegInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+const isValidTimestampMs = (v: unknown): v is number => isNonNegInt(v) && v <= MAX_DATE_MS;
 
 export function validateRongroiEvents(events: unknown): RongroiValidationResult {
   if (!Array.isArray(events)) return { ok: false, field: 'events' };
@@ -48,14 +50,14 @@ export function validateRongroiEvents(events: unknown): RongroiValidationResult 
       if (!allowed.has(k)) return { ok: false, field: k };
     }
     if (typeof ev.caseId !== 'string' || !CASE_ID_RE.test(ev.caseId)) return { ok: false, field: 'caseId' };
-    if (!isNonNegInt(ev.at)) return { ok: false, field: 'at' };
+    if (!isValidTimestampMs(ev.at)) return { ok: false, field: 'at' };
     if (typeof ev.retentionDays !== 'number' || !Number.isInteger(ev.retentionDays) || ev.retentionDays < 1 || ev.retentionDays > 365) {
       return { ok: false, field: 'retentionDays' };
     }
 
     if (ev.type === 'opened') {
       if (typeof ev.openedBy !== 'string' || !OPENED_BY_RE.test(ev.openedBy)) return { ok: false, field: 'openedBy' };
-      if (!isNonNegInt(ev.expiresAt)) return { ok: false, field: 'expiresAt' };
+      if (!isValidTimestampMs(ev.expiresAt)) return { ok: false, field: 'expiresAt' };
       if (ev.reason !== undefined && (typeof ev.reason !== 'string' || ev.reason.length > 200)) {
         return { ok: false, field: 'reason' };
       }
@@ -126,6 +128,7 @@ export async function storeRongroiEvents(
           notice_state: 'pending',
           notice_failures: 0,
           notice_claimed_at: null,
+          notice_next_attempt_at: null,
         },
       });
   }
@@ -139,7 +142,9 @@ export async function findRongroiCasesByPrefix(db: TicketsDb, guildId: string, c
 export async function purgeExpiredRongroiCases(db: TicketsDb, now: Date = new Date()): Promise<number> {
   const deleted = await db
     .delete(rongroiCases)
-    .where(sql`${rongroiCases.last_event_at} < (${now}::timestamptz - (least(${rongroiCases.retention_days}, 30) * interval '1 day'))`)
+    .where(
+      sql`${rongroiCases.last_event_at} < (${now}::timestamptz - ((least(${rongroiCases.retention_days}, 30) + case when ${rongroiCases.notice_state} in ('pending', 'posting') then 1 else 0 end) * interval '1 day'))`,
+    )
     .returning({ case_id: rongroiCases.case_id });
   return deleted.length;
 }
@@ -153,7 +158,12 @@ export function formatRongroiCaseNotice(
   const lines = isTh
     ? [`เคส Rongroi \`${row.short_code}\``, `เปิดโดย: ${row.opened_by ?? '-'}`, `เวลาเปิด: ${openTime}`]
     : [`Rongroi case \`${row.short_code}\``, `Opened by: ${row.opened_by ?? '-'}`, `Opened at: ${openTime}`];
-  if (row.reason) lines.push(isTh ? `เหตุผล: ${row.reason}` : `Reason: ${row.reason}`);
+  if (row.reason) {
+    const cleanReason = row.reason.replace(/`/g, '').replace(/\s+/g, ' ').trim();
+    if (cleanReason) {
+      lines.push(isTh ? `เหตุผล: ${cleanReason}` : `Reason: ${cleanReason}`);
+    }
+  }
   if (row.submitted_at !== null) {
     lines.push(
       isTh

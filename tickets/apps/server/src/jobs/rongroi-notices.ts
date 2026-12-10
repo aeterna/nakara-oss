@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import {
   formatRongroiCaseNotice,
   guildSettings,
@@ -8,7 +8,7 @@ import {
 import type { Job, JobContext } from '../worker.js';
 
 const STALE_POSTING_MS = 5 * 60 * 1000;
-const MAX_NOTICE_FAILURES = 5;
+const MAX_NOTICE_FAILURES = 10;
 
 function getHttpStatus(err: unknown): number | undefined {
   if (
@@ -38,7 +38,13 @@ export const rongroiNoticesJob: Job = {
         .where(
           and(
             or(
-              eq(rongroiCases.notice_state, 'pending'),
+              and(
+                eq(rongroiCases.notice_state, 'pending'),
+                or(
+                  isNull(rongroiCases.notice_next_attempt_at),
+                  lte(rongroiCases.notice_next_attempt_at, now),
+                ),
+              ),
               and(
                 eq(rongroiCases.notice_state, 'posting'),
                 or(
@@ -130,6 +136,7 @@ export const rongroiNoticesJob: Job = {
                 notice_channel_id: channelId,
                 notice_failures: 0,
                 notice_claimed_at: null,
+                notice_next_attempt_at: null,
                 notice_state: sql`case when ${rongroiCases.last_event_at} = ${caseRow.last_event_at} and ${rongroiCases.notice_state} = 'posting' then 'posted' else 'pending' end`,
               })
               .where(
@@ -143,15 +150,15 @@ export const rongroiNoticesJob: Job = {
               `Rongroi notice failed for guild ${caseRow.guild_id} case ${caseRow.short_code}:`,
               err,
             );
-            const nextFailures = caseRow.notice_failures + 1;
-            const nextState = nextFailures >= MAX_NOTICE_FAILURES ? 'failed' : 'pending';
+            const failedAt = new Date();
             await ctx.db
               .update(rongroiCases)
               .set({
                 ...(clearedMessageId ? { notice_message_id: null, notice_channel_id: null } : {}),
-                notice_failures: nextFailures,
+                notice_failures: sql`case when ${rongroiCases.notice_state} = 'posting' then ${rongroiCases.notice_failures} + 1 else 0 end`,
                 notice_claimed_at: null,
-                notice_state: nextState,
+                notice_next_attempt_at: sql`case when ${rongroiCases.notice_state} = 'posting' and ${rongroiCases.notice_failures} + 1 < ${MAX_NOTICE_FAILURES} then ${failedAt}::timestamptz + (least(15 * power(2, least(${rongroiCases.notice_failures}, 10)), 3600) * interval '1 second') else null end`,
+                notice_state: sql`case when ${rongroiCases.notice_state} = 'posting' and ${rongroiCases.notice_failures} + 1 >= ${MAX_NOTICE_FAILURES} then 'failed' else 'pending' end`,
               })
               .where(
                 and(
