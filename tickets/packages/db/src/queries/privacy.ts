@@ -23,9 +23,11 @@ import {
   gameActions,
   pulseSettings,
   guardAlerts,
+  rongroiCases,
 } from '../schema.js';
 import { openBytes } from '@nakara-tickets/core';
 import { purgeExpiredPulse } from './pulse.js';
+import { purgeExpiredRongroiCases } from './rongroi.js';
 
 export interface DeleteCounts {
   messages: number;
@@ -64,6 +66,7 @@ export interface GuildExport {
   gate_consents?: any[];
   pulse_settings?: any;
   guard_alerts?: any;
+  rongroi_cases?: any[];
 }
 
 export async function deleteUserData(
@@ -535,6 +538,12 @@ export async function exportGuild(
     .where(eq(guardAlerts.guild_id, guildId))
     .limit(1);
 
+  const rongroiCaseRows = await db
+    .select()
+    .from(rongroiCases)
+    .where(eq(rongroiCases.guild_id, guildId))
+    .orderBy(asc(rongroiCases.last_event_at));
+
   const gateConsentRows =
     gateApplicationRows.length > 0
       ? await db
@@ -610,6 +619,7 @@ export async function exportGuild(
     gate_consents: gateConsentRows,
     pulse_settings: pulseSettingsRow ?? null,
     guard_alerts: guardAlertsRow ?? null,
+    rongroi_cases: rongroiCaseRows,
   };
 }
 
@@ -770,6 +780,7 @@ export async function purgeExpired(
   }
 
   const pulse = await purgeExpiredPulse(db, now);
+  await purgeExpiredRongroiCases(db, now);
 
   return {
     tickets: totalTickets,

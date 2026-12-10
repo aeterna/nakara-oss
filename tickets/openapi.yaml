@@ -1336,6 +1336,8 @@ components:
         logChannelId: { oneOf: [{ $ref: '#/components/schemas/Snowflake' }, { type: 'null' }] }
         ratingDm: { type: boolean, default: false, description: 'send one rating DM after close (opt-in)' }
         privacyPolicyUrl: { type: [string, 'null'], format: uri }
+        rongroiChannelId: { oneOf: [{ $ref: '#/components/schemas/Snowflake' }, { type: 'null' }] }
+        rongroiViewerRoleIds: { type: array, maxItems: 25, items: { $ref: '#/components/schemas/Snowflake' } }
     FormField:
       type: object
       additionalProperties: false

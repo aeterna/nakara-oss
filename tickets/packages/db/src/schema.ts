@@ -56,6 +56,8 @@ export const guildSettings = pgTable('guild_settings', {
   log_channel_id: text('log_channel_id'),
   rating_dm: boolean('rating_dm').notNull().default(false),
   privacy_policy_url: text('privacy_policy_url'),
+  rongroi_channel_id: text('rongroi_channel_id'),
+  rongroi_viewer_role_ids: text('rongroi_viewer_role_ids').array().notNull().default(sql`'{}'::text[]`),
   created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -385,4 +387,28 @@ export const gameActions = pgTable('game_actions', {
     'game_actions_ticket_or_gate_check',
     sql`(${t.ticket_id} IS NOT NULL OR ${t.action} IN ('gate.approve', 'gate.revoke')) AND NOT (${t.ticket_id} IS NOT NULL AND ${t.application_id} IS NOT NULL)`
   ),
+]);
+
+// Rongroi case notices (ADR 0008)
+export const rongroiCases = pgTable('rongroi_cases', {
+  guild_id: text('guild_id').notNull().references(() => guilds.guild_id, { onDelete: 'cascade' }),
+  game_server_id: uuid('game_server_id').notNull().references(() => gameServers.id, { onDelete: 'cascade' }),
+  case_id: text('case_id').notNull(),
+  short_code: text('short_code').notNull(),
+  opened_by: text('opened_by'),
+  reason: text('reason'),
+  opened_at: timestamp('opened_at', { withTimezone: true }),
+  expires_at: timestamp('expires_at', { withTimezone: true }),
+  submitted_at: timestamp('submitted_at', { withTimezone: true }),
+  found: integer('found'),
+  not_found: integer('not_found'),
+  unmeasured: integer('unmeasured'),
+  declined: integer('declined'),
+  retention_days: integer('retention_days').notNull().default(30),
+  last_event_at: timestamp('last_event_at', { withTimezone: true }).notNull(),
+  notice_message_id: text('notice_message_id'),
+  notice_state: text('notice_state').notNull().default('pending'),
+}, (t) => [
+  primaryKey({ columns: [t.game_server_id, t.case_id] }),
+  index('rongroi_cases_guild_id_short_code_idx').on(t.guild_id, t.short_code),
 ]);
