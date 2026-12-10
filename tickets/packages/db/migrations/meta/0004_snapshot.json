@@ -1,5 +1,5 @@
 {
-  "id": "1b50a645-e618-4532-9c3f-1ed23a3a2941",
+  "id": "85e34ffc-c2a1-45b3-af9f-bbdae0ff2ceb",
   "prevId": "ed1d2586-ec9d-4501-8b6d-b836ff679aeb",
   "version": "7",
   "dialect": "postgresql",
@@ -2120,6 +2120,12 @@
         },
         "notice_claimed_at": {
           "name": "notice_claimed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notice_next_attempt_at": {
+          "name": "notice_next_attempt_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
