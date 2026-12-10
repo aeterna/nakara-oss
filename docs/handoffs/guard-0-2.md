@@ -18,16 +18,15 @@ Written by: Claude Code - Claude Opus 5.5 · 2026-12-08 · plan: the owner's pla
 | O9 benchmark kit + numbers | kit `tools/guard-bench` (engineer run `20261209-185028-b6d65a`); measured 2026-12-09 on P3 Qbox (fxserver-enhanced b180), numbers in the guard README § Performance | `tools/guard-bench/spec/logic_spec.lua` (busted 14/0, not in CI) |
 | O10 docs | guard README "Blocked because X → fix"; `docs/guard-is-not-an-anticheat.md` (names no product; brand scan 0 hits) | owner reviews the wording in the PR |
 | O12 repeat counter (flood cost) | owner chose 2026-12-09 to fix before 0.2.0; engineer runs `20261209-200435-1cafce` (code) · `20261209-201136-9eb0b7` (Q3 amendments) · two spec-only fixes; Q3 by a second model twice (round 2: no defects); re-measured on P3 Qbox b180, guard README § Performance updated; on `dev` (#143, `ce1218b`) | `o12_repeats_spec.lua` |
-| O11 release 0.2.0 | version bump PR (guard `0.2.0`, core `0.3.0-pilot.2` for `fw.group`) | owner merges, promotes `dev` → `main`, runs `release.yml` for `core` then `guard` |
+| O11 release 0.2.0 | released 2026-12-10: `aeterna_core@0.3.0-pilot.2` (pre-release) and `aeterna_guard@0.2.0` from `main` `9dd7ca8` (#147, promotion #148); SHA256SUMS and attestation checked | — |
 
 Every code commit carries `Delegated-Run:`; review: Q3 by a second model found one blocker (the library read the
 caller resource's global `Config` for group bypass), fixed in `03911f2` before the PR.
 
 ## Resume here
 
-State 2026-12-10: every row O1–O10 and O12 is on `dev`; O8 passed its live test; O11 is the release PR
-(`release/guard-0-2-0`). Left for the owner: merge it, promote `dev` → `main`, then run `release.yml` with package
-`core` and then `guard` (core first: guard's ESX group bypass needs `fw.group`). After that the plan is closed.
+State 2026-12-10: plan O is closed. Every row is on `main` and released (`aeterna_core@0.3.0-pilot.2`,
+`aeterna_guard@0.2.0`, runs 48455866422 and 48455963786, both published after owner approval).
 
 Optional, only if the owner asks: a cheaper repeat-counter key (truncate only, no `cleanText`), then re-measure
 (Benchmark after O12: 34.6 vs 49.7 ms/s at 64×10 `flood`).
@@ -86,7 +85,6 @@ posts until that env file is updated.
 
 ## Owner's open items
 
-- Merge the O11 release PR, promote `dev` → `main`, run `release.yml` for `core` then `guard`.
 - Tickets deploy needs migration `0003_guard_alerts` (adds table `guard_alerts`); alerts stay off until a guild turns
   them on.
 - ESX group bypass live test, once ESX Legacy runs on Lua 5.5 (b180+): `exports.aeterna_core:fw_group(src)` returns
@@ -282,3 +280,4 @@ Revert the squash commit of the PR on `dev`. No storage, KVP key or convar was r
 | 2026-12-09 | #142 merged (`2fc5171`). Owner chose to fix the flood cost before 0.2.0: spec O12 (`f1b35fb`), runs `20261209-200435-1cafce` + `20261209-200720-6f390c` (test), Q3 (4 findings) → amendments spec (`f6525a7`), runs `20261209-201136-9eb0b7` + `20261209-202319-a7969c` (test), Q3 round 2 no defects; bench twice on P3 Qbox, server restored |
 | 2026-12-09 | #143 merged (`ce1218b`). Paused by the owner; resume steps in section Resume here (O8 → O11) |
 | 2026-12-10 | Cleanup via `tools/closeout` (owner approved): pause/w3/flood + 32 delegate runs. O8 live test passed (section Live test O8); test bench kept. O11 release PR: guard 0.2.0, core 0.3.0-pilot.2 |
+| 2026-12-10 | #147 merged (`4758e15`), promotion #148 (`9dd7ca8`); `release.yml` core then guard, owner approved both publishes; zips match SHA256SUMS, `gh attestation verify` exit 0. Plan O closed |
