@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from 'vitest';
 import { openTestDb } from '@nakara-tickets/db/test-support';
 import { guilds, guildSettings, gameServers, rongroiCases } from '@nakara-tickets/db';
-import { ADMINISTRATOR } from '@nakara-tickets/core';
+import { ADMINISTRATOR, MANAGE_GUILD } from '@nakara-tickets/core';
 import { getSlashCommands, handleInteraction } from '../src/gateway.js';
 import type { DiscordPort, StartGatewayDeps } from '../src/types.js';
 
@@ -25,10 +25,10 @@ describe('/rongroi case slash command', () => {
     serverId = srv.id;
   });
 
-  function makeInteraction(opts: { permissions?: bigint; roleIds?: string[]; code: string }) {
+  function makeInteraction(opts: { guildId?: string; permissions?: bigint; roleIds?: string[]; code: string }) {
     const editReply = vi.fn().mockResolvedValue(undefined);
     const interaction: any = {
-      guildId: GUILD_ID, commandName: 'rongroi', isChatInputCommand: () => true,
+      guildId: opts.guildId ?? GUILD_ID, commandName: 'rongroi', isChatInputCommand: () => true,
       memberPermissions: opts.permissions ?? 0n, memberRoleIds: opts.roleIds ?? [],
       options: { getSubcommand: () => 'case', getString: (n: string) => (n === 'code' ? opts.code : null) },
       deferred: true, deferReply: vi.fn().mockResolvedValue(undefined), editReply,
@@ -47,7 +47,7 @@ describe('/rongroi case slash command', () => {
     expect(cmd?.options?.[0]?.options?.[0]?.name).toBe('code');
   });
 
-  it('enforces permission for admin, viewer role, or neither', async () => {
+  it('enforces permission for admin, manage server, viewer role, or neither', async () => {
     await db.insert(rongroiCases).values({
       guild_id: GUILD_ID, game_server_id: serverId, case_id: CASE_A, short_code: CASE_A.slice(0, 8),
       opened_by: 'staff:1', opened_at: new Date(), last_event_at: new Date(), notice_state: 'posted',
@@ -62,9 +62,27 @@ describe('/rongroi case slash command', () => {
     await handleInteraction({} as DiscordPort, deps, byRole.interaction);
     expect(byRole.editReply.mock.calls[0][0].content).toContain('abcd1234');
 
+    const byManage = makeInteraction({ permissions: MANAGE_GUILD, roleIds: [], code: 'abcd1234' });
+    await handleInteraction({} as DiscordPort, deps, byManage.interaction);
+    expect(byManage.editReply.mock.calls[0][0].content).toContain('abcd1234');
+
     const byAdmin = makeInteraction({ permissions: ADMINISTRATOR, roleIds: [], code: 'abcd1234' });
     await handleInteraction({} as DiscordPort, deps, byAdmin.interaction);
     expect(byAdmin.editReply.mock.calls[0][0].content).toContain('abcd1234');
+  });
+
+  it('does not leak cases across guilds', async () => {
+    const GUILD_B = '222222222222222222';
+    await db.insert(guilds).values({ guild_id: GUILD_B, name: 'Other Guild' });
+    await db.insert(guildSettings).values({ guild_id: GUILD_B, locale: 'en' });
+    await db.insert(rongroiCases).values({
+      guild_id: GUILD_ID, game_server_id: serverId, case_id: CASE_A, short_code: CASE_A.slice(0, 8),
+      opened_by: 'staff:1', opened_at: new Date(), last_event_at: new Date(), notice_state: 'posted',
+    });
+
+    const otherLookup = makeInteraction({ guildId: GUILD_B, permissions: ADMINISTRATOR, code: 'abcd1234' });
+    await handleInteraction({} as DiscordPort, makeDeps(), otherLookup.interaction);
+    expect(otherLookup.editReply.mock.calls[0][0].content).toContain('not found');
   });
 
   it('handles prefix lookup: none, many (ambiguous), and one', async () => {

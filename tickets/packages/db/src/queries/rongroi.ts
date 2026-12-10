@@ -25,7 +25,7 @@ export interface RongroiSubmittedEvent {
   found: number;
   notFound: number;
   unmeasured: number;
-  declined: number;
+  declined: boolean;
   retentionDays: number;
 }
 
@@ -60,9 +60,10 @@ export function validateRongroiEvents(events: unknown): RongroiValidationResult 
         return { ok: false, field: 'reason' };
       }
     } else {
-      for (const f of ['found', 'notFound', 'unmeasured', 'declined'] as const) {
+      for (const f of ['found', 'notFound', 'unmeasured'] as const) {
         if (!isNonNegInt(ev[f])) return { ok: false, field: f };
       }
+      if (typeof ev.declined !== 'boolean') return { ok: false, field: 'declined' };
     }
   }
   return { ok: true };
@@ -73,6 +74,7 @@ export async function storeRongroiEvents(
   guildId: string,
   gameServerId: string,
   events: RongroiEventInput[],
+  now: Date = new Date(),
 ): Promise<{ stored: number }> {
   if (events.length === 0) return { stored: 0 };
 
@@ -83,18 +85,20 @@ export async function storeRongroiEvents(
     .limit(1);
   if (!settings?.rongroi_channel_id) return { stored: 0 };
 
+  const nowMs = now.getTime();
   for (const ev of events) {
-    const lastEventAt = new Date(ev.at * 1000);
+    const eventAt = new Date(ev.at);
+    const lastEventAt = new Date(Math.min(ev.at, nowMs));
     const fields =
       ev.type === 'opened'
         ? {
             opened_by: ev.openedBy,
             reason: ev.reason ?? null,
-            opened_at: lastEventAt,
-            expires_at: new Date(ev.expiresAt * 1000),
+            opened_at: eventAt,
+            expires_at: new Date(ev.expiresAt),
           }
         : {
-            submitted_at: lastEventAt,
+            submitted_at: eventAt,
             found: ev.found,
             not_found: ev.notFound,
             unmeasured: ev.unmeasured,
@@ -120,6 +124,8 @@ export async function storeRongroiEvents(
           retention_days: ev.retentionDays,
           last_event_at: sql`greatest(${rongroiCases.last_event_at}, ${lastEventAt})`,
           notice_state: 'pending',
+          notice_failures: 0,
+          notice_claimed_at: null,
         },
       });
   }
@@ -151,8 +157,8 @@ export function formatRongroiCaseNotice(
   if (row.submitted_at !== null) {
     lines.push(
       isTh
-        ? `ผลตรวจสอบ — พบ: ${row.found ?? 0} · ไม่พบ: ${row.not_found ?? 0} · วัดไม่ได้: ${row.unmeasured ?? 0} · ปฏิเสธ: ${row.declined ?? 0}`
-        : `Counts — Found: ${row.found ?? 0} · Not found: ${row.not_found ?? 0} · Unmeasured: ${row.unmeasured ?? 0} · Declined: ${row.declined ?? 0}`,
+        ? `หลักฐาน — พบ: ${row.found ?? 0} · ไม่พบ: ${row.not_found ?? 0} · วัดไม่ได้: ${row.unmeasured ?? 0} · ปฏิเสธ: ${row.declined ? 'ใช่' : 'ไม่'}`
+        : `Evidence — Found: ${row.found ?? 0} · Not found: ${row.not_found ?? 0} · Unmeasured: ${row.unmeasured ?? 0} · Declined: ${row.declined ? 'yes' : 'no'}`,
     );
   }
   lines.push(isTh ? 'ดูรายละเอียดเต็มในเกมด้วย /rongroi' : 'Open the full case in game with /rongroi');

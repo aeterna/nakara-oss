@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import {
   formatRongroiCaseNotice,
   guildSettings,
@@ -7,53 +7,151 @@ import {
 } from '@nakara-tickets/db';
 import type { Job, JobContext } from '../worker.js';
 
+const STALE_POSTING_MS = 5 * 60 * 1000;
+const MAX_NOTICE_FAILURES = 5;
+
+function getHttpStatus(err: unknown): number | undefined {
+  if (
+    err &&
+    typeof err === 'object' &&
+    'status' in err &&
+    typeof (err as { status: unknown }).status === 'number'
+  ) {
+    return (err as { status: number }).status;
+  }
+  return undefined;
+}
+
 export const rongroiNoticesJob: Job = {
   name: 'rongroi-notices',
   intervalMs: 15 * 1000,
   async run(ctx: JobContext): Promise<void> {
+    const now = new Date();
     if (ctx.discord) {
-      const pendingRows = await ctx.db
-        .select({
-          caseRow: rongroiCases,
-          channelId: guildSettings.rongroi_channel_id,
-          locale: guildSettings.locale,
+      const staleBefore = new Date(now.getTime() - STALE_POSTING_MS);
+      const claimed = await ctx.db
+        .update(rongroiCases)
+        .set({
+          notice_state: 'posting',
+          notice_claimed_at: now,
         })
-        .from(rongroiCases)
-        .innerJoin(guildSettings, eq(rongroiCases.guild_id, guildSettings.guild_id))
         .where(
           and(
-            eq(rongroiCases.notice_state, 'pending'),
-            isNotNull(guildSettings.rongroi_channel_id),
+            or(
+              eq(rongroiCases.notice_state, 'pending'),
+              and(
+                eq(rongroiCases.notice_state, 'posting'),
+                or(
+                  isNull(rongroiCases.notice_claimed_at),
+                  lt(rongroiCases.notice_claimed_at, staleBefore),
+                ),
+              ),
+            ),
+            sql`exists (select 1 from ${guildSettings} where ${guildSettings.guild_id} = ${rongroiCases.guild_id} and ${guildSettings.rongroi_channel_id} is not null)`,
           ),
         )
-        .orderBy(asc(rongroiCases.last_event_at));
+        .returning();
 
-      for (const { caseRow, channelId, locale } of pendingRows) {
-        if (!channelId) continue;
-        const body = {
-          content: formatRongroiCaseNotice(caseRow, locale),
-          allowed_mentions: { parse: [] },
-        };
+      claimed.sort((a, b) => a.last_event_at.getTime() - b.last_event_at.getTime());
 
-        try {
-          if (caseRow.notice_message_id) {
-            await ctx.discord.editMessage(channelId, caseRow.notice_message_id, body);
+      if (claimed.length > 0) {
+        const guildIds = Array.from(new Set(claimed.map((r) => r.guild_id)));
+        const settingsRows = await ctx.db
+          .select({
+            guild_id: guildSettings.guild_id,
+            rongroi_channel_id: guildSettings.rongroi_channel_id,
+            locale: guildSettings.locale,
+          })
+          .from(guildSettings)
+          .where(inArray(guildSettings.guild_id, guildIds));
+        const settingsByGuild = new Map(settingsRows.map((s) => [s.guild_id, s]));
+
+        for (const caseRow of claimed) {
+          const settings = settingsByGuild.get(caseRow.guild_id);
+          const channelId = settings?.rongroi_channel_id;
+          if (!channelId) {
             await ctx.db
               .update(rongroiCases)
-              .set({ notice_state: 'posted' })
+              .set({ notice_state: 'pending', notice_claimed_at: null })
               .where(
                 and(
                   eq(rongroiCases.game_server_id, caseRow.game_server_id),
                   eq(rongroiCases.case_id, caseRow.case_id),
                 ),
               );
-          } else {
-            const sent = await ctx.discord.sendMessage(channelId, body);
+            continue;
+          }
+
+          const body = {
+            content: formatRongroiCaseNotice(caseRow, settings.locale),
+            allowed_mentions: { parse: [] },
+          };
+
+          let clearedMessageId = false;
+          const messageId = caseRow.notice_message_id;
+          const channelChanged =
+            messageId !== null &&
+            caseRow.notice_channel_id !== null &&
+            caseRow.notice_channel_id !== channelId;
+
+          try {
+            let finalMessageId = messageId;
+            if (messageId && !channelChanged) {
+              try {
+                await ctx.discord.editMessage(channelId, messageId, body);
+              } catch (editErr) {
+                const status = getHttpStatus(editErr);
+                if (status === 404 || status === 403) {
+                  clearedMessageId = true;
+                  await ctx.db
+                    .update(rongroiCases)
+                    .set({ notice_message_id: null, notice_channel_id: null })
+                    .where(
+                      and(
+                        eq(rongroiCases.game_server_id, caseRow.game_server_id),
+                        eq(rongroiCases.case_id, caseRow.case_id),
+                      ),
+                    );
+                  const sent = await ctx.discord.sendMessage(channelId, body);
+                  finalMessageId = sent?.id ?? null;
+                } else {
+                  throw editErr;
+                }
+              }
+            } else {
+              const sent = await ctx.discord.sendMessage(channelId, body);
+              finalMessageId = sent?.id ?? null;
+            }
+
             await ctx.db
               .update(rongroiCases)
               .set({
-                notice_state: 'posted',
-                notice_message_id: sent?.id ?? null,
+                notice_message_id: finalMessageId,
+                notice_channel_id: channelId,
+                notice_failures: 0,
+                notice_claimed_at: null,
+                notice_state: sql`case when ${rongroiCases.last_event_at} = ${caseRow.last_event_at} and ${rongroiCases.notice_state} = 'posting' then 'posted' else 'pending' end`,
+              })
+              .where(
+                and(
+                  eq(rongroiCases.game_server_id, caseRow.game_server_id),
+                  eq(rongroiCases.case_id, caseRow.case_id),
+                ),
+              );
+          } catch (err) {
+            ctx.log.warn(
+              `Rongroi notice failed for guild ${caseRow.guild_id} case ${caseRow.short_code}:`,
+              err,
+            );
+            const nextFailures = caseRow.notice_failures + 1;
+            const nextState = nextFailures >= MAX_NOTICE_FAILURES ? 'failed' : 'pending';
+            await ctx.db
+              .update(rongroiCases)
+              .set({
+                ...(clearedMessageId ? { notice_message_id: null, notice_channel_id: null } : {}),
+                notice_failures: nextFailures,
+                notice_claimed_at: null,
+                notice_state: nextState,
               })
               .where(
                 and(
@@ -62,16 +160,11 @@ export const rongroiNoticesJob: Job = {
                 ),
               );
           }
-        } catch (err) {
-          ctx.log.warn(
-            `Rongroi notice failed for guild ${caseRow.guild_id} case ${caseRow.short_code}:`,
-            err,
-          );
         }
       }
     }
 
-    await purgeExpiredRongroiCases(ctx.db, new Date());
+    await purgeExpiredRongroiCases(ctx.db, now);
   },
 };
 

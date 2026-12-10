@@ -35,9 +35,10 @@ export const Settings: React.FC<SettingsProps> = ({ guildId, locale }) => {
           setLogChannelId(data.logChannelId || '');
           setRatingDm(Boolean(data.ratingDm));
           setPrivacyPolicyUrl(data.privacyPolicyUrl || '');
-          setRongroiChannelId(data.rongroiChannelId || '');
+          setRongroiChannelId(data.rongroi_channel_id ?? data.rongroiChannelId ?? '');
+          const viewerRoles = data.rongroi_viewer_role_ids ?? data.rongroiViewerRoleIds;
           setRongroiViewerRoleIds(
-            Array.isArray(data.rongroiViewerRoleIds) ? data.rongroiViewerRoleIds.join(', ') : '',
+            Array.isArray(viewerRoles) ? viewerRoles.join(', ') : '',
           );
         }
       } catch (err: unknown) {
