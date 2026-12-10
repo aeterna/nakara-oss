@@ -4,6 +4,13 @@ All notable changes to `nakara_tickets` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- Optional forwarding of `nakara_rongroi:caseOpened` and `nakara_rongroi:caseSubmitted` to the Tickets event
+  bridge (`rongroi.forward`, `rongroi.sendReason`, `nakara_tickets_rongroi_retention_days`; ADR 0008).
+
 ## 0.2.0-pilot.1 - 2026-12-06
 
 ### Changed

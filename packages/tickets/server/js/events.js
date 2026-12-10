@@ -32,12 +32,9 @@ function bridgeRequest(pathWithQuery, options) {
   return sendRequest(start, options, REQUEST_TIMEOUT_MS);
 }
 
-async function sendEvents(kind, events) {
-  const resource = typeof GetInvokingResource === 'function' ? GetInvokingResource() : null;
-  const allowlist = Array.isArray(config.eventsAllowlist) ? config.eventsAllowlist : DEFAULT_EVENTS_ALLOWLIST;
-  if (!resource || !allowlist.includes(resource)) {
-    return { ok: false, error: 'not_allowed' };
-  }
+// The HTTP half of the event channel, without the caller allowlist. Event sources inside this resource
+// (rongroi.js, ADR 0008) call this directly; the export below keeps the allowlist for other resources.
+async function sendEventsInternal(kind, events) {
   if (typeof kind !== 'string' || kind.length === 0) {
     return { ok: false, error: 'invalid_kind' };
   }
@@ -73,10 +70,19 @@ async function sendEvents(kind, events) {
   }
 }
 
+async function sendEvents(kind, events) {
+  const resource = typeof GetInvokingResource === 'function' ? GetInvokingResource() : null;
+  const allowlist = Array.isArray(config.eventsAllowlist) ? config.eventsAllowlist : DEFAULT_EVENTS_ALLOWLIST;
+  if (!resource || !allowlist.includes(resource)) {
+    return { ok: false, error: 'not_allowed' };
+  }
+  return sendEventsInternal(kind, events);
+}
+
 if (typeof globalThis.exports !== 'undefined' && typeof globalThis.exports === 'function') {
   try {
     globalThis.exports('sendEvents', sendEvents);
   } catch {}
 }
 
-module.exports = { sendEvents };
+module.exports = { sendEvents, sendEventsInternal };

@@ -34,6 +34,7 @@ const api = loadSibling(() => require('./api.js'), () => require('./server/js/ap
 const actions = loadSibling(() => require('./actions.js'), () => require('./server/js/actions.js'), './actions.js');
 const events = loadSibling(() => require('./events.js'), () => require('./server/js/events.js'), './events.js');
 const players = loadSibling(() => require('./players.js'), () => require('./server/js/players.js'), './players.js');
+loadSibling(() => require('./rongroi.js'), () => require('./server/js/rongroi.js'), './rongroi.js');
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
