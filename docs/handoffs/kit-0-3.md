@@ -16,7 +16,7 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 | P2 | merge, full CI once, one PR into `dev`, Guard constant comparison against the private code (maintainer's machine) | full local CI passed once on `fd0048ad` (npm run ci · busted 1591/0 · nui 74/0 · kit graph · capability · DCO · tickets tsc · tickets vitest 452/452). PR #116 rebased onto `dev` after #115 (tree unchanged). Guard constant comparison: done 2026-12-06, no private constant reused (Log) |
 | P3 | pilot smoke on Qbox + ESX (recipe install, clean start, F9 no FAIL, one player joins) | console part done 2026-12-06 on `fix/kit03-p3` `6e864548`: both recipes reinstalled fresh, every resource started, `[fatal]` 0, script errors 0, `aeterna_testkit_run` FAIL 0 · MISSING 0 on Qbox and ESX; waits for one player join + F9 Run all (the maintainer, Qbox :30150) |
 | P4 | pilot release `-pilot.1`, pre-release, npm dist-tag `pilot` | released 2026-12-06: 20 GitHub pre-releases (17 `aeterna_*`, `fivem-devkit@0.2.0-pilot.1`, `nakara-tickets@0.2.0-pilot.1`, `aeterna-starter-kit@0.3.0-pilot.1`), all tagged on `main` `b2fbd613` (promotion PR #125); npm `pilot` = 0.2.0-pilot.1, `latest` stays 0.1.2 |
-| P5 | bug loop → `pilot.N` → `0.3.0` | waits |
+| P5 | bug loop → `pilot.N` → stable (`0.3.0` / `0.1.0` / `0.2.0`) | open: rules in [ADR 0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md) § Amendment 2026-12-07 (devkit leaves alone; no person joins the game, `tools/kit-smoke` gate). Earliest kit exit 2026-12-20; no outside server seen yet (issues 0). W0 2026-12-07: devkit pilot dogfood in nakara-city `dev` (#3394, earliest devkit exit 2026-12-14); `tools/kit-smoke` gate in PR #131 (Qbox + ESX on pik-windows: PASS 42 · FAIL 0 · MISSING 0, no player); release-all script PR #130 |
 
 ## Rules for other sessions
 
@@ -29,7 +29,9 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
 
 ## Waiting on the owner
 
-- Nothing for P0–P4. Leaving pilot (`0.3.0` / `0.1.0`) needs the owner's word once ADR 0006 decision 11's conditions
+- Merge PRs #129 (this amendment), #130 (`tools/release-all.sh`) and #131 (`tools/kit-smoke`). After that the
+  Orchestrator marks the six kit-smoke engineer runs merged and closes their worktrees.
+- Leaving pilot (`0.3.0` / `0.1.0`) needs the owner's word once ADR 0006 decision 11's conditions
   hold: no blocking report open for 14 days and at least one outside server running the kit.
 
 ## P5: how to resume
@@ -52,6 +54,9 @@ Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the ow
   - ox_inventory: when a release after 2.48.2 ships, drop the four bridge-file tasks from `recipes/qbox/recipe.yaml`.
   - Character creation in game with `qbx_idcard` (recipe dependency of qbx_core 1.24.1) is not measured.
   - Two-player rows (player B) are GAP in every run so far.
+  - Client rows (ped, eye check, player B; 23 rows) stay GAP in `tools/kit-smoke`: an automatic client join was
+    tried 2026-12-07 and FiveM's anti-tamper refuses any launch not started from the shell or a browser. We do not
+    work around it, so these rows are not a blocking gate.
 
 ## Not yet tested on a real FXServer (written before P3; the F9 runs since cover the self-test rows, the items below stay open)
 
@@ -209,3 +214,13 @@ until the P0 pull request merges.
 - 2026-12-06 — Closed through P4. ADR 0006 and ADR 0007 marked accepted (both merged in #115). P3 test containers
   stopped with data kept. Worktrees of #119–#126 closed out (manifest in the maintainer's workspace
   `backups/branch-cleanup-2026-12-06/`). P5 resume notes above. Agent: Claude Code - Claude Opus 5.5.
+- 2026-12-07 — P5 exit plan. The owner chose how the pilot ends (plan "Nakara OSS — Release pilot → latest", D1–D4 all
+  option a) and that no person joins the game to test a release. Written into ADR 0006 § Amendment 2026-12-07. Devkit
+  README says how to try the pilot (`@pilot`). Measured that day: issues 0, pilot.1 asset downloads 2–10 each (our own
+  P3 installs), npm `0.2.0-pilot.1` 116 downloads in 7 days (source not checked). Next: `tools/kit-smoke`,
+  `tools/release-all.sh`, devkit dogfood in nakara-city. Agent: Claude Code - Claude Opus 5.5.
+- 2026-12-07 — P5 W0. Devkit pilot dogfood merged in nakara-city (#3394). `tools/kit-smoke` (PR #131): runner from
+  engineer runs + `win/host-setup.ps1` (Exempt, the only step that handles the host key and database login); zero-touch
+  run on pik-windows Qbox PASS 42 · FAIL 0 · SKIP 17 · GAP 56 · MOCK 7 · MISSING 0 and ESX PASS 42 · FAIL 0 · SKIP 18 ·
+  GAP 55 · MOCK 7 · MISSING 0. Client auto-join spike closed (anti-tamper refuses; not bypassed). The optional testkit
+  `--as` change was dropped unapplied. Agent: Claude Code - Claude Opus 5.5.
