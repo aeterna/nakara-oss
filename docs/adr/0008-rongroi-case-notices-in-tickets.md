@@ -45,7 +45,7 @@ in game, with each server as the data controller, so any copy of case data outsi
 | `expiresAt` | `opened` only: when the pairing code expires |
    | `found`, `notFound`, `unmeasured` | `submitted` only: the evidence counts (non-negative integers) |
 | `declined` | `submitted` only: `true` when the player declined the check (the counts are then 0) |
-   | `retentionDays` | the Kit's retention setting (KVP `rongroi:settings:retentionDays`, default 30) |
+   | `retentionDays` | convar `nakara_tickets_rongroi_retention_days` (1 to 365, default 30). The Kit's own setting is a KVP that another resource cannot read, so an owner who shortens the Kit's retention sets this convar to the same number |
    | `reason` | `opened` only, and only when `config.json` has `rongroi.sendReason = true` (default `false`) |
 
    Every time (`at`, `expiresAt`) is milliseconds since the Unix epoch, as the Kit records it.
@@ -63,8 +63,9 @@ in game, with each server as the data controller, so any copy of case data outsi
 5. **Short codes.** Notices show the first 8 hex characters of `caseId`. `/rongroi case <code>` accepts 8 to 32 hex
    characters and answers only when exactly one stored case starts with them in that guild.
 
-6. **Who can see.** A new guild setting `rongroi_viewer_role_ids` lists the roles that may run `/rongroi case` and
-   view the case channel settings. Members with Administrator or Manage Server always may, as with ticket staff
+6. **Who can see.** A new guild setting `rongroi_viewer_role_ids` lists the roles that may run `/rongroi case`. The
+   case channel and viewer roles are edited on the dashboard settings page, which stays staff-only like the other
+   guild settings. Members with Administrator or Manage Server always may, as with ticket staff
    today. Every notice ends with a line telling staff to open the full case in game with `/rongroi`.
 
 7. **Wording stays evidence, not verdict.** Notices and command replies show counts and state only. They never say
