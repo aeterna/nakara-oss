@@ -613,3 +613,262 @@ client script made it, so a per-resource rule cannot be checked on the server.
     and the result passes `fivem-devkit safety`; the resource folder is unchanged after the run.
 17. Entity models: per-model window, `false`, `unlisted = 'record'`, server-owned entities ignored, empty config
     records nothing, mode and bypass respected.
+
+## 0.2 additions, wave 2 (O5–O7)
+
+Written by: Claude Code - Claude Opus 5.5 · status: spec, 2026-12-08 · owner decisions in chat 2026-12-08: records
+stay on the server (O5), the player sees a disconnect message, not a new screen (O6), presets switch modes only and
+hold no numbers (O7). Same limits as wave 1: no heuristic, no tuned threshold, no identity check, no ban.
+
+Lanes (each owns only its files; they run one after another because all three touch the locale files and `oss.json`):
+O5 (L5) → O6 (L6) → O7 (L7). O8 lives on the Tickets side: [`aeterna_pulse.md`](aeterna_pulse.md) § Guard counts
+page and alerts.
+
+### Record fields and lookup (O5)
+
+- `writeRecord` takes an optional `opts.measure = { value = number, limit = number, windowMs = number? }` and keeps
+  the numbers as record fields `value`, `limit`, `windowMs` (each optional, finite numbers only, others dropped). The
+  text in `detail` stays as it is.
+- Callers fill it where the number exists: event and command rates (`limit` = `max`, `windowMs`; no `value`, because
+  `AeternaCore.rateLimit` returns only allowed/denied and has no count — Q3 2026-12-08),
+  explosion and entity counts (`count`, `max`, `windowMs`), entity model windows, money caps (`value` = amount or
+  running total, `limit` = cap). Checks with no number (schema, source, ACE, `not allowed`, `unlisted`) leave it out.
+  A drop keeps the numbers: `AeternaGuard.drop` and `dropPlayer` take the same `measure` and pass it to the `dropped`
+  record.
+- The library hands a record to the guard resource with a server export `append(record) -> id` instead of the
+  `aeterna_guard:record` event, so the caller learns the record id at once (O6 needs it). If the export is not
+  available (guard stopped), the library falls back to the event and the id is `nil`. The export accepts calls only
+  from a resource that loaded the library (any invoker) and normalises the record as `normalize` does now; a record
+  that fails normalisation returns `nil`.
+- `GuardAudit.get(id)` returns a copy of one record or `nil`. Export `record(id)` returns the same copy. Like
+  `recent`, it may include `license`; a caller must not show `license` to players.
+- Folding (an identical record within 10 s adds to `count`) keeps the first record's id; `append` returns that id.
+
+### `aeterna_guard_why <id>` (O5)
+
+Admin tier, registered with `AeternaGuard.command`. Prints, through the existing `tell`:
+
+1. `guard.why.head`: `{id} {at} {check} {mode} {action} src {src} {name} resource {resource}`
+2. `guard.why.measure` when `value` and `limit` exist: `measured {value} of {limit}` plus ` in {seconds} s` when
+   `windowMs` exists; otherwise `guard.why.detail`: `detail: {detail}`
+3. `guard.why.reason.<check>`: one fixed sentence per check saying what the check compares (for example `entity`:
+   "This player's client created more networked entities in the window than Config.entity.perPlayer allows.").
+4. `guard.why.fix.<check>`: one fixed sentence naming the settings an owner can change (the config key, the mode
+   convar, `aeterna.guard.bypass.<check>`, `aeterna_guard_exempt`). When `action` is `bypassed`, `guard.why.bypassed`
+   instead: "This was let through by a bypass ({via})."
+
+Unknown id → `guard.why.none`. Bad argument → `guard.why.usage`. The fixed sentences describe the public config only;
+they contain no number and no advice about players. Keys exist for every check in the catalogue plus `money`,
+`command`, `watchdog`, `exempt`, with a generic fallback `guard.why.reason.other` / `guard.why.fix.other`.
+
+### Disconnect message (O6)
+
+- `Config.drop = { contact = '' }`: text the owner sets (a Discord invite, "open a ticket in #support"), cleaned to 120
+  visible characters with `AeternaCore.text.clean`. Empty means no contact line. Invalid type logs one config error
+  and resets to `''`.
+- `dropMessage` no longer shows the rule text. The player sees `guard.drop.message` with `{code}` = the record id from
+  `append`: en "You were disconnected by the server's protection. Code: {code}." · th
+  "คุณถูกตัดการเชื่อมต่อโดยระบบป้องกันของเซิร์ฟเวอร์ รหัส: {code}" — followed, when `contact` is set, by
+  `guard.drop.contact`: en " Contact staff: {contact}" · th " ติดต่อทีมงาน: {contact}". With no id (fallback path),
+  `guard.drop.nocode` replaces the code sentence: en "You were disconnected by the server's protection." · th
+  "คุณถูกตัดการเชื่อมต่อโดยระบบป้องกันของเซิร์ฟเวอร์"
+- Who builds it: the library runs inside caller resources, which have neither the guard's `Config` nor its locale
+  files. So the guard resource builds the text: a new `server/drop.lua` validates `Config.drop` at start and exports
+  `dropText(id) -> string` (message with code and contact, or the no-code message when `id` is `nil`). The library's
+  `dropPlayer` writes the `dropped` record (getting the id from `append`), then calls `exports.aeterna_guard:dropText(id)`
+  under `pcall`; if that fails or returns no string, it uses the fixed English no-code sentence above. `dropMessage(detail)`
+  and the rule text in the kick message are removed.
+- The rule text stays in the record (`detail`) for staff (`aeterna_guard_why`). Total message ≤ 250 bytes; the contact
+  part is cut first.
+- The words are player-facing copy: the owner approves them in the PR before merge (AGENTS §6).
+- `guard.drop.prefix` is removed from both locale files.
+
+### Presets, export and import (O7)
+
+No command changes a running server: modes are still read only from convars at start (§ Modes), so every command
+below prints lines for the owner to paste and restart.
+
+- **Presets** (`server/presets.lua`, data only, no numbers):
+
+  | Preset | `enforce` | `observe` | `aeterna_guard_drop` |
+  | --- | --- | --- | --- |
+  | `watch` | — | all checks | `false` |
+  | `standard` | `event`, `command` | `explosion`, `entity`, `entity_model`, `money` | `false` |
+  | `strict` | `event`, `command`, `explosion`, `money` | `entity`, `entity_model` | `true` |
+
+  `entity` and `entity_model` stay `observe` in every preset: their limits depend on the server's population and must
+  be set by the owner before enforcing them (live test 2026-12-08: one player on Qbox passed the default
+  `Config.entity.perPlayer` 1,172 times in 8 minutes from ambient population alone).
+- `aeterna_guard_preset <name>` (admin): prints the `set aeterna_guard_mode_<check> "<mode>"` lines and the drop line
+  for that preset (`guard.preset.*`). Unknown name → `guard.preset.usage` listing the three names.
+- `aeterna_guard_export` (admin): prints one line `aeterna-guard:1:<base64>` where the base64 holds JSON of the running
+  modes (per check), `aeterna_guard_drop`, and the config tables `event.defaultRate`, `explosion.perPlayer`,
+  `explosion.blockTypes`, `entity.perPlayer`, `entity.models`, `entity.unlisted`, `money` caps, `command` rates,
+  `bypass.groups`, `exempt.maxMs`, `drop.contact`. Never ids, licenses, exemptions or audit records. Base64 because
+  the console splits arguments on spaces; the helper lives in `packages/guard/shared/logic/b64.lua` (own code, no copy).
+- `aeterna_guard_import <code>` (console tier): accepts only the `aeterna-guard:1:` prefix, at most 8,192 characters,
+  base64 that decodes to a JSON object, and only the keys above with the same types and ranges `config.lua` validates
+  (unknown keys refused, not dropped). On success prints the convar lines and a `config.lua` block to paste
+  (`guard.import.*`); on failure prints the first failing key (`guard.import.bad`). Changes nothing at runtime.
+- `oss.json` gains `aeterna_guard_why`, `aeterna_guard_preset`, `aeterna_guard_export`, `aeterna_guard_import` under
+  `registeredCommands`.
+
+### Tests (0.2 wave 2)
+
+18. Records: `measure` numbers stored and non-numbers dropped; `append` returns the id, folding returns the first id;
+    `get` / `record` return a copy and `nil` for an unknown id; fallback to the event when the export is missing.
+19. `aeterna_guard_why`: each line for a record with and without `measure`, `bypassed`, unknown id, bad argument; every
+    check in the catalogue has a reason and a fix key in both locales.
+20. Disconnect: message with code, with and without contact, no-code fallback, length cap cuts contact first, rule
+    text never in the message, invalid `Config.drop.contact` resets.
+21. Presets: each preset prints the table's lines; `entity` / `entity_model` observe in all three.
+22. Export / import: round trip equals the running values; wrong prefix, bad base64, bad JSON, unknown key, wrong
+    type, out-of-range value and an over-long code each refused with the key named; import changes no convar.
+
+## 0.2 additions, wave 3 (O9–O10)
+
+Written by: Claude Code - Claude Opus 5.5 · status: spec, 2026-12-09 · owner decisions in chat 2026-12-08: the
+benchmark may use simulated players on a test server (Q5); the comparison page names no other product, only the
+category "paid runtime anticheat" (Q4). Same limits as waves 1–2: no heuristic, no tuned threshold, no identity check,
+no ban, and no new code in `packages/guard`.
+
+### Benchmark kit `tools/guard-bench` (O9)
+
+A dev-only resource like `tools/guard-redteam`: never shipped (release zips are built only from `packages/<name>`), not
+under the devkit's default roots, its own `oss.json` so a scan of `tools/guard-bench` stays clean.
+
+- Folder `tools/guard-bench/guard_bench/`, resource `aeterna_guard_bench`, server only. `fxmanifest.lua` loads
+  `@aeterna_core/import.lua`, `@aeterna_guard/lib/server.lua`, then `server.lua`; dependencies `aeterna_core`,
+  `aeterna_guard`. `README.md` beside the folder (install, commands, how to read the output, what is not measured).
+- Simulated players: the bench builds one guarded wrapper per simulated player with
+  `AeternaGuard._selftestEvent(name, schema, opts, handler, { src = <id>, mode = <mode> })` (the seam the guard's own
+  self-tests use; it builds the same wrapper as `AeternaGuard.event` and registers no net event). Ids start at 60001
+  so they never equal a connected player. The handler counts calls and does nothing else. The wrapper runs the full
+  `guard.event` path: source check, schema (`AeternaCore.validate`), rate limit (`AeternaCore.rateLimit`), and on a
+  failed rate check the audit record (`append`, folding).
+- Schema used for every call: `{ type = 'table', fields = { amount = { type = 'number', integer = true, min = 1,
+  max = 10 }, note = { type = 'string', maxLen = 32 } }, extra = false }`, payload `{ amount = 5, note = 'bench' }`.
+  No `ace`, `near` or `bucket` (they need a real player; see Not measured).
+- Console command `aeterna_guard_bench <players> <seconds> <perSecond> <scenario>` (source 0 only; any other source
+  is ignored), registered with plain `RegisterCommand` and restricted to the console in the handler:
+  - `players` 1–128, `seconds` 5–300, `perSecond` (events per simulated player per second) 1–50.
+  - `scenario` `pass` = rate `{ max = perSecond * 2, windowMs = 1000 }` so every call passes; `flood` = rate
+    `{ max = 1, windowMs = 60000 }` in `observe` so every call after the first fails the rate check and writes (folds
+    into) an audit record. Mode is `observe` in both, so nothing is blocked and no player is dropped.
+  - A run uses one `CreateThread` loop that wakes every 50 ms (`Wait(50)`) and fires `players * perSecond / 20` calls
+    spread round-robin over the players (fractions carried to the next tick). Around each tick's batch it reads
+    `os.clock()` before and after and adds the difference to the run's CPU total; it also counts calls and the worst
+    single tick.
+  - One run at a time; a second command while a run is active prints `busy` and does nothing.
+- Output (console `print`, one line each, prefix `[aeterna_guard_bench]`):
+  - start: `start players=<n> seconds=<s> perSecond=<r> scenario=<pass|flood>`
+  - end: `result players=<n> perSecond=<r> scenario=<s> calls=<c> handled=<h> cpu_ms=<total> ms_per_s=<total/seconds>
+    us_per_call=<total*1000/calls> worst_tick_ms=<max> ticks=<t>`, numbers with 3 decimals.
+  - `ms_per_s` is the figure to compare with a resource monitor reading (milliseconds of CPU the guard path used per
+    second of wall time).
+- A second command `aeterna_guard_bench_micro <calls>` (console only, 1,000–1,000,000) runs `calls` calls of the `pass`
+  scenario for one simulated player in one go, without waiting, and prints `micro calls=<c> cpu_ms=<t>
+  us_per_call=<t*1000/c>`. It blocks the server thread while it runs; the README says to use it only on a test server.
+- Finding 2026-12-09 (first run): `AeternaCore.rateLimit` keeps one timestamp per allowed call in the window and scans
+  them on every call, so its cost grows with the window's size. The micro command gives one player a limit of
+  `calls * 2` per second, so its window holds up to `calls` entries and its figure measures that scan, not a normal
+  call (100,000 calls: 147 µs per call). The micro figure is therefore not published; the per-call cost comes from the
+  `pass` runs, whose windows hold at most `perSecond` entries per player.
+- Not measured (README states it): `ace`, `near`, `bucket` checks (they call natives for a real player), the explosion,
+  entity and money checks (driven by game events and framework calls that a bench cannot fake without clients), and
+  network cost. Client edition (Legacy or Enhanced) does not change these numbers: everything measured runs in the
+  server's Lua runtime.
+- `oss.json`: `registeredCommands` `aeterna_guard_bench`, `aeterna_guard_bench_micro`; everything else empty.
+- Tests: `tools/guard-bench/spec/` is not run by CI (tools are outside `npm run test:lua`); the bench's own logic that
+  can be tested without FXServer (argument parsing and ranges, calls-per-tick carry, result line format) lives in a
+  pure module `tools/guard-bench/guard_bench/logic.lua` loaded by `server.lua`, with busted specs in
+  `tools/guard-bench/spec/logic_spec.lua` that the README tells you to run with `busted tools/guard-bench/spec`.
+
+Published result: the guard README gains a section "Performance" with a table (players 1 / 32 / 64 at `perSecond` 2
+and 10, both scenarios), the FXServer build and machine it ran on, the date, and the command
+lines to repeat it. Numbers come only from a run on a real FXServer (workspace AGENTS §10).
+
+### Docs (O10)
+
+- Guard README section "Blocked because X → fix" (`ถูกบล็อกเพราะ X → แก้แบบนี้`): one row per check (`event` with each
+  detail word — `bad source`, schema error, `ace`, `rate`, `far`, `bucket` —, `explosion`, `entity`, `entity_model`,
+  `money`, `command`, `watchdog`), columns: what the audit line says, what it means, what an owner changes (config key,
+  mode convar, bypass ACE, `aeterna_guard_exempt`). Written from the `guard.why.reason.*` / `guard.why.fix.*` sentences
+  so the README and `aeterna_guard_why` say the same thing.
+- New page `docs/guard-is-not-an-anticheat.md` (English, Thai summary at the top): what Guard checks (what reaches the
+  server), what it does not (client-side cheats), what to run beside it (a paid runtime anticheat, the server's own
+  staff tools, the devkit `guard-required` lint), and why Guard is free and open: no cloud, no licence key, no
+  automatic changes to other resources, observe before enforce. It names no other product. Linked from the guard
+  README's Honest limits and from the kit README.
+- Both are public copy: the owner reviews them in the PR (AGENTS §6).
+
+## 0.2 additions: repeat counter in the library (O12)
+
+Written by: Claude Code - Claude Opus 5.5 · status: spec, 2026-12-09 · owner decision in chat 2026-12-09: fix before
+0.2.0. Why: the benchmark (§ Benchmark kit, guard README § Performance) measured a rate-limited call in `observe` at
+163–258 µs against 15–38 µs for a passing call, because every failed call builds a record (player name, license,
+six text cleans), calls the `append` export, and the guard resource scans recent records to fold it. A client that
+floods one event makes the server do that work per event. No change to what a record contains, to ids, to folding
+rules seen by staff, or to drops.
+
+### Library side (`packages/guard/lib/server.lua`)
+
+- A local table `repeats` keyed by `check .. '\0' .. src .. '\0' .. subject .. '\0' .. detail .. '\0' .. action ..
+  '\0' .. mode` (raw values, before `cleanText`). Entry: `{ id = string, at = seconds, pending = integer, timer =
+  boolean }`.
+- At the top of `writeRecord`, before any native call or `cleanText`:
+  - `action == 'dropped'` → never use the table (a drop always writes its own record and gets its own id).
+  - If an entry exists, `entry.id` is a string, and `AeternaCore.time.now() - entry.at` is between 0 and 10 (the guard's
+    fold window, § Audit), add 1 to `entry.pending`, schedule a flush if `entry.timer` is false, and return `entry.id`.
+    Nothing else runs: no record is built and no export is called.
+  - Otherwise build and write the record as today. When `append` returns a string id, store
+    `{ id = id, at = <the record's at>, pending = 0, timer = false }` under the key, replacing an expired entry. When the
+    event fallback is used (no id), store nothing.
+- Flush: `SetTimeout(1000, fn)` sets `entry.timer = true`; when it fires it calls
+  `exports.aeterna_guard:bump(entry.id, entry.pending)` under `pcall` if `pending > 0`, then sets `pending = 0` and
+  `timer = false`. So repeats of one record cost at most one export call per second. When `SetTimeout` is not a
+  function, flush at once in the same call instead (counts stay right, cost is not reduced).
+- Size: before inserting a new key, if the table holds 512 keys, remove every entry older than 10 s whose `pending` is
+  0 and `timer` is false; if it still holds 512, do not cache this key (write normally). The table never grows past 512.
+- `AeternaGuard.reloadModes()` does not clear the table (the mode is part of the key).
+
+### Guard side (`packages/guard/server/audit.lua`)
+
+- `GuardAudit.bump(id, n)`: `n` must be an integer 1–1,000,000 and `id` a record still in the ring buffer; adds `n` to
+  that record's `count` (default 1) and returns `true`; anything else returns `false` and changes nothing. No log line,
+  no `aeterna_guard:violation` event (a folded repeat never fired one either).
+- Export `bump(id, n)` → same, any invoker (like `append`).
+
+### Review amendments (O12, Q3 2026-12-09)
+
+- **Bump follows the guard's fold window.** `GuardAudit.bump(id, n)` also returns `false` (and changes nothing) when
+  `AeternaCore.time.now() - record.at` is below 0 or above 10, the same window `foldIndexOf` uses. So a repeat is never
+  counted into a record that `append` would no longer fold into (two resources that share a record, or a record the
+  guard wrote earlier than the library cached it).
+- **A refused bump re-appends, so no repeat is lost.** The cache entry keeps a copy of the record it wrote
+  (`entry.record`). When the flush gets `false` or a pcall error from `bump`: copy `entry.record`, set `at` to now, call
+  `append` with it; on a string id, store it as `entry.id`, set `entry.at` to now, and if `pending > 1` call
+  `bump(newId, pending - 1)` once (the append itself counts one). On a second failure, or when `append` returns no id,
+  drop the entry from the table (and fix the key count); the next `writeRecord` writes normally.
+- **Key from cleaned text.** The key uses `cleanText(subject, 96)` and `cleanText(detail, 200)` (what the record holds),
+  so a long caller string cannot make a long key.
+- **Prune at most once per second.** When the table is full, `pruneRepeats` runs only if at least 1 s (by
+  `AeternaCore.time.now()`, seconds; so "a different second") has passed since the last prune; otherwise the new key is
+  not cached. A flood of distinct keys does not cost a 512-entry scan per call.
+
+Tests for the amendments (added to test 23/24): `bump` refuses a record older than 10 s; a flush whose `bump` returns
+`false` appends a fresh record and bumps it by `pending - 1` (total count right); a second failure drops the entry and
+the next call calls `append`; two keys whose `detail` differs only past 200 characters share an entry; with a full table
+of fresh keys, a burst of distinct keys within one second calls the prune scan at most once.
+
+### Tests (O12)
+
+23. Library: two identical `audit` calls within 10 s call `append` once and return the same id; the second call reads
+    no player native (`GetPlayerName`, identifiers); after the clock passes 10 s the next call calls `append` again;
+    different `detail`, `action` or `mode` are separate keys; `dropped` always calls `append`; when `append` is missing
+    (event fallback) nothing is cached; pending repeats are sent with one `bump(id, n)` after 1 s with the right `n`;
+    a second burst after the flush schedules a new flush; the 512-key cap.
+24. Guard: `bump` adds to `count`; refuses an unknown id, `n` of 0, a negative, a fraction, a non-number, and over
+    1,000,000.
+25. Benchmark re-run on a real FXServer (same commands as § Benchmark kit); the guard README § Performance is updated
+    with the new `flood` figures.

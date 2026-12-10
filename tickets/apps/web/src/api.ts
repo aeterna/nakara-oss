@@ -1,4 +1,13 @@
-import type { Me, GuildSettings, Category, CategoryInput, ApiErrorPayload } from './types.js';
+import type {
+  Me,
+  GuildSettings,
+  Category,
+  CategoryInput,
+  ApiErrorPayload,
+  GuardCountsResponse,
+  GuardAlerts,
+  GuardAlertsInput,
+} from './types.js';
 
 let csrfToken: string | null = null;
 
@@ -338,6 +347,28 @@ export const api = {
       `${pulseBase(guildId)}/players/${encodeURIComponent(playerHash)}`,
       { method: 'DELETE' }
     );
+  },
+
+  async getGuardCounts(
+    guildId: string,
+    serverId: string,
+    days: number = 14
+  ): Promise<GuardCountsResponse> {
+    const query = new URLSearchParams();
+    query.set('serverId', serverId);
+    query.set('days', String(days));
+    return request<GuardCountsResponse>(`${pulseBase(guildId)}/guard?${query.toString()}`);
+  },
+
+  async getGuardAlerts(guildId: string): Promise<GuardAlerts> {
+    return request<GuardAlerts>(`${pulseBase(guildId)}/guard/alerts`);
+  },
+
+  async putGuardAlerts(guildId: string, body: GuardAlertsInput): Promise<GuardAlerts> {
+    return request<GuardAlerts>(`${pulseBase(guildId)}/guard/alerts`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
   },
 
   async getSettings(guildId: string): Promise<GuildSettings> {

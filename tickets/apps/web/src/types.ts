@@ -58,3 +58,45 @@ export interface ApiErrorPayload {
   message: string;
   details?: Record<string, unknown>;
 }
+
+export type GuardCheckName =
+  | 'event'
+  | 'explosion'
+  | 'entity'
+  | 'entity_model'
+  | 'money'
+  | 'command'
+  | 'watchdog'
+  | 'exempt';
+
+export interface GuardCheckTotal {
+  check: GuardCheckName | (string & {});
+  total: number;
+}
+
+export interface GuardCountRow {
+  day: string;
+  check: GuardCheckName | (string & {});
+  n: number;
+}
+
+export interface GuardCountsResponse {
+  tz: number;
+  checks: GuardCheckTotal[];
+  rows: GuardCountRow[];
+}
+
+export interface GuardAlerts {
+  enabled: boolean;
+  checks: (GuardCheckName | (string & {}))[];
+  intervalMinutes: number;
+  webhookSet: boolean;
+  lastSentAt: string | null;
+}
+
+export interface GuardAlertsInput {
+  enabled?: boolean;
+  checks?: GuardCheckName[];
+  intervalMinutes?: number;
+  webhookUrl?: string;
+}

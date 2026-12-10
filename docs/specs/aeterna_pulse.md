@@ -280,6 +280,49 @@ is hashed" note, and an "Erase a player" box (hash input, confirm, result counts
   only by removing them from the server.
 - `exportGuild` includes `pulse_settings` only.
 
+### Guard counts page and alerts (guard 0.2 O8)
+
+Written by: Claude Code - Claude Opus 5.5 · 2026-12-08 · owner decision in chat 2026-12-08: alerts are a digest per
+interval, off by default. Uses the `guard_count` rows Pulse already stores; Guard and Pulse do not change, no record
+leaves the game server (aeterna_guard.md § 0.2 wave 2, O5).
+
+**Table** (migration `0003_guard_alerts`, a new file: `0002_kit03` has shipped):
+
+| Table | Columns | Notes |
+| --- | --- | --- |
+| `guard_alerts` | `guild_id` text PK → `guilds` (cascade) · `enabled` boolean default false · `webhook_enc` text null · `checks` text[] default `'{}'` · `interval_minutes` integer default 15 (15–1440) · `last_sent_at` timestamptz null · `updated_at` timestamptz default now | `webhook_enc` = the webhook URL sealed with `sealBytes` (`packages/core/src/crypto.ts`) under `TICKETS_DATA_KEY`, base64; never returned by any route, never logged |
+
+**Routes** (same mount as the Pulse routes; paths in `openapi.yaml`):
+
+| Method and path | Who | Query / body | Result |
+| --- | --- | --- | --- |
+| `GET /api/v1/guilds/:guildId/pulse/guard` | staff | `?serverId=&days=14` (1–90) | `{ tz, checks: [{ check, total }], rows: [{ day, check, n }] }`: sums of `guard_count.data.n` per calendar day in the guild's `tz_offset_minutes`, newest day first; empty arrays when Pulse is off |
+| `GET /api/v1/guilds/:guildId/pulse/guard/alerts` | staff | — | `{ enabled, checks, intervalMinutes, webhookSet, lastSentAt }`; defaults when no row |
+| `PUT /api/v1/guilds/:guildId/pulse/guard/alerts` | staff + CSRF | `{ enabled?, checks?, intervalMinutes?, webhookUrl? }` | Same shape as GET. `webhookUrl` must match `^https://(discord\.com\|discordapp\.com)/api/webhooks/[0-9]{17,20}/[A-Za-z0-9_-]{30,100}$`; `''` clears it. `checks` ⊆ the Guard check names (`event`, `explosion`, `entity`, `entity_model`, `money`, `command`, `watchdog`, `exempt`). `enabled: true` without a webhook → 400. When `enabled` turns from false to true, or the webhook changes, `last_sent_at` is reset to null so the next digest covers one interval, not the time it was off. Audited as `guard.alerts.update` with the changed field names only (never the URL) |
+
+**Job** `guardAlerts` (worker, every 60 s): for each guild with `enabled`, a webhook and at least one check, when
+`last_sent_at` is null or older than `interval_minutes`: sum `n` of `guard_count` rows per game server and selected
+check with `received_at` after `last_sent_at` (first run: the last `interval_minutes`). When any sum is above 0, POST
+one message to the webhook: `{ content, allowed_mentions: { parse: [] } }` with one line per game server name and
+check (`server · check · n`), at most 1,900 characters (cut with "…"). Then set `last_sent_at = now` whether or not
+it sent. A 401 or 404 from Discord sets `enabled = false` and writes audit `guard.alerts.disabled`; a 429 skips this
+run; other errors log a warning without the URL. Outbound host: `discord.com` / `discordapp.com` only (the regex above),
+the same hosts the bot already calls.
+
+**Web page** `apps/web/src/pages/Guard.tsx` (staff), in the nav next to Retention: a server picker and a days picker,
+a table of counts per check per day with totals, the note "counts of Guard records per check, from Pulse; they are not
+players and not proof of cheating", and an Alerts box (on/off, webhook URL field that shows only "set" / "not set"
+and a Clear button, check checkboxes, interval in minutes, Save). Keys `guard.*` in `i18n.ts`, Thai and English.
+
+**Privacy:** the rows hold no player data (`player_hash` is null for `guard_count`). `exportGuild` includes
+`guard_alerts` without `webhook_enc`; `deleteUserData` has nothing to delete; `purgeExpired` already removes old
+`guard_count` rows with the other Pulse events.
+
+**Tests (vitest):** the day sums across a timezone boundary; alerts validation (URL regex, `''` clears, enabled
+without webhook → 400, unknown check → 400) and that no response or log contains the URL; the job with a fake fetch:
+sends when sums > 0, skips when 0 but moves `last_sent_at`, 404 disables and audits, 429 keeps the row, message cut
+at 1,900 characters; the web page renders the table and the alerts form (existing web test setup).
+
 ## Support scope
 
 - Tested on (pilot): FXServer Enhanced, Qbox and ESX Legacy 1.16.x; standalone for `join`/`leave`. FXServer Legacy is

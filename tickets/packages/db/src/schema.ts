@@ -347,6 +347,16 @@ export const pulsePlayers = pgTable('pulse_players', {
   primaryKey({ columns: [t.server_id, t.player_hash] }),
 ]);
 
+export const guardAlerts = pgTable('guard_alerts', {
+  guild_id: text('guild_id').primaryKey().references(() => guilds.guild_id, { onDelete: 'cascade' }),
+  enabled: boolean('enabled').notNull().default(false),
+  webhook_enc: text('webhook_enc'),
+  checks: text('checks').array().notNull().default(sql`'{}'::text[]`),
+  interval_minutes: integer('interval_minutes').notNull().default(15),
+  last_sent_at: timestamp('last_sent_at', { withTimezone: true }),
+  updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
 // Starter Kit 0.3 — SLA (lane K)
 export const slaSettings = pgTable('sla_settings', {
   guild_id: text('guild_id').primaryKey().references(() => guilds.guild_id, { onDelete: 'cascade' }),

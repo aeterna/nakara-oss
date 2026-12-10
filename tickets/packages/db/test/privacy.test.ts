@@ -20,6 +20,7 @@ import {
   pulseSettings,
   pulseEvents,
   pulsePlayers,
+  guardAlerts,
 } from '../src/schema.js';
 import {
   deleteUserData,
@@ -473,6 +474,16 @@ describe('privacy db queries (p1, p2, p3)', () => {
       secret_enc: Buffer.from('super-secret-key-bytes'),
     });
 
+    // Guard alerts with webhook_enc
+    const guardWebhookUrl = 'https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz0123456789';
+    await db.insert(guardAlerts).values({
+      guild_id: GUILD_1,
+      enabled: true,
+      webhook_enc: sealBytes(dataKey, Buffer.from(guardWebhookUrl, 'utf8')).toString('base64'),
+      checks: ['event', 'money'],
+      interval_minutes: 30,
+    });
+
     // Session row with csrf_hash
     await db.insert(sessions).values({
       user_id: USER_A,
@@ -516,9 +527,11 @@ describe('privacy db queries (p1, p2, p3)', () => {
     const exportJson = JSON.stringify(exportResult);
 
     // Assertions for p2:
-    // 1. No secret_enc anywhere
+    // 1. No secret_enc or webhook_enc anywhere
     expect(exportJson).not.toContain('secret_enc');
     expect(exportJson).not.toContain('super-secret-key-bytes');
+    expect(exportJson).not.toContain('webhook_enc');
+    expect(exportJson).not.toContain(guardWebhookUrl);
 
     // 2. No session or csrf hashes anywhere
     expect(exportJson).not.toContain('token_hash');
@@ -544,6 +557,12 @@ describe('privacy db queries (p1, p2, p3)', () => {
     expect(exportResult.tags.length).toBe(1);
     expect(exportResult.blocks.length).toBe(1);
     expect(exportResult.ratings.length).toBe(1);
+    expect(exportResult.guard_alerts).toBeDefined();
+    expect(exportResult.guard_alerts.guild_id).toBe(GUILD_1);
+    expect(exportResult.guard_alerts.enabled).toBe(true);
+    expect(exportResult.guard_alerts.checks).toEqual(['event', 'money']);
+    expect(exportResult.guard_alerts.interval_minutes).toBe(30);
+    expect(exportResult.guard_alerts.webhook_enc).toBeUndefined();
   });
 
   // Acceptance test p3:

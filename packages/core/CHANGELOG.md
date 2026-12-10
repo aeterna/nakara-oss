@@ -4,6 +4,14 @@ All notable changes to `aeterna_core` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0-pilot.2] - 2026-12-10
+
+### Added
+
+- `AeternaCore.fw.group(src)` and export `fw_group`: the player's framework group, read only: ESX Legacy
+  `xPlayer.getGroup()`; `qbx` and standalone return `nil` (Qbox staff go through ACE). Used by `aeterna_guard`
+  0.2.0 for its group bypass.
+
 ## [0.3.0-pilot.1] - 2026-12-06
 
 ### Fixed

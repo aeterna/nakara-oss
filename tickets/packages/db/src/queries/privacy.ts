@@ -22,6 +22,7 @@ import {
   gateLinkCodes,
   gameActions,
   pulseSettings,
+  guardAlerts,
 } from '../schema.js';
 import { openBytes } from '@nakara-tickets/core';
 import { purgeExpiredPulse } from './pulse.js';
@@ -62,6 +63,7 @@ export interface GuildExport {
   gate_applications?: any[];
   gate_consents?: any[];
   pulse_settings?: any;
+  guard_alerts?: any;
 }
 
 export async function deleteUserData(
@@ -519,6 +521,20 @@ export async function exportGuild(
     .where(eq(pulseSettings.guild_id, guildId))
     .limit(1);
 
+  // guard_alerts without webhook_enc
+  const [guardAlertsRow] = await db
+    .select({
+      guild_id: guardAlerts.guild_id,
+      enabled: guardAlerts.enabled,
+      checks: guardAlerts.checks,
+      interval_minutes: guardAlerts.interval_minutes,
+      last_sent_at: guardAlerts.last_sent_at,
+      updated_at: guardAlerts.updated_at,
+    })
+    .from(guardAlerts)
+    .where(eq(guardAlerts.guild_id, guildId))
+    .limit(1);
+
   const gateConsentRows =
     gateApplicationRows.length > 0
       ? await db
@@ -593,6 +609,7 @@ export async function exportGuild(
     gate_applications: gateApplicationsExport,
     gate_consents: gateConsentRows,
     pulse_settings: pulseSettingsRow ?? null,
+    guard_alerts: guardAlertsRow ?? null,
   };
 }
 

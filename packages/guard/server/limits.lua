@@ -113,23 +113,20 @@ local function unlistedMode()
     return 'count'
 end
 
-local function recordViolation(check, src, subject, detail)
+local function recordViolation(check, src, subject, detail, measure)
     local mode = AeternaGuard.mode(check)
+    local opts = { subject = subject, measure = measure }
     if type(AeternaGuard.bypassed) == 'function' then
         local ok, via = AeternaGuard.bypassed(src, check)
         if ok then
             local fullDetail = type(via) == 'string' and via ~= '' and (detail .. ' via ' .. via) or detail
-            AeternaGuard.audit(check, src, fullDetail, {
-                action = 'bypassed',
-                subject = subject,
-            })
+            opts.action = 'bypassed'
+            AeternaGuard.audit(check, src, fullDetail, opts)
             return true, false
         end
     end
-    AeternaGuard.audit(check, src, detail, {
-        action = mode == 'enforce' and 'blocked' or 'recorded',
-        subject = subject,
-    })
+    opts.action = mode == 'enforce' and 'blocked' or 'recorded'
+    AeternaGuard.audit(check, src, detail, opts)
     return true, mode == 'enforce'
 end
 
@@ -149,7 +146,11 @@ local function checkEntityModel(ownerKey, src, model, now)
         list[#list + 1] = now
         if count > max then
             local detail = 'count ' .. tostring(count) .. '/' .. tostring(max)
-            return recordViolation('entity_model', src, tostring(modelKey), detail)
+            return recordViolation('entity_model', src, tostring(modelKey), detail, {
+                value = count,
+                limit = max,
+                windowMs = windowMs,
+            })
         end
         return false, false
     end
@@ -190,13 +191,14 @@ function M.feedExplosion(sender, ev)
         return result
     end
 
-    local detail
+    local detail, measure
     if blockedType then
         detail = 'type ' .. tostring(typeId) .. ' count ' .. tostring(count)
     else
         detail = 'count ' .. tostring(count) .. '/' .. tostring(max)
+        measure = { value = count, limit = max, windowMs = windowMs }
     end
-    result.recorded, result.cancel = recordViolation('explosion', numeric or 0, tostring(typeId), detail)
+    result.recorded, result.cancel = recordViolation('explosion', numeric or 0, tostring(typeId), detail, measure)
     return result
 end
 
@@ -224,7 +226,11 @@ function M.feedEntity(owner, model)
     list[#list + 1] = now
     if count > max then
         local detail = 'count ' .. tostring(count) .. '/' .. tostring(max)
-        local recorded, cancel = recordViolation('entity', src, tostring(model), detail)
+        local recorded, cancel = recordViolation('entity', src, tostring(model), detail, {
+            value = count,
+            limit = max,
+            windowMs = windowMs,
+        })
         result.recorded = result.recorded or recorded
         result.cancel = result.cancel or cancel
     end

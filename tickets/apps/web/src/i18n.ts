@@ -4,6 +4,7 @@ import analyticsDict from './i18n/analytics.js';
 import tagsDict from './i18n/tags.js';
 import serversDict from './i18n/servers.js';
 import privacyDict from './i18n/privacy.js';
+import guardDict from './i18n/guard.js';
 
 export type Locale = 'th' | 'en';
 
@@ -435,6 +436,7 @@ export const translations: Record<Locale, Record<string, string>> = {
     ...(tagsDict.th as Record<string, string>),
     ...(serversDict.th as Record<string, string>),
     ...(privacyDict.th as Record<string, string>),
+    ...(guardDict.th as Record<string, string>),
   },
   en: {
     ...baseTranslations.en,
@@ -444,6 +446,7 @@ export const translations: Record<Locale, Record<string, string>> = {
     ...(tagsDict.en as Record<string, string>),
     ...(serversDict.en as Record<string, string>),
     ...(privacyDict.en as Record<string, string>),
+    ...(guardDict.en as Record<string, string>),
   },
 };
 

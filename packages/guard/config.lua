@@ -57,6 +57,11 @@ Config.exempt = {
     resources = {},           -- resources (besides aeterna_guard) allowed to call the exempt export; empty = none
 }
 
+Config.drop = {
+    -- Contact text shown on disconnect (Discord invite, "open a ticket in #support", ...); empty = no contact line.
+    contact = '',
+}
+
 -- Validate 0.2 config additions at start when AeternaCore is loaded; invalid values log one error and reset.
 local function validateConfig()
     if type(AeternaCore) ~= 'table' or type(AeternaCore.log) ~= 'table'

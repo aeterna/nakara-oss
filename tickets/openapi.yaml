@@ -1009,6 +1009,74 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/pulse/guard:
+    parameters: [{ $ref: '#/components/parameters/guildId' }]
+    get:
+      operationId: getGuardCounts
+      summary: Guard record counts per check per day, summed from Pulse guard_count events in the guild's timezone (no player data)
+      tags: [pulse]
+      security: [{ session: [] }]
+      parameters:
+        - { name: serverId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 90, default: 14 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tz, checks, rows]
+                properties:
+                  tz: { type: integer, description: tz_offset_minutes of the guild }
+                  checks:
+                    type: array
+                    items: { type: object, required: [check, total], properties: { check: { type: string }, total: { type: integer } } }
+                  rows:
+                    type: array
+                    items: { type: object, required: [day, check, n], properties: { day: { type: string, format: date }, check: { type: string }, n: { type: integer } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/guilds/{guildId}/pulse/guard/alerts:
+    parameters: [{ $ref: '#/components/parameters/guildId' }]
+    get:
+      operationId: getGuardAlerts
+      summary: Guard alert settings of the guild; the webhook URL is never returned, only webhookSet
+      tags: [pulse]
+      security: [{ session: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/GuardAlerts' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: putGuardAlerts
+      summary: Update Guard alert settings (digest to a Discord webhook every intervalMinutes, off by default); audited as guard.alerts.update without the URL
+      tags: [pulse]
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                enabled: { type: boolean }
+                checks:
+                  type: array
+                  items: { type: string, enum: [event, explosion, entity, entity_model, money, command, watchdog, exempt] }
+                intervalMinutes: { type: integer, minimum: 15, maximum: 1440 }
+                webhookUrl: { type: string, description: "Discord webhook URL (discord.com or discordapp.com /api/webhooks/<id>/<token>); empty string clears it" }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/GuardAlerts' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /api/v1/guilds/{guildId}/sla/settings:
     parameters: [{ $ref: '#/components/parameters/guildId' }]
     get:
@@ -1207,6 +1275,15 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    GuardAlerts:
+      type: object
+      required: [enabled, checks, intervalMinutes, webhookSet, lastSentAt]
+      properties:
+        enabled: { type: boolean }
+        checks: { type: array, items: { type: string } }
+        intervalMinutes: { type: integer }
+        webhookSet: { type: boolean }
+        lastSentAt: { type: [string, 'null'], format: date-time }
     Snowflake: { type: string, pattern: '^[0-9]{17,20}$' }
     Error:
       type: object
