@@ -50,7 +50,7 @@ function isTimestamp(value) {
 }
 
 function isDeclined(value) {
-  return typeof value === 'boolean' || isCount(value);
+  return typeof value === 'boolean';
 }
 
 function drop(what) {
@@ -75,9 +75,10 @@ function buildOpened(caseId, info) {
 
   if (settings.sendReason === true && source.reason !== null && source.reason !== undefined) {
     if (typeof source.reason !== 'string' || source.reason.length > MAX_REASON) {
-      return drop('invalid reason');
+      console.warn(`${LOG_PREFIX} rongroi event sent without reason: invalid reason`);
+    } else {
+      event.reason = source.reason;
     }
-    event.reason = source.reason;
   }
 
   return event;

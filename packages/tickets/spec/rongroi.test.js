@@ -176,6 +176,37 @@ describe('nakara_tickets Rongroi forwarding', () => {
     }]);
   });
 
+  it('forwards boolean declined unchanged', async () => {
+    load({ rongroi: { forward: true, sendReason: false } });
+    for (const declined of [true, false]) {
+      await handler('nakara_rongroi:caseSubmitted')(CASE_ID, {
+        found: 0,
+        notFound: 0,
+        unmeasured: 0,
+        declined,
+        submittedAt: 1,
+      });
+    }
+    assert.equal(calls.length, 2);
+    assert.equal(bodyOf(calls[0]).events[0].declined, true);
+    assert.equal(bodyOf(calls[1]).events[0].declined, false);
+  });
+
+  it('drops submitted events when declined is not a boolean', async () => {
+    load({ rongroi: { forward: true, sendReason: false } });
+    for (const declined of [1, 0, 'no', 'true', null]) {
+      await handler('nakara_rongroi:caseSubmitted')(CASE_ID, {
+        found: 0,
+        notFound: 0,
+        unmeasured: 0,
+        declined,
+        submittedAt: 1,
+      });
+    }
+    assert.equal(calls.length, 0);
+    assert.equal(warnings.length, 5);
+  });
+
   it('adds reason only when rongroi.sendReason is true', async () => {
     load({ rongroi: { forward: true, sendReason: true } });
     await handler('nakara_rongroi:caseOpened')(CASE_ID, {
@@ -186,6 +217,26 @@ describe('nakara_tickets Rongroi forwarding', () => {
 
     assert.equal(calls.length, 1);
     assert.equal(bodyOf(calls[0]).events[0].reason, 'flagged by the runtime check');
+  });
+
+  it('forwards opened without reason and warns once per invalid reason', async () => {
+    load({ rongroi: { forward: true, sendReason: true } });
+    const invalid = [42, [], true, 'x'.repeat(201)];
+    for (const reason of invalid) {
+      await handler('nakara_rongroi:caseOpened')(CASE_ID, {
+        openedBy: 'staff:7',
+        reason,
+        expiresAt: 1700000060000,
+      });
+    }
+
+    assert.equal(calls.length, invalid.length);
+    for (const call of calls) {
+      const event = bodyOf(call).events[0];
+      assert.equal(event.type, 'opened');
+      assert.equal(Object.hasOwn(event, 'reason'), false);
+    }
+    assert.equal(warnings.length, invalid.length);
   });
 
   it('drops opened events with an invalid caseId', async () => {
