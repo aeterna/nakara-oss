@@ -32,6 +32,7 @@ const LOG_PREFIX = config && typeof config.logPrefix === 'string' ? config.logPr
 const RETENTION_CONVAR = 'nakara_tickets_rongroi_retention_days';
 const DEFAULT_RETENTION_DAYS = 30;
 const MAX_REASON = 200;
+const MAX_DATE_MS = 8.64e15;
 const CASE_ID = /^[0-9a-f]{32}$/;
 const OPENED_BY = /^(staff:[0-9]+|resource:[A-Za-z0-9_.-]{1,64})$/;
 
@@ -46,7 +47,7 @@ function isCount(value) {
 }
 
 function isTimestamp(value) {
-  return Number.isSafeInteger(value) && value >= 0;
+  return Number.isInteger(value) && value >= 0 && value <= MAX_DATE_MS;
 }
 
 function isDeclined(value) {
@@ -113,7 +114,11 @@ function enabled() {
 async function forward(event) {
   if (!event) return;
   try {
-    await sendEventsInternal('rongroi', [event]);
+    const result = await sendEventsInternal('rongroi', [event]);
+    if (result && result.ok === false) {
+      const field = result.field ? ` ${result.field}` : '';
+      console.warn(`${LOG_PREFIX} rongroi forward failed: ${result.error}${field}`);
+    }
   } catch (err) {
     console.warn(`${LOG_PREFIX} rongroi forward failed: ${err && err.message ? err.message : 'unknown error'}`);
   }

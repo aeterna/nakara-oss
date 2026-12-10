@@ -48,6 +48,42 @@ function stubRequest() {
   return captured;
 }
 
+function stubResponse(statusCode, body) {
+  const captured = [];
+  https.request = (url, options, onResponse) => {
+    const call = { url, method: options.method, headers: options.headers, body: null };
+    captured.push(call);
+    const req = new EventEmitter();
+    req.end = (data) => {
+      call.body = data === undefined ? null : data.toString('utf8');
+      setImmediate(() => {
+        const res = new EventEmitter();
+        res.statusCode = statusCode;
+        onResponse(res);
+        res.emit('data', Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)));
+        res.emit('end');
+      });
+    };
+    return req;
+  };
+  return captured;
+}
+
+function stubNetworkError(message) {
+  const captured = [];
+  https.request = (url, options) => {
+    const call = { url, method: options.method, headers: options.headers, body: null };
+    captured.push(call);
+    const req = new EventEmitter();
+    req.end = (data) => {
+      call.body = data === undefined ? null : data.toString('utf8');
+      setImmediate(() => req.emit('error', new Error(message)));
+    };
+    return req;
+  };
+  return captured;
+}
+
 function load(config, state = 'started', retention = '30') {
   currentConfig = config;
   currentState = state;
@@ -207,6 +243,52 @@ describe('nakara_tickets Rongroi forwarding', () => {
     assert.equal(warnings.length, 5);
   });
 
+  it('warns once when the bridge rejects a forwarded event with a field', async () => {
+    load({ rongroi: { forward: true, sendReason: false } });
+    calls = stubResponse(400, { ok: false, error: 'invalid_event', field: 'declined' });
+    await handler('nakara_rongroi:caseSubmitted')(CASE_ID, {
+      found: 0,
+      notFound: 0,
+      unmeasured: 0,
+      declined: false,
+      submittedAt: 1,
+    });
+
+    assert.equal(calls.length, 1);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /rongroi forward failed: invalid_event/);
+  });
+
+  it('warns once when forwarding fails with a network error', async () => {
+    load({ rongroi: { forward: true, sendReason: false } });
+    calls = stubNetworkError('connection refused');
+    await handler('nakara_rongroi:caseSubmitted')(CASE_ID, {
+      found: 0,
+      notFound: 0,
+      unmeasured: 0,
+      declined: false,
+      submittedAt: 1,
+    });
+
+    assert.equal(calls.length, 1);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /rongroi forward failed: network_error/);
+  });
+
+  it('does not warn when forwarding succeeds', async () => {
+    load({ rongroi: { forward: true, sendReason: false } });
+    await handler('nakara_rongroi:caseSubmitted')(CASE_ID, {
+      found: 0,
+      notFound: 0,
+      unmeasured: 0,
+      declined: false,
+      submittedAt: 1,
+    });
+
+    assert.equal(calls.length, 1);
+    assert.equal(warnings.length, 0);
+  });
+
   it('adds reason only when rongroi.sendReason is true', async () => {
     load({ rongroi: { forward: true, sendReason: true } });
     await handler('nakara_rongroi:caseOpened')(CASE_ID, {
@@ -256,6 +338,16 @@ describe('nakara_tickets Rongroi forwarding', () => {
     }
     assert.equal(calls.length, 0);
     assert.equal(warnings.length, invalid.length);
+  });
+
+  it('drops opened events whose expiresAt is beyond the JS Date range', async () => {
+    load({ rongroi: { forward: true, sendReason: false } });
+    await handler('nakara_rongroi:caseOpened')(CASE_ID, { openedBy: 'staff:1', expiresAt: 9e15 });
+    assert.equal(calls.length, 0);
+    assert.equal(warnings.length, 1);
+
+    await handler('nakara_rongroi:caseOpened')(CASE_ID, { openedBy: 'staff:1', expiresAt: 8.64e15 });
+    assert.equal(calls.length, 1);
   });
 
   it('drops submitted events with invalid counts', async () => {
