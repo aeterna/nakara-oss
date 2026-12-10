@@ -76,8 +76,8 @@ describe('rongroi events, notices job, and privacy', () => {
     for (const ev of [
       { ...ok, extra: 1 }, { ...ok, caseId: 'bad' }, { ...ok, openedBy: 'player:12' },
       { ...ok, retentionDays: 0 }, { ...ok, retentionDays: 366 }, { ...ok, reason: 'x'.repeat(201) },
-      { ...ok, at: -1 }, { ...ok, at: 8.64e15 + 1 }, { ...ok, at: 1.5 },
-      { ...ok, expiresAt: -1 }, { ...ok, expiresAt: 8.64e15 + 1 }, { ...ok, expiresAt: 1.5 },
+      { ...ok, at: -1 }, { ...ok, at: 253402300800000 }, { ...ok, at: 1.5 },
+      { ...ok, expiresAt: -1 }, { ...ok, expiresAt: 253402300800000 }, { ...ok, expiresAt: 1.5 },
       { ...okSub, found: -1 }, { ...okSub, declined: 0 },
       { ...ok, type: 'unknown' },
     ]) {
@@ -86,9 +86,15 @@ describe('rongroi events, notices job, and privacy', () => {
       expect(res.json().error).toBe('invalid');
     }
 
+    for (const field of ['at', 'expiresAt']) {
+      const res = await postEvents(app, srv, [{ ...ok, [field]: 253402300800000 }]);
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toEqual({ error: 'invalid', field });
+    }
+
     await db.update(schema.guildSettings).set({ rongroi_channel_id: CHANNEL_ID }).where(eq(schema.guildSettings.guild_id, GUILD_ID));
     expect((await postEvents(app, srv, [
-      { ...ok, at: 0, expiresAt: 8.64e15 },
+      { ...ok, at: 0, expiresAt: 253402300799999 },
     ])).statusCode).toBe(200);
   });
 

@@ -340,13 +340,13 @@ describe('nakara_tickets Rongroi forwarding', () => {
     assert.equal(warnings.length, invalid.length);
   });
 
-  it('drops opened events whose expiresAt is beyond the JS Date range', async () => {
+  it('drops opened events whose expiresAt is beyond the supported date range', async () => {
     load({ rongroi: { forward: true, sendReason: false } });
-    await handler('nakara_rongroi:caseOpened')(CASE_ID, { openedBy: 'staff:1', expiresAt: 9e15 });
+    await handler('nakara_rongroi:caseOpened')(CASE_ID, { openedBy: 'staff:1', expiresAt: 253402300800000 });
     assert.equal(calls.length, 0);
     assert.equal(warnings.length, 1);
 
-    await handler('nakara_rongroi:caseOpened')(CASE_ID, { openedBy: 'staff:1', expiresAt: 8.64e15 });
+    await handler('nakara_rongroi:caseOpened')(CASE_ID, { openedBy: 'staff:1', expiresAt: 253402300799999 });
     assert.equal(calls.length, 1);
   });
 

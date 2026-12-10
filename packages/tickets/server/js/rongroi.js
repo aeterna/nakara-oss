@@ -32,7 +32,7 @@ const LOG_PREFIX = config && typeof config.logPrefix === 'string' ? config.logPr
 const RETENTION_CONVAR = 'nakara_tickets_rongroi_retention_days';
 const DEFAULT_RETENTION_DAYS = 30;
 const MAX_REASON = 200;
-const MAX_DATE_MS = 8.64e15;
+const MAX_DATE_MS = 253402300799999;
 const CASE_ID = /^[0-9a-f]{32}$/;
 const OPENED_BY = /^(staff:[0-9]+|resource:[A-Za-z0-9_.-]{1,64})$/;
 

@@ -33,7 +33,7 @@ export type RongroiEventInput = RongroiOpenedEvent | RongroiSubmittedEvent;
 export type RongroiCaseRow = typeof rongroiCases.$inferSelect;
 export type RongroiValidationResult = { ok: true } | { ok: false; field: string };
 
-const MAX_DATE_MS = 8.64e15;
+const MAX_DATE_MS = 253402300799999;
 const isNonNegInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
 const isValidTimestampMs = (v: unknown): v is number => isNonNegInt(v) && v <= MAX_DATE_MS;
 
