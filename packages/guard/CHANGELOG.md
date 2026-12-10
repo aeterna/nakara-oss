@@ -6,6 +6,13 @@ All notable changes to `aeterna_guard` are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
+Needs `aeterna_core` 0.3.0-pilot.2 or later for the ESX group bypass (`AeternaCore.fw.group`); with an older core
+that path finds no group and the other bypass routes still work. Live-tested on Qbox b180 and ESX (console) between
+2026-12-08 and 2026-12-10; the ESX group bypass is not live-tested yet.
+
+
 - Repeat counter (spec § 0.2 additions: repeat counter, O12): a repeat of a record the library wrote within 10 s
   adds to a count sent once a second through the new export `bump`, instead of building a record and calling `append`
   each time. Records, ids, drop texts and `aeterna_guard_why` are unchanged; a drop always writes its own record. The

@@ -5,7 +5,7 @@ server-to-client messages, per-player limits on explosions and entity creation, 
 record format, command tiers and an integrity watchdog ([spec](../../docs/specs/aeterna_guard.md) ·
 [ADR 0007](../../docs/adr/0007-nakara-guard.md) · [ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md)).
 
-**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.1.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+**0.2.0:** live-tested on Qbox b180 and ESX (console) for staff tooling, record codes, the disconnect message, presets and export/import, and the Tickets guard page; the ESX group bypass is not live-tested yet. It shipped first in Starter Kit 0.3 as a pilot (`0.1.0-pilot.1`, [ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11; [the kit's pilot table](../../kits/starter/README.md#pilot)). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
 
 รูปแบบการป้องกันฝั่งเซิร์ฟเวอร์ที่ใช้กันทั่วไป รวมเป็นค่าตั้งต้นชุดเดียวที่มีเทสต์: วิธีลงทะเบียน net event อย่างปลอดภัย
 ข้อความจากเซิร์ฟเวอร์ถึงผู้เล่นแบบเจาะจงตัว เพดานระเบิดและการสร้าง entity ต่อผู้เล่น เพดานเงินพร้อมบัญชีการเคลื่อนไหว
