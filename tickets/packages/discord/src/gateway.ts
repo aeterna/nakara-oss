@@ -127,18 +127,18 @@ export function getSlashCommands() {
     {
       name: 'rongroi',
       description: 'Rongroi case lookup',
-      description_localizations: { th: 'ค้นหาเคส Rongroi' },
+      description_localizations: { th: 'เคส Rongroi (PC check)' },
       options: [
         {
           name: 'case',
           description: 'Look up a case by code',
-          description_localizations: { th: 'ดูข้อมูลเคสจากรหัส' },
+          description_localizations: { th: 'ดูสรุปเคส Rongroi ด้วยรหัส' },
           type: 1, // Subcommand
           options: [
             {
               name: 'code',
               description: 'Case code (8–32 hex characters)',
-              description_localizations: { th: 'รหัสเคส (เลขฐานสิบหก 8–32 ตัว)' },
+              description_localizations: { th: 'รหัสเคส 8–32 ตัวอักษร (0-9, a-f)' },
               type: 3, // String
               required: true,
             },

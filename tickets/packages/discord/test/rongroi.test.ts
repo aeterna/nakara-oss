@@ -36,9 +36,9 @@ describe('/rongroi case slash command', () => {
     return { interaction, editReply };
   }
 
-  const makeDeps = (): StartGatewayDeps => ({
+  const makeDeps = (allowedGuildIds: string[] = [GUILD_ID]): StartGatewayDeps => ({
     db, pool: {} as any, dataKey: Buffer.alloc(32, 1), appId: 'app-1', token: 'tok',
-    allowedGuildIds: [GUILD_ID], log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+    allowedGuildIds, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   });
 
   it('registers /rongroi case command', () => {
@@ -81,7 +81,7 @@ describe('/rongroi case slash command', () => {
     });
 
     const otherLookup = makeInteraction({ guildId: GUILD_B, permissions: ADMINISTRATOR, code: 'abcd1234' });
-    await handleInteraction({} as DiscordPort, makeDeps(), otherLookup.interaction);
+    await handleInteraction({} as DiscordPort, makeDeps([GUILD_ID, GUILD_B]), otherLookup.interaction);
     expect(otherLookup.editReply.mock.calls[0][0].content).toContain('not found');
   });
 
