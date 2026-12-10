@@ -1,0 +1,103 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkReport, toMarkdown } from '../report-check.mjs';
+
+const CLI = fileURLToPath(new URL('../report-check.mjs', import.meta.url));
+const tempDir = () => mkdtempSync(join(tmpdir(), 'kit-smoke-report-'));
+const run = (args) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
+
+function passingReport(overrides = {}) {
+  return {
+    schema: 'aeterna_testkit.report/1',
+    runId: 'run-1',
+    startedAt: '2026-12-07T00:00:00.000Z',
+    ms: 1234,
+    by: 'ci',
+    playerB: false,
+    destructive: false,
+    cancelled: false,
+    env: 'ci',
+    kit: 'starter',
+    counts: { PASS: 3, FAIL: 0, SKIP: 0, GAP: 1, MOCK: 0, MISSING: 0 },
+    ok: true,
+    rows: [{ suite: 'core', name: 'boots', state: 'GAP', detail: 'later' }],
+    ...overrides,
+  };
+}
+
+test('checkReport passes a valid report and lists gaps without failing', () => {
+  const result = checkReport(passingReport());
+  assert.deepEqual([result.schemaErrors, result.failures, result.ok], [[], [], true]);
+  assert.deepEqual(result.gaps, [{ suite: 'core', name: 'boots', state: 'GAP', detail: 'later' }]);
+});
+
+test('checkReport fails on FAIL and MISSING rows and cancellations', () => {
+  const failRow = { suite: 'core', name: 'breaks', state: 'FAIL', detail: 'boom' };
+  const failed = checkReport(passingReport({
+    counts: { PASS: 0, FAIL: 1, SKIP: 0, GAP: 0, MOCK: 0, MISSING: 0 },
+    rows: [failRow],
+  }));
+  assert.deepEqual([failed.ok, failed.failures], [false, [failRow]]);
+  const missing = checkReport(passingReport({
+    counts: { PASS: 0, FAIL: 0, SKIP: 0, GAP: 0, MOCK: 0, MISSING: 1 },
+    rows: [{ suite: 'core', name: 'gone', state: 'MISSING', detail: 'not found' }],
+  }));
+  assert.equal(missing.ok, false);
+  assert.equal(checkReport(passingReport({ cancelled: true })).ok, false);
+});
+
+test('checkReport reports schema errors and never throws on bad input', () => {
+  const wrongSchema = checkReport(passingReport({ schema: 'wrong' }));
+  assert.deepEqual([wrongSchema.ok, wrongSchema.schemaErrors.some((error) => error.includes('schema'))], [false, true]);
+  const badCounts = checkReport(passingReport({ counts: { PASS: -1 } }));
+  assert.deepEqual([badCounts.ok, badCounts.schemaErrors.length > 0], [false, true]);
+  const nullResult = checkReport(null);
+  assert.deepEqual([nullResult.ok, nullResult.schemaErrors.length], [false, 1]);
+});
+
+test('toMarkdown renders status, counts, failures and gaps', () => {
+  const pass = toMarkdown(checkReport(passingReport()), { fw: 'dev', sha: 'abcdef123456' });
+  assert.ok(pass.includes('### kit-smoke dev @ abcdef12'));
+  assert.ok(pass.includes('**PASS**'));
+  assert.ok(pass.includes('| PASS | FAIL | SKIP | GAP | MOCK | MISSING |'));
+  assert.ok(pass.includes('| 3 | 0 | 0 | 1 | 0 | 0 |'));
+  assert.ok(pass.includes('GAP (not blocking)'));
+  assert.ok(pass.includes('core · boots · GAP · later'));
+  const failed = toMarkdown(checkReport(passingReport({
+    counts: { PASS: 0, FAIL: 1, SKIP: 0, GAP: 0, MOCK: 0, MISSING: 0 },
+    rows: [{ suite: 'core', name: 'breaks', state: 'FAIL', detail: 'boom' }],
+  })), { fw: 'dev', sha: 'abcdef123456' });
+  assert.ok(failed.includes('**FAIL**'));
+  assert.ok(failed.includes('core · breaks · FAIL · boom'));
+});
+
+test('report-check CLI returns 0, 1 and 2', () => {
+  const dir = tempDir();
+  try {
+    const good = join(dir, 'good.json');
+    writeFileSync(good, JSON.stringify(passingReport()));
+    const bad = join(dir, 'bad.json');
+    writeFileSync(bad, JSON.stringify(passingReport({
+      counts: { PASS: 0, FAIL: 1, SKIP: 0, GAP: 0, MOCK: 0, MISSING: 0 },
+      rows: [{ suite: 'core', name: 'breaks', state: 'FAIL', detail: 'boom' }],
+    })));
+    const broken = join(dir, 'broken.json');
+    writeFileSync(broken, '{not json');
+    const ok = run([good, '--fw', 'dev', '--sha', 'abcdef123456']);
+    assert.equal(ok.status, 0);
+    assert.ok(ok.stdout.includes('**PASS**'));
+    const fail = run([bad, '--fw', 'dev', '--sha', 'abcdef123456']);
+    assert.equal(fail.status, 1);
+    assert.ok(fail.stdout.includes('**FAIL**'));
+    const invalid = run([broken, '--fw', 'dev', '--sha', 'abcdef123456']);
+    assert.equal(invalid.status, 2);
+    assert.notEqual(invalid.stderr, '');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
