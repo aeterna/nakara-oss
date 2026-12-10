@@ -22,8 +22,8 @@ CREATE TABLE "rongroi_cases" (
 	CONSTRAINT "rongroi_cases_game_server_id_case_id_pk" PRIMARY KEY("game_server_id","case_id")
 );
 --> statement-breakpoint
-CREATE INDEX "rongroi_cases_guild_id_short_code_idx" ON "rongroi_cases" USING btree ("guild_id","short_code");--> statement-breakpoint
+ALTER TABLE "guild_settings" ADD COLUMN "rongroi_channel_id" text;--> statement-breakpoint
+ALTER TABLE "guild_settings" ADD COLUMN "rongroi_viewer_role_ids" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
 ALTER TABLE "rongroi_cases" ADD CONSTRAINT "rongroi_cases_guild_id_guilds_guild_id_fk" FOREIGN KEY ("guild_id") REFERENCES "public"."guilds"("guild_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "rongroi_cases" ADD CONSTRAINT "rongroi_cases_game_server_id_game_servers_id_fk" FOREIGN KEY ("game_server_id") REFERENCES "public"."game_servers"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "guild_settings" ADD COLUMN "rongroi_channel_id" text;--> statement-breakpoint
-ALTER TABLE "guild_settings" ADD COLUMN "rongroi_viewer_role_ids" text[] DEFAULT '{}'::text[] NOT NULL;
+CREATE INDEX "rongroi_cases_guild_id_short_code_idx" ON "rongroi_cases" USING btree ("guild_id","short_code");
