@@ -9,35 +9,39 @@ Written by: Claude Code - Claude Opus 5.5 · 2026-12-08 · plan: the owner's pla
 | G0 (Q1–Q5) | owner answered 2026-12-08, every recommendation | plan doc |
 | O1 bypass (ACE · framework group · exemption) | live-tested on Qbox b180 2026-12-08 (ACE, exemption); ESX group path not live-tested (see Live test) | specs `lib_bypass_spec.lua`, `server_bypass_spec.lua`, core `fw_*_spec.lua` |
 | O2 exemptions (`aeterna_guard_exempt`, exports) | live-tested on Qbox b180 2026-12-08 | `server_exempt_spec.lua` |
-| O3 `fivem-devkit guard-migrate` | code on `feat/guard-o-w1` | `test/commands/guard-migrate.test.js` |
+| O3 `fivem-devkit guard-migrate` | on `dev` (#135) | `test/commands/guard-migrate.test.js` |
 | O4 entity model allowlist (`entity_model`) | live-tested on Qbox b180 2026-12-08 | `server_limits_spec.lua` |
 | O5 record numbers · `aeterna_guard_why` | live-tested 2026-12-08 on ESX P3 (console) and Qbox b180 (in-game drop record `g17a`, Thai `why`) | `o5_records_spec.lua`, `why_spec.lua`, `server_commands_spec.lua` |
-| O6 disconnect message (code + owner contact) | code on `feat/guard-o-w2`; wording approved by the owner in chat 2026-12-08; live-tested on Qbox b180 2026-12-08 with the owner in game (Thai screen matched) | `server_drop_spec.lua` |
+| O6 disconnect message (code + owner contact) | on `dev` (#140); wording approved by the owner in chat 2026-12-08; live-tested on Qbox b180 2026-12-08 with the owner in game (Thai screen matched) | `server_drop_spec.lua` |
 | O7 presets · export · import | live-tested on ESX P3 2026-12-08 (console; round trip byte-identical) | `server_share_spec.lua` |
 | O8 Tickets guard counts page · Discord digest | migration `0003` applied on real Postgres 17 2026-12-08; page and digest not live-tested (needs the Tickets stack, bot token and a test webhook) | `tickets` vitest (`pulse-guard.test.ts`, `guard-alerts.test.ts`, web `guard.test.tsx`), migration `0003_guard_alerts` |
 | O9 benchmark kit + numbers | kit `tools/guard-bench` (engineer run `20261209-185028-b6d65a`); measured 2026-12-09 on P3 Qbox (fxserver-enhanced b180), numbers in the guard README § Performance | `tools/guard-bench/spec/logic_spec.lua` (busted 14/0, not in CI) |
 | O10 docs | guard README "Blocked because X → fix"; `docs/guard-is-not-an-anticheat.md` (names no product; brand scan 0 hits) | owner reviews the wording in the PR |
-| O12 repeat counter (flood cost) | owner chose 2026-12-09 to fix before 0.2.0; engineer runs `20261209-200435-1cafce` (code) · `20261209-201136-9eb0b7` (Q3 amendments) · two spec-only fixes; Q3 by a second model twice (round 2: no defects); re-measured on P3 Qbox b180, guard README § Performance updated | `o12_repeats_spec.lua` |
+| O12 repeat counter (flood cost) | owner chose 2026-12-09 to fix before 0.2.0; engineer runs `20261209-200435-1cafce` (code) · `20261209-201136-9eb0b7` (Q3 amendments) · two spec-only fixes; Q3 by a second model twice (round 2: no defects); re-measured on P3 Qbox b180, guard README § Performance updated; on `dev` (#143, `ce1218b`) | `o12_repeats_spec.lua` |
 | O11 release 0.2.0 | not started | owner's `dev` → `main` merge |
 
 Every code commit carries `Delegated-Run:`; review: Q3 by a second model found one blocker (the library read the
 caller resource's global `Config` for group bypass), fixed in `03911f2` before the PR.
 
-## Resume here (paused 2026-12-08 by the owner)
+## Resume here (paused 2026-12-09 by the owner)
 
-State 2026-12-09: W1 merged into `dev` as #135 (`ac82330`). W2 rebased onto it and open as **#140** (head `dd60d4b`,
-all checks green; local CI on the Mac and tickets vitest + `tsc -b` on win, dispatch `20261209-112014-240139`). The
-guard README and changelog gained the O5–O7 sections (`dd60d4b`, docs only). The owner merges #140.
+State 2026-12-09: O1–O7, O9, O10 and O12 are on `dev` (#135 `ac82330`, #140 `c42735f`, #142 `2fc5171`, #143
+`ce1218b`). O8 has code, specs and migration `0003` on `dev`, but no live test yet. Nothing is in flight: no open PR,
+no running server, no temporary access open.
 
-1. ✅ **Done 2026-12-09:** rebase onto `dev` after #135 (`git rebase --onto origin/dev 99e2d92 feat/guard-o-w2`; the
-   fleet remote needed `fleet sync push --force` because the branch was rewritten), local CI, PR #140.
-2. **O8 live test (optional before or after the PR):** rebuild the Tickets test stack from the scripts in
-   `.claude/tickets-test-server/` (outside git: `tickets-setup.ps1`, `put-secret.sh` for the bot token and client
-   secret that the owner pastes, `tickets-up.cmd`). The `migrate` service applies `0003`. Needs from the owner: the
-   bot token, the client secret and a webhook in a test channel. Check: Guard page counts for a test guild, alerts on
-   with a 15-minute interval, one digest arrives, `last_sent_at` set. Remove the webhook, the secrets and the stack
-   afterwards and list them in this file (workspace §10.4).
-3. **Then W3 (O9–O11)** from the plan doc; release 0.2.0 = the owner's `dev` → `main` merge.
+1. **O8 live test** (next). Rebuild the Tickets test stack from the scripts in `.claude/tickets-test-server/` (outside
+   git: `tickets-setup.ps1`, `put-secret.sh` for the bot token and client secret that the owner pastes,
+   `tickets-up.cmd`). The `migrate` service applies `0003`. Needs from the owner: the bot token, the client secret and
+   a webhook in a test channel. Check: Guard page counts for a test guild, alerts on with a 15-minute interval, one
+   digest arrives, `last_sent_at` set. Remove the webhook, the secrets and the stack afterwards and list them in this
+   file (workspace §10.4). Check the port owner on pik-windows first (org §3.3).
+2. **O11 release 0.2.0** after O8: version bump in `packages/guard` (`fxmanifest.lua`, `oss.json`), move the
+   `[Unreleased]` changelog entries under `0.2.0`, PR into `dev`; the owner merges the `dev` → `main` promotion.
+3. **Optional, only if the owner asks:** a cheaper repeat-counter key (truncate only, no `cleanText`), then
+   re-measure (see Benchmark after O12: 34.6 vs 49.7 ms/s at 64×10 `flood`).
+4. **Cleanup** with `tools/closeout` once the branches are 24 h old or the owner approves: worktrees
+   `guard-o-spec`, `guard-o-w1`, `guard-o-w2`, `guard-o-w3`, `guard-o-flood`, `guard-0-2-pause` and the delegate
+   worktrees of the runs in the Log (all PRs merged).
 
 Live-test tooling for a re-run (outside git): `.claude/p3-smoke/guard02w2/` (`p3-guard02w2.ps1 -fw qbox|esx
 -deploy|-undo`, `stage/gdiag` with `gd_rec`, `gd_droptext`, `gd_flood`) and `.claude/p3-smoke/p3-run.ps1`
@@ -62,8 +66,8 @@ containers on pik-windows are shared: check who holds the port first (org §3.3)
 
 ## Owner's open items
 
-- Merge the PR into `dev` (and later `dev` → `main` for release 0.2.0, plan O11). W2 is stacked on W1: after the W1
-  PR merges, the W2 branch is rebased onto `dev` before its PR opens.
+- Paste the Tickets bot token and client secret (`put-secret.sh`) and make a webhook in a test channel, for O8.
+- Merge the `dev` → `main` promotion for release 0.2.0 (plan O11), after O8.
 - Tickets deploy needs migration `0003_guard_alerts` (adds table `guard_alerts`); alerts stay off until a guild turns
   them on.
 - ESX group bypass live test, once ESX Legacy runs on Lua 5.5 (b180+): `exports.aeterna_core:fw_group(src)` returns
@@ -257,3 +261,4 @@ Revert the squash commit of the PR on `dev`. No storage, KVP key or convar was r
 | 2026-12-09 | #135 merged (`ac82330`); W2 rebased, local CI green (Mac + win), README/changelog for O5–O7, PR #140 opened |
 | 2026-12-09 | #140 merged (`c42735f`). W3: spec O9–O10 (`41e0eac`), bench kit L9 `20261209-185028-b6d65a` (first try refused: branch not pushed), O10 docs, benchmark on P3 Qbox 11:55–12:06 server-log time (14 runs; 2 repeated after `busy`), server restored |
 | 2026-12-09 | #142 merged (`2fc5171`). Owner chose to fix the flood cost before 0.2.0: spec O12 (`f1b35fb`), runs `20261209-200435-1cafce` + `20261209-200720-6f390c` (test), Q3 (4 findings) → amendments spec (`f6525a7`), runs `20261209-201136-9eb0b7` + `20261209-202319-a7969c` (test), Q3 round 2 no defects; bench twice on P3 Qbox, server restored |
+| 2026-12-09 | #143 merged (`ce1218b`). Paused by the owner; resume steps in section Resume here (O8 → O11) |
