@@ -43,9 +43,12 @@ in game, with each server as the data controller, so any copy of case data outsi
    | `openedBy` | `opened` only: `staff:<server id>` or `resource:<name>`, as the Kit records it |
    | `at` | the time the listener saw `opened`, or `submittedAt` for `submitted` |
 | `expiresAt` | `opened` only: when the pairing code expires |
-   | `found`, `notFound`, `unmeasured`, `declined` | `submitted` only: the counts |
+   | `found`, `notFound`, `unmeasured` | `submitted` only: the evidence counts (non-negative integers) |
+| `declined` | `submitted` only: `true` when the player declined the check (the counts are then 0) |
    | `retentionDays` | the Kit's retention setting (KVP `rongroi:settings:retentionDays`, default 30) |
    | `reason` | `opened` only, and only when `config.json` has `rongroi.sendReason = true` (default `false`) |
+
+   Every time (`at`, `expiresAt`) is milliseconds since the Unix epoch, as the Kit records it.
 
    It never carries the player's server id, name, license or other identifier, an IP or address, a finding, a rule
    name or anything from the report. `reason` is off by default because it is free text written by another resource
