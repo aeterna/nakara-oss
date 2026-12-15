@@ -1,17 +1,4 @@
 {
   "version": 1,
-  "leases": [
-    {
-      "id": "manifest-globals-03645930",
-      "repo": "nakara-oss",
-      "lane": "manifest-globals",
-      "host": "mac",
-      "scope": [
-        "packages/devkit/**"
-      ],
-      "plan": "fivem-lua-lint",
-      "acquired": "2026-12-15T02:06:19Z",
-      "expires": "2026-12-15T06:06:19Z"
-    }
-  ]
+  "leases": []
 }
