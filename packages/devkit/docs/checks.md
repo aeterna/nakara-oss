@@ -30,6 +30,7 @@ Run one or more checks with `fivem-devkit check <id> [<id> ...]`; list them with
 | [lua-and-nil-or](#lua-and-nil-or) | `a and nil or c`, which always yields `c` |
 | [lua-chunk-locals](#lua-chunk-locals) | files approaching Lua's 200 locals-per-chunk limit |
 | [loadtime-globals](#loadtime-globals) | file-level reads of globals another file creates later in load order |
+| [manifest-globals](#manifest-globals) | library globals used in a lane whose fxmanifest does not load their include |
 | [nul-bytes](#nul-bytes) | raw NUL bytes that make grep skip a text file |
 
 ---
@@ -263,6 +264,41 @@ crash happens later, far from the cause. Note that `.` sorts before `_`, so `rul
 **Fix.** Move the read into a function, or run `X = X or {}` in the reading file before using it.
 
 **Options.** none.
+
+---
+
+## manifest-globals
+
+**Catches.** Uses of a library global (`lib` from ox_lib, `qbx` from qbx_core) in a file whose lane
+(client/server) does not load the include that provides it. Any `G.x`, `G:x`, `G[...]` or `G(...)` is
+caught, at file level or inside a function.
+
+**Why.** luacheck whitelists these names globally, so `lib.notify(...)` is green even when
+`fxmanifest.lua` never loads `'@ox_lib/init.lua'`. At runtime the global is nil and every call throws —
+unlike `loadtime-globals`, moving the call into a function does not help because nothing ever creates
+the global. `shared_scripts` count for both lanes, `client_scripts` only for client and
+`server_scripts` only for server, so an include loaded only on the server still leaves client code nil.
+
+**Details.**
+- A file's lanes come from the manifest; files the manifest does not load are skipped.
+- Comments, strings, field accesses (`foo.lib.x`, `self.lib`) and a file's own `local lib` are not uses.
+- The resource that owns the include is exempt (e.g. `ox_lib` itself may use `lib`).
+- One finding per file per global, at the first use line.
+
+**Fix.** Add the include to `shared_scripts` (or the lane that needs it), e.g.
+`shared_scripts { '@ox_lib/init.lua' }`.
+
+**Options.**
+
+| option | default | meaning |
+|---|---|---|
+| `providers` | `{"lib":{"includes":["@ox_lib/init.lua"],"lanes":["client","server"]},"qbx":{"includes":["@qbx_core/modules/lib.lua"],"lanes":["client","server"]}}` | map from global name to the include(s) that provide it and the lanes it exists in. Project entries are merged over the defaults, so adding one keeps `lib` / `qbx` checked. |
+
+```json
+{ "checks": { "manifest-globals": { "providers": {
+  "Aeterna": { "includes": ["@aeterna_lib/shared/init.lua"], "lanes": ["client", "server"] }
+} } } }
+```
 
 ---
 

@@ -29,6 +29,7 @@
 //
 // Fix: move the read into a function, or run `X = X or {}` in the reading file before using it.
 import path from 'node:path';
+import { loadOrder } from './lib/manifest-lanes.js';
 import { noFiles, resourceFiles } from './lib/util.js';
 
 const DECL_TABLE_RE = /^\s*([A-Z][A-Za-z0-9_]*)\s*=\s*\{/;
@@ -120,28 +121,6 @@ function globalCreators(ctx, files) {
     }
   }
   return byName;
-}
-
-// Expand one manifest entry to absolute file paths in FiveM load order (globs expand alphabetically).
-function expand(ctx, resDir, entry) {
-  if (entry.startsWith('@')) return []; // cross-resource include — its own order
-  if (!entry.includes('*')) return [path.join(resDir, entry)];
-  const ext = path.extname(entry) || '.lua';
-  const recursive = entry.includes('**');
-  const base = path.join(resDir, recursive ? entry.slice(0, entry.indexOf('**')) : path.dirname(entry));
-  return ctx
-    .walk(base, [ext])
-    .filter((f) => recursive || path.dirname(f) === path.resolve(base))
-    .sort();
-}
-
-function loadOrder(ctx, res) {
-  const m = res.manifest;
-  const shared = m.shared.flatMap((e) => expand(ctx, res.dir, e));
-  return {
-    client: [...shared, ...m.client.flatMap((e) => expand(ctx, res.dir, e))],
-    server: [...shared, ...m.server.flatMap((e) => expand(ctx, res.dir, e))],
-  };
 }
 
 function localNames(src) {

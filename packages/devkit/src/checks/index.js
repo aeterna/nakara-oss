@@ -15,6 +15,7 @@ import exportSelfParam from './export-self-param.js';
 import loadtimeGlobals from './loadtime-globals.js';
 import luaAndNilOr from './lua-and-nil-or.js';
 import luaChunkLocals from './lua-chunk-locals.js';
+import manifestGlobals from './manifest-globals.js';
 import nuiCallbacks from './nui-callbacks.js';
 import nuiEscape from './nui-escape.js';
 import nulBytes from './nul-bytes.js';
@@ -28,5 +29,6 @@ export const builtinChecks = [
   luaAndNilOr,
   luaChunkLocals,
   loadtimeGlobals,
+  manifestGlobals,
   nulBytes,
 ];
