@@ -132,6 +132,8 @@ convar, net event, ตาราง database และไฟล์ที่ resou
 - **ขอความช่วยเหลือ:** [Free ยังฟรีเสมอ · ขอบเขต support](https://aeterna.github.io/nakara-oss/free/#support)
 - **ทีมนี้คือใคร:** ทีม dev ของ [Nakara City](https://nakara-city.com/) ใช้ของชุดนี้ในเมืองของตัวเอง
 - **ใช้ในเซิร์ฟของคุณอยู่?** [ลงชื่อใน Built with AETERNA](https://aeterna.github.io/nakara-oss/showcase/)
+- **ต้องเช็คโปรผู้เล่น?** [aeterna-rongroi](https://aeterna.github.io/aeterna-rongroi/) คือโปรแกรมเช็คเครื่อง FiveM ฟรีที่ทำงาน offline และ `nakara_rongroi` ต่อมันเข้ากับเซิร์ฟของคุณ
+- **อยากได้ระบบเฉพาะของเซิร์ฟ?** ทีมเดียวกันรับงานที่ [AETERNA Works](https://aeterna.github.io/works/)
 
 ## ร่วมพัฒนา
 

@@ -132,6 +132,8 @@ there, `fivem-devkit safety` fails in our CI, and so will your own run.
 - **Get help:** [Free stays free · support scope](https://aeterna.github.io/nakara-oss/en/free/#support).
 - **Who we are:** the [Nakara City](https://nakara-city.com/) dev team runs this code in its own city.
 - **Using it on your server?** [List it in Built with AETERNA](https://aeterna.github.io/nakara-oss/en/showcase/).
+- **Checking players for cheats?** [aeterna-rongroi](https://aeterna.github.io/aeterna-rongroi/en/) is our free, offline PC-check tool; `nakara_rongroi` connects it to your server.
+- **Need a system built for your server?** The same team takes paid custom work at [AETERNA Works](https://aeterna.github.io/works/).
 
 ## Contributing
 

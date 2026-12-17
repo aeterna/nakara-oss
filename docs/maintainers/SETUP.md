@@ -78,3 +78,8 @@ nothing may merge into `main` until the kit zip is out):
 2. `tickets-release` (tag `nakara-tickets@<version>`).
 3. `release` with `package` = `starter-kit` last.
 4. Check that each recipe URL under `recipes/` now downloads (`curl -sfI -L <url>`).
+
+`bash tools/release-all.sh` does steps 1–4 in this order from a clean checkout of `main` (it approves each `release`
+gate with your `gh` login, so running it is pressing Approve). `--dry-run` prints the plan only. It reads every tag from
+the files at that commit, skips a release that already exists on it, stops if one exists on another commit or `main`
+moves, has a deadline on every wait, and ends with a summary of how many of the planned releases exist.
