@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-18
+
+First stable release since 0.1.2. It holds everything in `0.2.0-pilot.1` below, plus what is listed here.
+
+- `scan <folder>` (in the pilot, missing from its notes): scans a downloaded script before you install it. It needs no config file and no `oss.json`, and it never calls a folder safe (`docs/scan.md`).
+- `doctor [folder]` (in the pilot, missing from its notes): checks a server install, from the folder that holds `server.cfg` (`docs/doctor.md`).
+- Findings of severity `info` print with `·` instead of the error mark, and as `::notice` on GitHub Actions. Exit codes do not change.
 - `guard-migrate <folder> [--patch <file>]`: prints a unified diff that moves a resource's server net events onto `AeternaGuard.event` for a person to review; never writes into the resource. Event names built at runtime, handlers with 2+ parameters, handlers passed by name, shared scripts and handlers whose body uses an outer `src` are reported, not rewritten (`packages/devkit/docs/guard-migrate.md`). Agent: AGY CLI - gemini-4-hydrogen-medium.
 
 ## 0.2.0-pilot.1 - 2026-12-06

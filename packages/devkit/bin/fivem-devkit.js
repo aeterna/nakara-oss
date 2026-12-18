@@ -10,9 +10,9 @@ const USAGE = `fivem-devkit <command> [options]
 
 commands:
   check [ids...]     run static checks (all enabled checks by default)
-  doctor             check a server install (checks arrive in Kit 0.3 lane E)
+  doctor [folder]    check a server install (default: current directory)
   safety [paths...]  scan for dangerous code + capability violations (default: config roots)
-  scan [folder]      scan a resource folder (checks arrive in Kit 0.3 lane I; default: current directory)
+  scan [folder]      scan a third-party script before you install it; needs no config (default: current directory)
   guard-migrate <folder> [--patch <file>]
                      emit a unified diff moving server net events onto AeternaGuard.event
   list               list built-in checks
