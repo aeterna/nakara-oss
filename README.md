@@ -6,6 +6,8 @@
 npx @aeterna_game/fivem-devkit safety ./some_resource   # scan a downloaded script; reads code, never runs it
 ```
 
+**Starting a server?** [Starter Kit 0.2.0](https://aeterna.github.io/nakara-oss/en/starter-kit/): twelve base resources in one download.
+
 Pool Full crash → [`nakara_cargen_fix`](https://aeterna.github.io/nakara-oss/en/cargen-crash/) ·
 Discord tickets → [Nakara Tickets](https://aeterna.github.io/nakara-oss/en/discord-tickets/) ·
 Scanning scripts → [safety scanner guide](https://aeterna.github.io/nakara-oss/en/safety-scanner/) ·
@@ -129,6 +131,7 @@ there, `fivem-devkit safety` fails in our CI, and so will your own run.
 ## Next steps
 
 - **Follow releases:** Watch → Custom → Releases on GitHub to hear about new versions.
+- **Ask a question:** [Discussions](https://github.com/aeterna/nakara-oss/discussions), in Thai or English.
 - **Get help:** [Free stays free · support scope](https://aeterna.github.io/nakara-oss/en/free/#support).
 - **Who we are:** the [Nakara City](https://nakara-city.com/) dev team runs this code in its own city.
 - **Using it on your server?** [List it in Built with AETERNA](https://aeterna.github.io/nakara-oss/en/showcase/).

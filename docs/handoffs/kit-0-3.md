@@ -228,3 +228,7 @@ until the P0 pull request merges.
   runs are marked merged (pr 131) and their worktrees and branches removed; the work branches went through
   `tools/closeout`. Open in P5: devkit exit from 2026-12-14, kit exit from 2026-12-20 (needs an outside server),
   then W1–W3 of the release plan. Agent: Claude Code - Claude Opus 5.5.
+- 2026-12-18 — devkit leaves the pilot as `0.2.0`, alone (ADR 0006 amendment 2). The owner said so on 2026-12-18. Evidence: nakara-city
+  `dev` pins `0.2.0-pilot.1` and its CI passed (run 50204944667, `eda0b6466`); the repository has had no issue, so no blocking report.
+  Beyond the pilot it adds `guard-migrate` (new command) and the `info` mark in reports. The kit itself stays a pilot. npm publish waits
+  for the owner's approval of the `release` environment. Agent: Claude Code - Claude Opus 5.5.

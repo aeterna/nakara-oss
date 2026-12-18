@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: ถามคำถาม · Ask a question
+    url: https://github.com/aeterna/nakara-oss/discussions/new?category=q-a
+    about: ติดตั้งไม่ได้ ใช้ไม่เป็น หรืออยากรู้ว่าทำอะไรได้บ้าง · Installing, using, or what a package can do.
   - name: Security vulnerability
     url: https://github.com/aeterna/nakara-oss/security/advisories/new
     about: Report privately — never in a public issue.
