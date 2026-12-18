@@ -3,7 +3,7 @@
 **Pool Full crashes, messy Discord tickets, scripts you can't trust? Free tools that fix all three, and you can check them yourself before they touch your server.**
 
 ```bash
-npx @aeterna_game/fivem-devkit safety ./some_resource   # scan a downloaded script; reads code, never runs it
+npx @aeterna_game/fivem-devkit scan ./some_script   # scan a downloaded script; reads code, never runs it
 ```
 
 **Starting a server?** [Starter Kit 0.2.0](https://aeterna.github.io/nakara-oss/en/starter-kit/): twelve base resources in one download.
@@ -75,30 +75,25 @@ need on a server. All releases: [Releases](https://github.com/aeterna/nakara-oss
 ## Scan a script before you install it
 
 ```bash
-npx @aeterna_game/fivem-devkit safety ./some_resource
+npx @aeterna_game/fivem-devkit scan ./some_script
 ```
 
-A script from somewhere else has no `oss.json`. Put this in `.fivem-devkit.json` in the folder you
-run from ([all options](packages/devkit/docs/safety.md)):
-
-```json
-{ "safety": { "requireManifest": false } }
-```
+Node.js 22 or newer. No config file, and the script needs no `oss.json`.
 
 Real output on a test resource:
 
 ```text
-✗ [safety/dynamic-load] resources/some_script/server/main.lua:2
-    load called — loads code at runtime that nobody reviewed
-✗ [safety/host-exec] resources/some_script/server/main.lua:3
-    os.execute — runs or changes things on the host machine
-✗ [safety/secret-convar] resources/some_script/server/main.lua:4
-    GetConvar('mysql_connection_string') reads a secret convar
+✗ [dynamic-load] some_script/server/main.lua:2
+    load() of text fetched at runtime (HTTP response) — remote code was never reviewed
+✗ [host-exec] some_script/server/main.lua:3
+    os.execute() runs a command on the machine hosting the server
 
-safety: 3 error(s), 0 warning(s)
+scan: 2 error(s), 0 warning(s), 0 files not scanned
 ```
 
-The output is a list of places to read, not a verdict.
+A scan never calls a folder safe. Escrowed, binary and bytecode files are listed as not scanned
+([what it looks for](packages/devkit/docs/scan.md)). `safety` has more rules, such as reads of secret convars, and
+checks a resource against its `oss.json` ([options](packages/devkit/docs/safety.md)).
 
 ## What the scanner cannot catch
 

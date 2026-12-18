@@ -3,7 +3,7 @@
 **เซิร์ฟเด้ง Pool Full? ticket ใน Discord วุ่น? ไม่แน่ใจว่าสคริปต์มีแบ็คดอร์? ของฟรีที่แก้ทั้งสามเรื่อง และคุณตรวจเองได้ก่อนลงเซิร์ฟ**
 
 ```bash
-npx @aeterna_game/fivem-devkit safety ./some_resource   # สแกนสคริปต์ที่โหลดมา อ่านโค้ดอย่างเดียว ไม่รันโค้ด
+npx @aeterna_game/fivem-devkit scan ./some_script   # สแกนสคริปต์ที่โหลดมา อ่านโค้ดอย่างเดียว ไม่รันโค้ด
 ```
 
 **กำลังเปิดเซิร์ฟใหม่?** [Starter Kit 0.2.0](https://aeterna.github.io/nakara-oss/starter-kit/) รวม resource พื้นฐาน 12 ตัวในไฟล์เดียว
@@ -75,30 +75,25 @@ release ทั้งหมด: [Releases](https://github.com/aeterna/nakara-oss/
 ## ตรวจสคริปต์ก่อนลง
 
 ```bash
-npx @aeterna_game/fivem-devkit safety ./some_resource
+npx @aeterna_game/fivem-devkit scan ./some_script
 ```
 
-สคริปต์ที่ได้มาจากที่อื่นจะไม่มี `oss.json` ให้ใส่ค่านี้ในไฟล์ `.fivem-devkit.json` ในโฟลเดอร์ที่รันคำสั่ง
-([ตัวเลือกทั้งหมด](packages/devkit/docs/safety.md)):
+ใช้ Node.js 22 ขึ้นไป ไม่ต้องสร้างไฟล์ config และสคริปต์ไม่ต้องมี `oss.json`
 
-```json
-{ "safety": { "requireManifest": false } }
-```
-
-ผลจริงจาก resource ทดสอบ:
+ผลจริงบน resource ทดสอบ:
 
 ```text
-✗ [safety/dynamic-load] resources/some_script/server/main.lua:2
-    load called — loads code at runtime that nobody reviewed
-✗ [safety/host-exec] resources/some_script/server/main.lua:3
-    os.execute — runs or changes things on the host machine
-✗ [safety/secret-convar] resources/some_script/server/main.lua:4
-    GetConvar('mysql_connection_string') reads a secret convar
+✗ [dynamic-load] some_script/server/main.lua:2
+    load() of text fetched at runtime (HTTP response) — remote code was never reviewed
+✗ [host-exec] some_script/server/main.lua:3
+    os.execute() runs a command on the machine hosting the server
 
-safety: 3 error(s), 0 warning(s)
+scan: 2 error(s), 0 warning(s), 0 files not scanned
 ```
 
-ผลที่ได้คือรายการจุดที่ต้องอ่าน ไม่ใช่คำตัดสิน
+scan ไม่รับรองว่าโฟลเดอร์ไหนปลอดภัย ไฟล์ที่เข้ารหัสไว้ (escrow) ไฟล์ binary และ bytecode จะขึ้นว่ายังไม่ได้สแกน
+([ตรวจหาอะไรบ้าง](packages/devkit/docs/scan.md)) ส่วน `safety` ใช้กฎมากกว่า เช่น การอ่าน convar ลับ และเทียบโค้ดกับ
+`oss.json` ([ตัวเลือก](packages/devkit/docs/safety.md))
 
 ## สิ่งที่ scanner จับไม่ได้
 
