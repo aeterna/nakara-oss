@@ -6,6 +6,8 @@
 npx @aeterna_game/fivem-devkit safety ./some_resource   # สแกนสคริปต์ที่โหลดมา อ่านโค้ดอย่างเดียว ไม่รันโค้ด
 ```
 
+**กำลังเปิดเซิร์ฟใหม่?** [Starter Kit 0.2.0](https://aeterna.github.io/nakara-oss/starter-kit/) รวม resource พื้นฐาน 12 ตัวในไฟล์เดียว
+
 เด้ง Pool Full → [`nakara_cargen_fix`](https://aeterna.github.io/nakara-oss/cargen-crash/) ·
 ticket ใน Discord → [Nakara Tickets](https://aeterna.github.io/nakara-oss/discord-tickets/) ·
 สแกนสคริปต์ → [คู่มือ safety scanner](https://aeterna.github.io/nakara-oss/safety-scanner/) ·

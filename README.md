@@ -6,6 +6,8 @@
 npx @aeterna_game/fivem-devkit safety ./some_resource   # scan a downloaded script; reads code, never runs it
 ```
 
+**Starting a server?** [Starter Kit 0.2.0](https://aeterna.github.io/nakara-oss/en/starter-kit/): twelve base resources in one download.
+
 Pool Full crash → [`nakara_cargen_fix`](https://aeterna.github.io/nakara-oss/en/cargen-crash/) ·
 Discord tickets → [Nakara Tickets](https://aeterna.github.io/nakara-oss/en/discord-tickets/) ·
 Scanning scripts → [safety scanner guide](https://aeterna.github.io/nakara-oss/en/safety-scanner/) ·
