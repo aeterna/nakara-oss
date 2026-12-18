@@ -91,18 +91,16 @@
           <span><svg viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V7l-8-4Z"/></svg>Releases carry an attestation</span>
         </div>
       </div>
-      <figure class="term" aria-label="Real output of fivem-devkit safety on a test resource" style="margin:0">
+      <figure class="term" aria-label="Real output of fivem-devkit scan on a test resource" style="margin:0">
         <div class="term-bar"><i></i><i></i><i></i><span>Real output · test resource</span></div>
 <pre><span class="ln c" style="animation-delay:.1s"># a downloaded script with no oss.json</span>
-<span class="ln" style="animation-delay:.2s"><span class="p">$</span> <span class="s">npx @aeterna_game/fivem-devkit safety</span></span>
-<span class="ln" style="animation-delay:.45s"><span class="x">✗</span> [safety/dynamic-load] server/main.lua:2</span>
-<span class="ln c" style="animation-delay:.55s">    load called — loads code at runtime that nobody reviewed</span>
-<span class="ln" style="animation-delay:.7s"><span class="x">✗</span> [safety/host-exec] server/main.lua:3</span>
-<span class="ln c" style="animation-delay:.8s">    os.execute — runs or changes things on the host machine</span>
-<span class="ln" style="animation-delay:.95s"><span class="x">✗</span> [safety/secret-convar] server/main.lua:4</span>
-<span class="ln c" style="animation-delay:1.05s">    GetConvar('mysql_connection_string') reads a secret convar</span>
-<span class="ln" style="animation-delay:1.25s">&nbsp;</span>
-<span class="ln s" style="animation-delay:1.3s">safety: 3 error(s), 0 warning(s)</span></pre>
+<span class="ln" style="animation-delay:.2s"><span class="p">$</span> <span class="s">npx @aeterna_game/fivem-devkit scan ./some_script</span></span>
+<span class="ln" style="animation-delay:.45s"><span class="x">✗</span> [dynamic-load] some_script/server/main.lua:2</span>
+<span class="ln c" style="animation-delay:.55s">    load() of text fetched at runtime (HTTP response) — remote code was never reviewed</span>
+<span class="ln" style="animation-delay:.7s"><span class="x">✗</span> [host-exec] some_script/server/main.lua:3</span>
+<span class="ln c" style="animation-delay:.8s">    os.execute() runs a command on the machine hosting the server</span>
+<span class="ln" style="animation-delay:.95s">&nbsp;</span>
+<span class="ln s" style="animation-delay:1.0s">scan: 2 error(s), 0 warning(s), 0 files not scanned</span></pre>
       </figure>
     </section>
 
@@ -118,22 +116,21 @@
       <h2>Three steps before you <code style="font-size:.8em">ensure</code> a downloaded script</h2>
       <div class="steps">
         <div class="step">
-          <div class="step-h"><span class="num">01</span><h3>Say there is no oss.json</h3></div>
-          <p>A script from elsewhere declares nothing. Put this file in the folder you run from</p>
-          <div class="snip">// .fivem-devkit.json
-{ "safety": { "requireManifest": false } }</div>
+          <div class="step-h"><span class="num">01</span><h3>One command, no config file</h3></div>
+          <p>A script from elsewhere has no <code>oss.json</code>. No config file is needed before running</p>
+          <div class="snip">npx @aeterna_game/fivem-devkit scan ./some_script</div>
         </div>
         <div class="step">
           <div class="step-h"><span class="num">02</span><h3>Scan</h3></div>
           <p>Needs Node.js 22 or newer. The tool only reads files and never runs the script's code</p>
           <div class="snip">npx @aeterna_game/fivem-devkit \
-  safety ./your_folder</div>
+  scan ./your_folder</div>
         </div>
         <div class="step">
           <div class="step-h"><span class="num">03</span><h3>Read each finding</h3></div>
           <p>Each line gives the file, the line and the reason. It is a place to read, not a verdict</p>
-          <div class="snip"><span style="color:var(--bad)">✗</span> [safety/host-exec]
-  server/main.lua:3</div>
+          <div class="snip"><span style="color:var(--bad)">✗</span> [host-exec]
+  some_script/server/main.lua:3</div>
         </div>
       </div>
     </section>
