@@ -1,17 +1,4 @@
 {
   "version": 1,
-  "leases": [
-    {
-      "id": "w2-o4-73cfa77d",
-      "repo": "nakara-oss",
-      "lane": "w2-o4",
-      "host": "win",
-      "scope": [
-        "site/**"
-      ],
-      "plan": "growth-2026-12",
-      "acquired": "2026-12-18T02:40:38Z",
-      "expires": "2026-12-18T06:40:38Z"
-    }
-  ]
+  "leases": []
 }
