@@ -1,4 +1,17 @@
 {
   "version": 1,
-  "leases": []
+  "leases": [
+    {
+      "id": "w2-o2a-59e50640",
+      "repo": "nakara-oss",
+      "lane": "w2-o2a",
+      "host": "win",
+      "scope": [
+        "packages/devkit/**"
+      ],
+      "plan": "growth-2026-12",
+      "acquired": "2026-12-18T03:46:27Z",
+      "expires": "2026-12-18T07:46:27Z"
+    }
+  ]
 }
