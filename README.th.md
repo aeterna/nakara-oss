@@ -131,6 +131,7 @@ convar, net event, ตาราง database และไฟล์ที่ resou
 ## ไปต่อ
 
 - **ติดตาม release:** กด Watch → Custom → Releases บน GitHub แล้วรู้เมื่อมีเวอร์ชันใหม่
+- **ถามคำถาม:** [Discussions](https://github.com/aeterna/nakara-oss/discussions) ภาษาไทยหรืออังกฤษก็ได้
 - **ขอความช่วยเหลือ:** [Free ยังฟรีเสมอ · ขอบเขต support](https://aeterna.github.io/nakara-oss/free/#support)
 - **ทีมนี้คือใคร:** ทีม dev ของ [Nakara City](https://nakara-city.com/) ใช้ของชุดนี้ในเมืองของตัวเอง
 - **ใช้ในเซิร์ฟของคุณอยู่?** [ลงชื่อใน Built with AETERNA](https://aeterna.github.io/nakara-oss/showcase/)
