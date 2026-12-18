@@ -131,6 +131,7 @@ there, `fivem-devkit safety` fails in our CI, and so will your own run.
 ## Next steps
 
 - **Follow releases:** Watch → Custom → Releases on GitHub to hear about new versions.
+- **Ask a question:** [Discussions](https://github.com/aeterna/nakara-oss/discussions), in Thai or English.
 - **Get help:** [Free stays free · support scope](https://aeterna.github.io/nakara-oss/en/free/#support).
 - **Who we are:** the [Nakara City](https://nakara-city.com/) dev team runs this code in its own city.
 - **Using it on your server?** [List it in Built with AETERNA](https://aeterna.github.io/nakara-oss/en/showcase/).

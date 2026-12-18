@@ -1,0 +1,24 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ถามเป็นภาษาไทยหรืออังกฤษก็ได้ · Thai or English, either is fine.
+        หน้านี้เป็นสาธารณะ อย่าใส่ license key รหัสผ่าน หรือ webhook · This page is public: no license keys, passwords or webhooks.
+        เจอช่องโหว่? แจ้งตาม SECURITY.md ห้ามโพสต์ที่นี่ · Found a vulnerability? Follow SECURITY.md, do not post it here.
+  - type: input
+    id: package
+    attributes:
+      label: แพ็กเกจและเวอร์ชัน · Package and version
+      placeholder: "aeterna-starter-kit 0.2.0"
+  - type: textarea
+    id: question
+    attributes:
+      label: คำถาม · Your question
+      description: "อยากทำอะไร ลองอะไรไปแล้ว และเห็นอะไร · What you want to do, what you tried, and what you saw"
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: FXServer และ framework · FXServer build and framework
+      placeholder: "FXServer b180 · Qbox 1.24.1"
