@@ -232,3 +232,5 @@ until the P0 pull request merges.
   `dev` pins `0.2.0-pilot.1` and its CI passed (run 50204944667, `eda0b6466`); the repository has had no issue, so no blocking report.
   Beyond the pilot it adds `guard-migrate` (new command) and the `info` mark in reports. The kit itself stays a pilot. npm publish waits
   for the owner's approval of the `release` environment. Agent: Claude Code - Claude Opus 5.5.
+- 2026-12-18: the devkit part of P5 is done: `fivem-devkit@0.2.0` released from `main` `8d8ce0c` (run 50227424314), npm
+  `latest` = 0.2.0. The kit part of P5 is unchanged. Agent: Claude Code - Claude Opus 5.5.
