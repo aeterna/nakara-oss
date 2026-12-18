@@ -58,4 +58,5 @@ Human review of the source code remains indispensable.
 
 - Main README: https://github.com/aeterna/nakara-oss/blob/main/README.md
 - Scanner Documentation & Rules: https://github.com/aeterna/nakara-oss/blob/main/packages/devkit/docs/safety.md
+- Scan a downloaded script: npx @aeterna_game/fivem-devkit scan ./folder (no config file): https://github.com/aeterna/nakara-oss/blob/main/packages/devkit/docs/scan.md
 - Security Policy & Reporting: https://github.com/aeterna/nakara-oss/blob/main/SECURITY.md
