@@ -1,0 +1,118 @@
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { CELL_META, CELLS, pickCell, validateEvidence, validateTargets } from './rules.mjs';
+
+export const START_MARKER = '<!-- kit-evidence:start -->';
+export const END_MARKER = '<!-- kit-evidence:end -->';
+const safe = (s) => String(s ?? '').replace(/\|/g, '/');
+
+/** Read active kit package names from kits/starter/resources.cfg in order, plus gate and pulse. */
+export function readKitPackages(resourcesCfgPath) {
+  const src = readFileSync(resourcesCfgPath, 'utf8');
+  const seen = new Set();
+  for (const m of src.matchAll(/^ensure\s+(aeterna_[a-z0-9_]+)\b/gm)) seen.add(m[1]);
+  seen.add('aeterna_gate').add('aeterna_pulse');
+  return [...seen];
+}
+
+/** Read resource name and version from every packages/<dir>/fxmanifest.lua. */
+export function readPackageVersions(packagesDir) {
+  const versions = {};
+  for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const mf = join(packagesDir, entry.name, 'fxmanifest.lua');
+    if (!existsSync(mf)) continue;
+    const src = readFileSync(mf, 'utf8');
+    const name = src.match(/^\s*name\s+['"]([^'"]+)['"]/m)?.[1];
+    const version = src.match(/^\s*version\s+['"]([^'"]+)['"]/m)?.[1];
+    if (name && version) versions[name] = version;
+  }
+  return versions;
+}
+
+/** Format one cell result in Thai and English. */
+export function formatCell(picked) {
+  if (picked.failed) return 'ยังไม่ทดสอบ (ล้มเหลว) · Not tested (failed)';
+  if (picked.level === 'none') return picked.waits ? `รออัปสตรีม (${safe(picked.waits)}) · Waits: ${safe(picked.waits)}` : 'ยังไม่ทดสอบ · Not tested';
+  const thLvl = picked.level === 'player' ? 'ทดสอบกับผู้เล่นจริง' : 'ทดสอบจากคอนโซล';
+  const enLvl = picked.level === 'player' ? 'Tested with a real player' : 'Tested from the console';
+  const fw = picked.framework?.version ? `${picked.framework.name} ${picked.framework.version}` : (picked.framework?.name ?? '-');
+  const meta = safe(`${picked.date}, ${fw}, ${picked.fxserver ? `b${picked.fxserver}` : '-'}`);
+  if (!picked.requiredNotPassed.length) return `${thLvl} · ${enLvl} (${meta})`;
+  const req = safe(picked.requiredNotPassed.map((n) => n.replace(/^aeterna_[a-z0-9_]+\./, '').replace(/_/g, ' ')).join(', '));
+  return `${thLvl} (ยังไม่ทดสอบ ${req}) · ${enLvl}; ${req} not tested (${meta})`;
+}
+
+/** Build the bilingual Markdown evidence table across the four cells. */
+export function buildTable({ packages, versions, targets, evidenceByCell }) {
+  const headers = CELLS.map((c) => `${CELL_META[c].label} (\`${c}\`)`);
+  const lines = [`| Resource | ${headers.join(' | ')} |`, `| --- | ${CELLS.map(() => '---').join(' | ')} |`];
+  for (const pkg of packages) {
+    const cells = CELLS.map((cell) => formatCell(pickCell({ cell, package: pkg, versions, targets, evidence: evidenceByCell[cell] ?? [] })));
+    lines.push(`| \`${pkg}\` ${safe(versions[pkg] ?? '?')} | ${cells.join(' | ')} |`);
+  }
+  return lines.join('\n');
+}
+
+/** Replace the content between START_MARKER and END_MARKER in a Markdown document. */
+export function replaceMarkerSection(readmeText, tableMd) {
+  const [start, end] = [readmeText.indexOf(START_MARKER), readmeText.indexOf(END_MARKER)];
+  if (start === -1 || end === -1 || end < start) throw new Error(`missing ${START_MARKER} ... ${END_MARKER} markers`);
+  return `${readmeText.slice(0, start + START_MARKER.length)}\n${tableMd}\n${readmeText.slice(end)}`;
+}
+
+function loadInputs(opts) {
+  const errors = [];
+  const targetsPath = join(opts.evidenceDir, 'targets.json');
+  let targets = null;
+  if (!existsSync(targetsPath)) errors.push(`missing targets.json: ${targetsPath}`);
+  else try { targets = JSON.parse(readFileSync(targetsPath, 'utf8')); errors.push(...validateTargets(targets)); }
+  catch (err) { errors.push(`invalid targets.json: ${err.message}`); }
+  const evidenceByCell = {};
+  for (const cell of CELLS) {
+    evidenceByCell[cell] = [];
+    for (const source of ['kit-smoke', 'outside']) {
+      const file = join(opts.evidenceDir, `${cell}.${source}.json`);
+      if (!existsSync(file)) continue;
+      try {
+        const doc = JSON.parse(readFileSync(file, 'utf8'));
+        const errs = validateEvidence(doc);
+        if (doc.cell !== cell || doc.source !== source) errs.push('cell/source must match filename');
+        errors.push(...errs.map((e) => `${file}: ${e}`));
+        evidenceByCell[cell].push(doc);
+      } catch (err) { errors.push(`${file}: invalid JSON (${err.message})`); }
+    }
+  }
+  return { targets, evidenceByCell, errors };
+}
+
+function parseArgs(argv) {
+  const opts = { mode: null, evidenceDir: 'kits/starter/evidence', readme: 'kits/starter/README.md', resourcesCfg: 'kits/starter/resources.cfg', packagesDir: 'packages' };
+  const map = { '--evidence-dir': 'evidenceDir', '--readme': 'readme', '--resources-cfg': 'resourcesCfg', '--packages-dir': 'packagesDir' };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--write' || arg === '--check') opts.mode = arg.slice(2);
+    else if (arg in map) { if (argv[i + 1] === undefined) throw new Error(`${arg} needs a value`); opts[map[arg]] = argv[++i]; }
+    else throw new Error(`unknown argument: ${arg}`);
+  }
+  if (!opts.mode) throw new Error('usage: tables.mjs --write|--check [--evidence-dir <dir>] [--readme <path>] [--resources-cfg <path>] [--packages-dir <dir>]');
+  return opts;
+}
+
+function main() {
+  let opts;
+  try { opts = parseArgs(process.argv.slice(2)); }
+  catch (err) { process.stderr.write(`${err.message}\n`); process.exitCode = 2; return; }
+  const { targets, evidenceByCell, errors } = loadInputs(opts);
+  if (errors.length) { errors.forEach((e) => process.stderr.write(`${e}\n`)); process.exitCode = 1; return; }
+  const tableMd = buildTable({ packages: readKitPackages(opts.resourcesCfg), versions: readPackageVersions(opts.packagesDir), targets, evidenceByCell });
+  const current = readFileSync(opts.readme, 'utf8');
+  let next;
+  try { next = replaceMarkerSection(current, tableMd); }
+  catch (err) { process.stderr.write(`${err.message}\n`); process.exitCode = 1; return; }
+  if (opts.mode === 'write') { if (next !== current) writeFileSync(opts.readme, next); }
+  else if (next !== current) { process.stderr.write(`${opts.readme} evidence table differs; run tables.mjs --write\n`); process.exitCode = 1; }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

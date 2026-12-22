@@ -34,6 +34,30 @@
 
 ### ทดสอบแล้วและยังไม่ได้ทดสอบ · Tested and not tested
 
+<!-- kit-evidence:start -->
+| Resource | Qbox · Enhanced (`qbox-gta5enhanced`) | ESX · Enhanced (`esx-gta5enhanced`) | Qbox · Legacy (`qbox-gta5`) | ESX · Legacy (`esx-gta5`) |
+| --- | --- | --- | --- | --- |
+| `aeterna_core` 0.3.0-pilot.3 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_uikit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_notify` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_layout` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_hudkit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_phonekit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_invkit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_radial` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_phonecall` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_camera` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_loading` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_firsthour` 0.1.0-pilot.2 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_guard` 0.2.0 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_thai` 0.1.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_testkit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_gate` 0.1.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_pulse` 0.1.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+<!-- kit-evidence:end -->
+
+#### บันทึกการทดสอบ 2026-12-06 · 2026-12-06 record
+
 ทดสอบ 2026-12-06 บนเซิร์ฟทดสอบที่ลงใหม่ด้วย [recipe](../../recipes/) ของ repo นี้ · Tested on 2026-12-06 on test servers freshly installed with this repository's [recipes](../../recipes/):
 
 - **Qbox:** `qbx_core` 1.24.1 บน FXServer b180 (Lua 5.5) · resource ทุกตัวเริ่มได้ ไม่มี `[fatal]` หรือ script error · console self-test FAIL 0 · ผู้เล่นหนึ่งคนเข้าเกม กด F9 → Run all แล้ว FAIL 0 · `qbx_core` 1.24.1 on FXServer b180 (Lua 5.5): every resource started, no `[fatal]` or script error, console self-test FAIL 0, one player joined and F9 → Run all gave FAIL 0.
