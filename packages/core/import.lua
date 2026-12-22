@@ -915,6 +915,36 @@ if IsDuplicityVersion() then
             remove = function(src, name, count) return exports.aeterna_core:fw_item_remove(src, name, count) end,
         },
     }
+
+    -- Environment & connection session (server only): thin wrappers over aeterna_core's exports.
+    AeternaCore.env = {
+        edition = function()
+            local ok, val = pcall(function() return exports.aeterna_core:env_edition() end)
+            if ok and type(val) == 'string' then return val end
+            return 'unknown'
+        end,
+        gamename = function()
+            local ok, val = pcall(function() return exports.aeterna_core:env_gamename() end)
+            if ok and type(val) == 'string' then return val end
+            return ''
+        end,
+        voice = function()
+            local ok, val = pcall(function() return exports.aeterna_core:env_voice() end)
+            if ok and type(val) == 'string' then return val end
+            return 'none'
+        end,
+    }
+
+    function AeternaCore.session(src)
+        local ok, val = pcall(function() return exports.aeterna_core:session(src) end)
+        if ok and type(val) == 'string' then return val end
+        return nil
+    end
+
+    function AeternaCore.sessionValid(src, sess)
+        local ok, val = pcall(function() return exports.aeterna_core:session_valid(src, sess) end)
+        return ok and val == true
+    end
 end
 
 return AeternaCore

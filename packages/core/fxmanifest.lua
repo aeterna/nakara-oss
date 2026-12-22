@@ -32,6 +32,8 @@ server_scripts {
     'server/fw/esx.lua',
     'server/fw/init.lua',
     'server/main.lua',
+    'server/env.lua',
+    'server/session.lua',
 }
 
 files {
