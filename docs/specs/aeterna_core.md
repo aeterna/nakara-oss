@@ -824,3 +824,68 @@ The conformance spec passes for all three adapters, the 0.1 and 0.2 cases still 
 errors and 0 over-declared items with `aeterna_framework` declared, the static check finds no framework export outside
 `fw/`, the F9 run on the kit-test Qbox server and the ESX Legacy server shows the three self-tests with no FAIL, and the
 README's support scope names the supported framework versions and says the package contains no GPL code.
+
+## 0.4 additions: `env` and `session`
+
+**Added in 0.4.** Written by: Claude Code - Claude Opus 5.6 · status: draft, 2026-12-22, not built yet. Source:
+[ADR 0009](../adr/0009-supported-frameworks-editions-and-evidence.md) decisions 2 to 4. Server only, through
+`@aeterna_core/import.lua`, with a server export behind each call as in 0.3.
+
+Supported framework versions are the table in ADR 0009 decision 2. It replaces the "Supported targets" line in
+§ fw bridge (0.3) § Rules.
+
+### `AeternaCore.env`
+
+| Call | Returns | Notes |
+| --- | --- | --- |
+| `AeternaCore.env.edition()` | `'enhanced'` · `'legacy'` · `'unknown'` | From the server convar `gamename`: `gta5enhanced` is `enhanced`, `gta5` is `legacy`, anything else is `unknown` with one `warn` at start. For display and reports. A package that needs to behave differently asks for a capability |
+| `AeternaCore.env.gamename()` | `string` | The raw convar value, for reports. `''` when it is not set |
+| `AeternaCore.env.voice()` | `'channels'` · `'pma'` · `'none'` | Read at call time. On `enhanced`: `channels` when the five voice channel natives `aeterna_phonecall` uses exist, else `none`. On any other edition: `pma` when `pma-voice` is started, else `none` |
+
+Exports: `env_edition`, `env_gamename`, `env_voice`. Neither raises. The value `gta5` for FiveM Legacy is an assumption until the first
+FiveM Legacy test server has run; `gta5enhanced` was read on b180.
+
+### `AeternaCore.session`
+
+| Call | Returns | Notes |
+| --- | --- | --- |
+| `AeternaCore.session(src)` | `string` or `nil` | An opaque id for this connection. The same value until the player leaves; never given to another connection, also not after `aeterna_core` or the server restarts. `nil` when `src` is not a connected player |
+| `AeternaCore.sessionValid(src, session)` | `boolean` | `true` only when `src` is connected and its current session equals `session`. A nil or malformed argument gives `false` |
+
+Exports: `session`, `session_valid`. Neither raises.
+
+- A session is made the first time it is asked for, for any connected player, so the order of `playerJoining` handlers does
+  not matter. A core restart forgets every session, so a value kept from before it is no longer valid. Waiting work then
+  stops instead of reaching the wrong player.
+- A session ends at `playerDropped`. Whether `session(src)` still answers inside another resource's `playerDropped` handler
+  is not promised: keep the value beforehand.
+- It identifies a connection, not a person or a character. Switching character does not change it. Data is still keyed by
+  `fw.player(src).citizenid`.
+- It is not a secret and gives no permission. It is not sent to clients.
+
+```lua
+local session = AeternaCore.session(src)
+local row = loadFromDatabase(key) -- waits
+if not AeternaCore.sessionValid(src, session) then return end
+AeternaCore.fw.money.add(src, 'cash', row.amount, 'refund')
+```
+
+### Self-tests (0.4)
+
+`aeterna_core.fw_player` and `aeterna_core.fw_money_roundtrip`, as listed in § Self-tests (0.3) and not built until now. Both
+are required tests in `docs/contracts/kit-evidence.md`. On ESX and Qbox a failed or refused money call is a FAIL, never a
+SKIP. Without a real player they are a GAP. `fw_money_roundtrip` is destructive: with the destructive gate off it is a SKIP,
+and it then stays in `requiredNotPassed`.
+
+### Tests (0.4)
+
+- `env`: the three editions, voice in each combination of edition, natives and `pma-voice`, and a voice resource that
+  starts after core.
+- `session`: a player leaves and another joins with the same `src`: the old value is not valid and the new one differs.
+- `session`: core restarts with a player connected: the old value is not valid and `session(src)` gives a new one.
+- A payment that waits while its player is replaced pays nobody.
+
+### Done when (0.4)
+
+The tests above pass, `aeterna_phonecall` no longer reads `gamename`, and `env.edition()` was read on a real server of each
+edition.
