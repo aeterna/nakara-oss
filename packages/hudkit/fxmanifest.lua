@@ -1,6 +1,7 @@
 fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
+nui_callback_strict_mode 'true'
 
 name 'aeterna_hudkit'
 author 'AETERNA'

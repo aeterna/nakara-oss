@@ -63,6 +63,9 @@ Values and where they come from:
 | Street, zone | `GetStreetNameAtCoord`, `GetNameOfZone` → `GetLabelText` |
 | Heading | `GetGameplayCamRot` z, eight directions |
 
+On ESX, hunger and thirst fall back to the client-local `esx_status:onTick` event when no state bag value exists
+(see [0.4 additions](#04-additions)).
+
 Health uses `--accent` (ADR 0004 decision 6: the accent is for the primary action and the health bar). The other
 bars use `--text-2` and turn `--bad` at `Config.low`. Each bar has an icon and, when the player turns on "Show
 numbers", the percentage in tabular figures.
@@ -392,3 +395,20 @@ when there is no presser (ADR 0005 decision 7, W0 fix D3). Plain `headless` / `m
 The 0.1 conditions, plus: the busted cases above pass, the `pma-voice` table above is verified and corrected, every
 self-test above is registered and passes on the kit-test server (SKIP only for its listed reason), and the owner has
 passed screenshots of bar and ring styles, the compass and the voice indicator in all three theme presets.
+
+---
+
+## 0.4 additions
+
+- **Hunger and thirst on ESX (ADR 0009 decision 10).** The client listens to the local event `esx_status:onTick`
+  with `AddEventHandler` (never `RegisterNetEvent`). Its argument is a list of `{ name, val, percent }`. Only `hunger`
+  and `thirst` are stored, as 0–100 bars: `percent` when present, else `val / 10000`; entries that are not tables,
+  other names and non-finite numbers are ignored, and values clamp to 0–100. These values go to the same need bars
+  as the state bags. A state bag value wins when it exists, so Qbox is unchanged.
+- **Support scope.** On ESX, hunger and thirst bars need `esx_status` started. ESX core sets no state bag for them;
+  hudkit adds no dependency and calls no export.
+- **NUI callbacks.** `fxmanifest.lua` sets `nui_callback_strict_mode 'true'` (ADR 0009 decision 5).
+- **`oss.json`.** No capability is needed or added: the event is client-local, not a net event, and there is no
+  new command, convar, file or database use. State bag handlers need no capability either.
+- **Tests (busted).** `shows hunger and thirst from esx_status`, `a state bag value wins over esx_status`,
+  `ignores a malformed esx_status tick`.
