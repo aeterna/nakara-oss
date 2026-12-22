@@ -32,7 +32,8 @@ function passingReport(overrides = {}) {
     kit: { aeterna_core: '0.4.0' },
     counts: { PASS: 3, FAIL: 0, SKIP: 0, GAP: 1, MOCK: 0, MISSING: 0 },
     ok: true,
-    rows: [{ suite: 'core', name: 'boots', state: 'GAP', detail: 'later' }],
+    rows: [...['a', 'b', 'c'].map((name) => ({ suite: 'core', name, state: 'PASS' })),
+      { suite: 'core', name: 'boots', state: 'GAP', detail: 'later' }],
     ...overrides,
   };
 }
@@ -125,4 +126,18 @@ test('report-check refuses report 1 and an incomplete report', () => {
   const noComplete = checkReport(missingComplete);
   assert.equal(noComplete.ok, false);
   assert.ok(noComplete.schemaErrors.some((error) => error.includes('complete')));
+});
+
+test('counts must match the rows, with a PASS, known states and no duplicate', () => {
+  const pass = { suite: 'core', name: 'a', state: 'PASS' };
+  const counts = (o) => ({ PASS: 0, FAIL: 0, SKIP: 0, GAP: 0, MOCK: 0, MISSING: 0, ...o });
+  const errors = (rows, c) => {
+    const result = checkReport(passingReport({ rows, counts: counts(c) }));
+    assert.equal(result.ok, false);
+    return result.schemaErrors.join(' | ');
+  };
+  assert.match(errors([], {}), /no PASS row/);
+  assert.match(errors([pass], { PASS: 3 }), /counts\.PASS does not match/);
+  assert.match(errors([pass, { suite: 'core', name: 'b', state: 'ERROR' }], { PASS: 1 }), /unknown state/);
+  assert.match(errors([pass, pass], { PASS: 2 }), /duplicate row/);
 });

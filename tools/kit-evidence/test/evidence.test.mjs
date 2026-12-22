@@ -15,7 +15,7 @@ const TARGETS = {
   cells: { 'qbox-gta5enhanced': { framework: { name: 'qbx_core', version: '1.24.1' }, fxserver: '180' }, 'esx-gta5enhanced': { waits: 'ESX Lua 5.5 release' }, 'qbox-gta5': { framework: { name: 'qbx_core', version: '1.24.1' }, fxserver: '180' }, 'esx-gta5': { framework: { name: 'es_extended', version: '1.16.4' }, fxserver: '177' } },
   required: { aeterna_core: ['aeterna_core.fw_player', 'aeterna_core.fw_money_roundtrip'], aeterna_firsthour: ['aeterna_firsthour.reward_give'] },
 };
-const pkgEntry = (o = {}) => ({ version: '0.4.0-pilot.1', core: '0.4.0-pilot.1', date: '2026-12-22', commit: null, fxserver: '180', framework: { name: 'qbx_core', version: '1.24.1' }, level: 'console', pass: 3, playerPass: 0, fail: 0, missing: 0, requiredNotPassed: [], notRun: [], ...o });
+const pkgEntry = (o = {}) => ({ version: '0.4.0-pilot.1', core: '0.4.0-pilot.1', date: '2026-12-22', commit: null, fxserver: '180', framework: { name: 'qbx_core', version: '1.24.1' }, level: 'console', pass: 3, playerPass: 0, fail: 0, missing: 0, requiredPassed: [], notRun: [], ...o });
 const report2 = (o = {}) => ({
   schema: 'aeterna_testkit.report/2', runId: 'r1-ab12', startedAt: '2026-12-22T12:00:00Z', ms: 5000, by: 'console', playerB: false, destructive: 'off', cancelled: false, complete: true,
   env: { fxserver: '180', gameBuild: null, resolution: null, gamename: 'gta5enhanced', framework: { name: 'qbx_core', version: '1.24.1' } },
@@ -45,9 +45,10 @@ test('one failed row makes the package not tested', () => {
 });
 
 test('player needs a passing row on a real client and every required test', () => {
-  assert.equal(levelOf(pkgEntry({ pass: 5, playerPass: 0, requiredNotPassed: [] })), 'console');
-  assert.equal(levelOf(pkgEntry({ pass: 5, playerPass: 1, requiredNotPassed: ['aeterna_core.fw_money_roundtrip'] })), 'console');
-  assert.equal(levelOf(pkgEntry({ pass: 5, playerPass: 1, requiredNotPassed: [] })), 'player');
+  const required = TARGETS.required.aeterna_core;
+  assert.equal(levelOf(pkgEntry({ pass: 5, playerPass: 0, requiredPassed: required }), required), 'console');
+  assert.equal(levelOf(pkgEntry({ pass: 5, playerPass: 1, requiredPassed: [required[0]] }), required), 'console');
+  assert.equal(levelOf(pkgEntry({ pass: 5, playerPass: 1, requiredPassed: required }), required), 'player');
 });
 
 test('a new package or core version drops the evidence', () => {
@@ -132,4 +133,31 @@ test('the table prints how many tests did not run', () => {
   };
   assert.match(table(['a', 'b', 'c'].map((n) => ({ name: `aeterna_core.${n}`, state: 'SKIP' }))), /b180\) · ข้าม 3 · 3 not run \|/);
   assert.doesNotMatch(table([]), /not run/);
+});
+
+const claim = (o) => ({ schema: 'aeterna.kit-evidence/1', cell: 'qbox-gta5enhanced', source: 'kit-smoke', packages: { aeterna_core: pkgEntry({ pass: 5, playerPass: 1, level: 'player', ...o }) } });
+const pickCore = (doc, targets) => pickCell({ cell: 'qbox-gta5enhanced', package: 'aeterna_core', versions: { aeterna_core: '0.4.0-pilot.1' }, targets, evidence: [doc] });
+
+test('a hand-edited file cannot claim a required test', () => {
+  const required = TARGETS.required.aeterna_core;
+  const notRun = required.map((name) => ({ name, state: 'GAP' }));
+  const empty = claim({ notRun });
+  assert.ok(validateEvidence(empty, TARGETS).some((e) => e.includes('level')));
+  assert.deepEqual([pickCore(empty, TARGETS).level, pickCore(empty, TARGETS).requiredNotPassed], ['console', required]);
+  assert.ok(validateEvidence(claim({ notRun, requiredPassed: required }), TARGETS).some((e) => e.includes('notRun')));
+});
+
+test('a required test added later lowers old evidence', () => {
+  const old = claim({ requiredPassed: TARGETS.required.aeterna_core });
+  assert.deepEqual(validateEvidence(old, TARGETS), []);
+  const later = { ...TARGETS, required: { aeterna_core: [...TARGETS.required.aeterna_core, 'aeterna_core.new'] } };
+  assert.deepEqual([pickCore(old, later).level, pickCore(old, later).requiredNotPassed], ['console', ['aeterna_core.new']]);
+  assert.ok(validateEvidence(old, later).some((e) => e.includes('level')));
+});
+
+test('the writer records passed required tests and refuses an unknown state', () => {
+  const write = (rows) => writeEvidence({ cell: 'qbox-gta5enhanced', source: 'kit-smoke', targets: TARGETS, report: report2({ rows }) });
+  const row = (name, state) => ({ suite: 'core', name, kind: 'headless', state });
+  assert.deepEqual(write([row('aeterna_core.fw_player', 'PASS')]).packages.aeterna_core.requiredPassed, ['aeterna_core.fw_player']);
+  assert.throws(() => write([row('aeterna_core.a', 'PASS'), row('aeterna_core.b', 'ERROR')]), /state/);
 });

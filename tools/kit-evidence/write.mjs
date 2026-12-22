@@ -6,6 +6,8 @@ import { CELL_META, levelOf, validateEvidence, validateTargets } from './rules.m
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const suiteToPkg = (suite) => (suite.startsWith('aeterna_') || suite.startsWith('nakara_') ? suite : `aeterna_${suite}`);
 
+const STATES = ['PASS', 'FAIL', 'SKIP', 'GAP', 'MOCK', 'MISSING'];
+
 /** Build (and optionally merge) an evidence document from an aeterna_testkit.report/2 report. */
 export function writeEvidence({ cell, source, report, targets, commit = null, existing = null }) {
   const meta = CELL_META[cell];
@@ -33,6 +35,7 @@ export function writeEvidence({ cell, source, report, targets, commit = null, ex
   const byPkg = new Map();
   for (const row of report.rows) {
     if (!isObj(row) || typeof row.suite !== 'string' || typeof row.name !== 'string' || typeof row.state !== 'string') throw new Error('invalid report row');
+    if (!STATES.includes(row.state)) throw new Error(`unknown row state: ${row.state}`);
     const pkg = suiteToPkg(row.suite);
     if (!pkg.startsWith('aeterna_')) continue;
     if (!byPkg.has(pkg)) byPkg.set(pkg, []);
@@ -55,20 +58,22 @@ export function writeEvidence({ cell, source, report, targets, commit = null, ex
       version, core: report.kit.aeterna_core, date, commit: cleanCommit, fxserver: fx,
       framework: { name: env.framework.name, version: env.framework.version ?? null },
       level: 'none', pass, playerPass, fail, missing,
-      requiredNotPassed: (targets.required?.[pkg] ?? []).filter((n) => !passedNames.has(n)),
+      requiredPassed: (targets.required?.[pkg] ?? []).filter((n) => passedNames.has(n)),
       notRun,
     };
-    entry.level = levelOf(entry);
+    entry.level = levelOf(entry, targets.required?.[pkg]);
     nextPackages[pkg] = entry;
   }
   let packages = nextPackages;
   if (source === 'outside' && existing !== null) {
-    const errs = validateEvidence(existing);
+    // Kept entries follow today's required list; their stored level is computed again.
+    const kept = Object.fromEntries(Object.entries(existing?.packages ?? {}).map(([name, e]) => [name, { ...e, level: levelOf(e, targets.required?.[name]) }]));
+    const errs = validateEvidence({ ...existing, packages: kept }, targets);
     if (errs.length || existing.cell !== cell || existing.source !== 'outside') throw new Error(`invalid existing outside evidence: ${errs[0] || 'mismatch'}`);
-    packages = { ...existing.packages, ...nextPackages };
+    packages = { ...kept, ...nextPackages };
   }
   const doc = { schema: 'aeterna.kit-evidence/1', cell, source, packages };
-  const docErrs = validateEvidence(doc);
+  const docErrs = validateEvidence(doc, targets);
   if (docErrs.length) throw new Error(`generated invalid evidence: ${docErrs[0]}`);
   return doc;
 }

@@ -47,11 +47,22 @@ export function checkReport(report) {
   if (!Array.isArray(report.rows)) schemaErrors.push('rows must be an array');
   const failures = [];
   const gaps = [];
+  const recount = zeroCounts();
+  const seen = new Set();
   for (const row of Array.isArray(report.rows) ? report.rows : []) {
-    if (!row || typeof row !== 'object') continue;
+    if (!row || typeof row !== 'object') { schemaErrors.push('row must be an object'); continue; }
+    if (COUNT_KEYS.includes(row.state)) recount[row.state] += 1;
+    else schemaErrors.push(`unknown state: ${row.state}`);
+    const key = JSON.stringify([row.suite, row.name]);
+    if (seen.has(key)) schemaErrors.push(`duplicate row: ${row.suite} ${row.name}`);
+    seen.add(key);
     const item = { suite: row.suite, name: row.name, state: row.state, detail: row.detail };
     if (row.state === 'FAIL' || row.state === 'MISSING') failures.push(item);
     if (row.state === 'GAP') gaps.push(item);
+  }
+  if (Array.isArray(report.rows)) {
+    for (const key of COUNT_KEYS) if (counts[key] !== recount[key]) schemaErrors.push(`counts.${key} does not match the rows`);
+    if (!recount.PASS) schemaErrors.push('no PASS row');
   }
   const ok = schemaErrors.length === 0 && counts.FAIL === 0 && counts.MISSING === 0
     && report.cancelled === false && report.complete === true;
@@ -66,7 +77,7 @@ export function toMarkdown(result, { fw, sha }) {
     : '-';
   const gamenameText = result.gamename || '-';
   const lines = [
-    `### kit-smoke ${fw} @ ${String(sha).slice(0, 8)}`,
+    `### kit-smoke ${fw} @ ${sha ? String(sha).slice(0, 8) : 'released zips'}`,
     `gamename: ${gamenameText} · framework: ${fwText}`,
     result.ok ? '**PASS**' : '**FAIL**',
     '',

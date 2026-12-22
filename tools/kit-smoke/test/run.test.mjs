@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { main, parseArgs } from '../run.mjs';
 import { expectedFromCfg } from '../log-check.mjs';
+import { parseRecipe, releaseZipNames } from '../plan.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const read = (path) => readFileSync(path, 'utf8');
@@ -24,7 +25,8 @@ function passingReport(overrides = {}) {
       framework: { name: 'qbx_core', version: '1.24.1' },
     },
     kit: { aeterna_core: '0.4.0' },
-    counts: { PASS: 1, FAIL: 0, SKIP: 0, GAP: 0, MOCK: 0, MISSING: 0 }, ok: true, rows: [],
+    counts: { PASS: 1, FAIL: 0, SKIP: 0, GAP: 0, MOCK: 0, MISSING: 0 }, ok: true,
+    rows: [{ suite: 'core', name: 'boots', state: 'PASS', detail: 'ok' }],
     ...overrides,
   };
 }
@@ -42,7 +44,8 @@ function makeDeps(overrides = {}) {
     if (file === 'git') return { status: 0, stdout: 'abcdef123456\n', stderr: '' };
     if (file === 'scp') return { status: 0, stdout: '', stderr: '' };
     if (cmd.includes('install.ps1')) return { status: 0, stdout: 'install ok qbox port 30170 image test\n', stderr: '' };
-    if (cmd.includes('docker logs')) return { status: 0, stdout: overrides.log ?? '', stderr: overrides.logStderr ?? '' };
+    if (cmd.includes('docker inspect')) return { status: 0, stdout: overrides.running ?? 'true\n', stderr: '' };
+    if (cmd.includes('docker logs')) return { status: 0, stdout: (triggered && overrides.logAfter) || (overrides.log ?? ''), stderr: overrides.logStderr ?? '' };
     if (cmd.includes('type ') && overrides.reports !== undefined) {
       const value = overrides.reports[Math.min(reportReads, overrides.reports.length - 1)];
       reportReads += 1;
@@ -273,7 +276,7 @@ test('main uses cell names for host folders, containers and plan', async () => {
   const out = outDir();
   const { deps, calls, files } = makeDeps({
     log: goodLog('qbox'),
-    report: JSON.stringify(passingReport()),
+    report: JSON.stringify(legacyReport()),
   });
   const code = await main(['--cell', 'qbox-gta5', '--out', out], deps);
   assert.equal(code, 0);
@@ -284,4 +287,51 @@ test('main uses cell names for host folders, containers and plan', async () => {
   assert.ok(calls.some((c) => c.file === 'ssh' && c.args.join(' ').includes('docker logs --tail 20000 aeterna-smoke-qbox-gta5')));
   assert.ok(calls.some((c) => c.file === 'ssh' && c.args.join(' ').includes('teardown.ps1 -Fw qbox-gta5')));
   assertSafe(calls);
+});
+
+function legacyReport(env = {}) {
+  return passingReport({ env: { ...passingReport().env, gamename: 'gta5', fxserver: '38435', ...env } });
+}
+
+async function runWith(overrides, args = ['--fw', 'qbox']) {
+  const out = outDir();
+  const made = makeDeps({ log: goodLog('qbox'), report: JSON.stringify(passingReport()), ...overrides });
+  const code = await main([...args, '--out', out], made.deps);
+  return { ...made, code, summary: made.files.get(join(out, 'summary.md')), latest: made.files.get(join(out, 'latest.json')) };
+}
+
+test('a script error or a stopped container after the report fails the run', async () => {
+  const script = await runWith({ logAfter: `${goodLog('qbox')}\nSCRIPT ERROR: during tests` });
+  assert.deepEqual([script.code, /Log: FAIL .* script errors 1/.test(script.summary)], [1, true]);
+  const stopped = await runWith({ running: 'false\n' });
+  assert.deepEqual([stopped.code, /container stopped/.test(stopped.summary)], [1, true]);
+});
+
+test('a report that is not from the cell fails', async () => {
+  for (const env of [{ gamename: 'gta5enhanced' }, { fxserver: '1' }, { framework: { name: 'qbx_core', version: '1.0.0' } },
+    { framework: { name: 'es_extended', version: '1.24.1' } }]) {
+    const run = await runWith({ report: JSON.stringify(legacyReport(env)) }, ['--cell', 'qbox-gta5']);
+    assert.deepEqual([run.code, /does not match the cell/.test(run.summary)], [1, true], JSON.stringify(env));
+  }
+});
+
+test('the heading names the commit only with --kit-dir', async () => {
+  const released = await runWith({});
+  assert.match(released.summary, /### kit-smoke qbox @ released zips\n/);
+  assert.equal(released.calls.some((call) => call.file === 'git'), false);
+  const kitDir = mkdtempSync(join(tmpdir(), 'kit-smoke-kit-'));
+  try {
+    for (const name of releaseZipNames(parseRecipe(read(join(ROOT, 'recipes', 'qbox', 'recipe.yaml'))))) writeFileSync(join(kitDir, name), '');
+    assert.match((await runWith({}, ['--fw', 'qbox', '--kit-dir', kitDir])).summary, /### kit-smoke qbox @ abcdef12\n/);
+  } finally { rmSync(kitDir, { recursive: true, force: true }); }
+});
+
+test('row details are redacted in latest.json and summary.md', async () => {
+  const report = passingReport({
+    counts: { PASS: 1, FAIL: 1, SKIP: 0, GAP: 0, MOCK: 0, MISSING: 0 },
+    rows: [{ suite: 'core', name: 'a', state: 'PASS' }, { suite: 'core', name: 'b', state: 'FAIL', detail: 'Pwd=invented', expected: 'Pwd=invented' }],
+  });
+  const run = await runWith({ report: JSON.stringify(report) });
+  assert.equal(`${run.latest}${run.summary}`.includes('invented'), false);
+  assert.match(run.summary, /core · b · FAIL · \[redacted\]/);
 });

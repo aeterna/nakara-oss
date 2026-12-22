@@ -9,7 +9,7 @@ export const CELLS = Object.keys(CELL_META);
 
 const LEVEL_RANK = { none: 0, console: 1, player: 2 };
 const NOT_RUN = new Set(['SKIP', 'MOCK', 'GAP']);
-const PKG_KEYS = ['version', 'core', 'date', 'commit', 'fxserver', 'framework', 'level', 'pass', 'playerPass', 'fail', 'missing', 'requiredNotPassed', 'notRun'];
+const PKG_KEYS = ['version', 'core', 'date', 'commit', 'fxserver', 'framework', 'level', 'pass', 'playerPass', 'fail', 'missing', 'requiredPassed', 'notRun'];
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const nonEmpty = (v) => typeof v === 'string' && v.trim() !== '';
 const nonNegInt = (v) => Number.isInteger(v) && v >= 0;
@@ -24,11 +24,13 @@ export function isFullFramework(name, version) {
 }
 
 /** Compute the evidence level for one package entry: none, console, or player. */
-export function levelOf(pkg) {
+export function levelOf(pkg, required = []) {
   if (!isObj(pkg) || !nonNegInt(pkg.pass) || pkg.pass <= 0) return 'none';
   if ((Number(pkg.fail) || 0) > 0 || (Number(pkg.missing) || 0) > 0) return 'none';
-  return (Number(pkg.playerPass) || 0) > 0 && Array.isArray(pkg.requiredNotPassed) && pkg.requiredNotPassed.length === 0 ? 'player' : 'console';
+  return (Number(pkg.playerPass) || 0) > 0 && notPassed(pkg, required).length === 0 ? 'player' : 'console';
 }
+
+const notPassed = (pkg, required) => required.filter((name) => !pkg.requiredPassed?.includes(name));
 
 /** Validate a kits/starter/evidence/targets.json object; returns an array of error strings. */
 export function validateTargets(obj) {
@@ -59,7 +61,7 @@ export function validateTargets(obj) {
 }
 
 /** Validate an evidence file object against aeterna.kit-evidence/1; returns an array of error strings. */
-export function validateEvidence(obj) {
+export function validateEvidence(obj, targets) {
   const errs = [];
   if (!isObj(obj)) return ['evidence must be an object'];
   checkKeys(obj, new Set(['schema', 'cell', 'source', 'packages']), 'evidence', errs);
@@ -82,14 +84,16 @@ export function validateEvidence(obj) {
     else { checkKeys(pkg.framework, new Set(['name', 'version']), `${at}.framework`, errs); if ((meta && pkg.framework.name !== meta.framework) || (pkg.framework.version !== null && !nonEmpty(pkg.framework.version))) errs.push(`${at}.framework invalid`); }
     for (const k of ['pass', 'playerPass', 'fail', 'missing']) if (!nonNegInt(pkg[k])) errs.push(`${at}.${k} invalid`);
     if (nonNegInt(pkg.playerPass) && nonNegInt(pkg.pass) && pkg.playerPass > pkg.pass) errs.push(`${at}.playerPass exceeds pass`);
-    if (!Array.isArray(pkg.requiredNotPassed) || !pkg.requiredNotPassed.every(nonEmpty)) errs.push(`${at}.requiredNotPassed invalid`);
+    const passed = Array.isArray(pkg.requiredPassed) && pkg.requiredPassed.every(nonEmpty) ? pkg.requiredPassed : null;
+    if (!passed) errs.push(`${at}.requiredPassed invalid`);
+    else for (const name of passed) if (Array.isArray(pkg.notRun) && pkg.notRun.some((row) => row?.name === name)) errs.push(`${at}: "${name}" is in both requiredPassed and notRun`);
     if (!Array.isArray(pkg.notRun)) errs.push(`${at}.notRun invalid`);
     else pkg.notRun.forEach((row, i) => {
       if (!isObj(row)) { errs.push(`${at}.notRun[${i}] invalid`); return; }
       checkKeys(row, new Set(['name', 'state']), `${at}.notRun[${i}]`, errs);
       if (!nonEmpty(row.name) || !NOT_RUN.has(row.state)) errs.push(`${at}.notRun[${i}] invalid`);
     });
-    if (!Object.hasOwn(LEVEL_RANK, pkg.level) || pkg.level !== levelOf(pkg)) errs.push(`${at}.level does not match computed level`);
+    if (!Object.hasOwn(LEVEL_RANK, pkg.level) || pkg.level !== levelOf(pkg, targets?.required?.[pkgName])) errs.push(`${at}.level does not match computed level`);
   }
   return errs;
 }
@@ -101,6 +105,7 @@ export function pickCell({ cell, package: pkgName, versions, targets, evidence }
   const targetCell = targets?.cells?.[cell];
   const [pkgVer, coreVer, meta] = [versions?.[pkgName], versions?.aeterna_core, CELL_META[cell]];
   const left = [];
+  const required = targets?.required?.[pkgName] ?? [];
   for (const doc of docs) {
     const entry = doc?.cell === cell ? doc.packages?.[pkgName] : null;
     if (!entry || !meta || entry.framework?.name !== meta.framework) continue;
@@ -108,12 +113,12 @@ export function pickCell({ cell, package: pkgName, versions, targets, evidence }
     if (doc.source === 'kit-smoke') {
       if (!targetCell || targetCell.waits || entry.framework?.version !== targetCell.framework?.version || entry.fxserver !== targetCell.fxserver) continue;
     } else if (doc.source !== 'outside' || !isFullFramework(entry.framework?.name, entry.framework?.version)) continue;
-    left.push({ source: doc.source, ...entry });
+    left.push({ source: doc.source, ...entry, level: levelOf(entry, required), requiredNotPassed: notPassed(entry, required) });
   }
   if (!left.length) return { level: 'none', failed: false, waits: targetCell?.waits ?? null, source: null, date: null, framework: null, fxserver: null, requiredNotPassed: [], notRun: [] };
   const failing = left.find((e) => e.fail > 0 || e.missing > 0);
-  if (failing) return { level: 'none', failed: true, waits: null, source: failing.source, date: failing.date, framework: failing.framework, fxserver: failing.fxserver, requiredNotPassed: failing.requiredNotPassed ?? [], notRun: failing.notRun ?? [] };
-  left.sort((a, b) => (LEVEL_RANK[levelOf(b)] - LEVEL_RANK[levelOf(a)]) || ((a.requiredNotPassed?.length ?? 0) - (b.requiredNotPassed?.length ?? 0)) || String(b.date).localeCompare(String(a.date)));
+  if (failing) return { level: 'none', failed: true, waits: null, source: failing.source, date: failing.date, framework: failing.framework, fxserver: failing.fxserver, requiredNotPassed: failing.requiredNotPassed, notRun: failing.notRun ?? [] };
+  left.sort((a, b) => (LEVEL_RANK[b.level] - LEVEL_RANK[a.level]) || (a.requiredNotPassed.length - b.requiredNotPassed.length) || String(b.date).localeCompare(String(a.date)));
   const best = left[0];
-  return { level: levelOf(best), failed: false, waits: null, source: best.source, date: best.date, framework: best.framework, fxserver: best.fxserver, requiredNotPassed: best.requiredNotPassed ?? [], notRun: best.notRun ?? [] };
+  return { level: best.level, failed: false, waits: null, source: best.source, date: best.date, framework: best.framework, fxserver: best.fxserver, requiredNotPassed: best.requiredNotPassed, notRun: best.notRun ?? [] };
 }

@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const SECRET_PATTERNS = [/license\s?key/i, /mysql:\/\//i, /(?:rcon_)?password/i];
+// Redacted in saved files, but such a line still counts in checkLog.
+const MORE_SECRETS = [/cfxk_\w/i, /license_key/i, /mysql_connection_string/i, /mariadb:\/\//i, /pwd\s*=/i,
+  /steam_webApiKey/i, /sv_tebexSecret/i, /\bBearer\s+\S/i, /discord(?:app)?\.com\/api\/webhooks\//i];
 const LICENSE_429_PATTERN = /(?:HTTP(?:\s+(?:error|status|code))?\s*:?\s*429\b|\b429\s+Too\s+Many\s+Requests\b|(?:license(?:\s+server)?|keymaster|authenticate)[^=\n]*\b429\b)/i;
 
 /** Remove ANSI CSI colour codes so console text can be matched as plain text. */
@@ -11,7 +14,7 @@ export function stripAnsi(line) {
 
 /** Return null for a secret-looking console line, otherwise the line unchanged. */
 export function redact(line) {
-  return SECRET_PATTERNS.some((pattern) => pattern.test(line)) ? null : line;
+  return [...SECRET_PATTERNS, ...MORE_SECRETS].some((pattern) => pattern.test(line)) ? null : line;
 }
 
 /** Return ordered unique resource names from ensure lines in a server.cfg. */
@@ -36,13 +39,13 @@ export function checkLog(text, { expected = [] } = {}) {
   for (const raw of text.split(/\r?\n/)) {
     const plain = stripAnsi(raw);
     if (!/sv_licenseKey/i.test(plain) && LICENSE_429_PATTERN.test(plain)) rateLimited = true;
-    const line = redact(plain);
-    if (line === null) continue;
-    if (/\[fatal\]/i.test(line)) fatal += 1;
-    if (/SCRIPT ERROR|Error loading script|stack traceback/.test(line)) scriptErrors += 1;
-    const match = /Started resource (\S+)/.exec(line);
+    if (/SCRIPT ERROR|Error loading script|stack traceback/.test(plain)) scriptErrors += 1;
+    if (SECRET_PATTERNS.some((pattern) => pattern.test(plain))) continue; // config echo
+    const line = redact(plain) ?? '[redacted]';
+    if (/\[fatal\]/i.test(plain)) fatal += 1;
+    const match = /Started resource (\S+)/.exec(plain);
     if (match && !started.includes(match[1])) started.push(match[1]);
-    if (/Couldn't start resource|Couldn't find resource|Failed to start/.test(line)) couldntStart.push(line.trim());
+    if (/Couldn't start resource|Couldn't find resource|Failed to start/.test(plain)) couldntStart.push(line.trim());
   }
   const missing = expected.filter((name) => !started.includes(name));
   const ok = !rateLimited && fatal === 0 && scriptErrors === 0 && couldntStart.length === 0 && missing.length === 0;

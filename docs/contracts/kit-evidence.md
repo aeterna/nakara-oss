@@ -50,7 +50,7 @@ do not match the cell.
       "framework": { "name": "qbx_core", "version": "1.24.1" },
       "level": "console",
       "pass": 14, "playerPass": 0, "fail": 0, "missing": 0,
-      "requiredNotPassed": ["aeterna_core.fw_player", "aeterna_core.fw_money_roundtrip"],
+      "requiredPassed": [],
       "notRun": [{ "name": "aeterna_core.fw_money_roundtrip", "state": "GAP" }]
     }
   }
@@ -67,9 +67,13 @@ report may cover only some packages.
 | `commit` | the commit the packages were built from when the runner knows it; `null` for an outside report |
 | `pass`, `fail`, `missing` | this package's rows in that state |
 | `playerPass` | PASS rows of kind `ped` or `eye` in a run started from the menu (`by` is `menu`): these ran on the real client of the person who started it |
-| `requiredNotPassed` | this package's tests listed in `targets.json` `required` that have no PASS row. `fw_money_roundtrip` and `reward_give` change money, so they pass only in a run with destructive tests turned on; the guide for outside servers says so |
+| `requiredPassed` | this package's tests listed in `targets.json` `required` that have a PASS row. A name that is also in `notRun` is an error. `fw_money_roundtrip` and `reward_give` change money, so they pass only in a run with destructive tests turned on; the guide for outside servers says so |
 | `notRun` | every SKIP, MOCK and GAP row, by name. The table prints how many; the names are in this file |
 | `level` | computed, never chosen. `none` when `pass` is 0, or `fail` or `missing` is above 0. `player` when `playerPass` is above 0 and `requiredNotPassed` is empty. Otherwise `console` |
+
+`requiredNotPassed` is not stored: it is the `required` list in `targets.json` today minus `requiredPassed`. The table and the
+check both compute it, so a required test added later also applies to old evidence. A report row in a state other than PASS,
+FAIL, SKIP, GAP, MOCK or MISSING is refused.
 
 ```json
 {

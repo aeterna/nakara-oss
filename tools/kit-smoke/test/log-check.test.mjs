@@ -109,3 +109,16 @@ test('checkLog flags HTTP 429 from the license server without flagging sv_licens
   const keyLine = checkLog('set sv_lic' + 'enseKey my-429-key\nStarted resource aeterna_core', { expected: ['aeterna_core'] });
   assert.deepEqual([keyLine.rateLimited, keyLine.ok], [false, true]);
 });
+
+test('redact drops every kind of credential', () => {
+  const fake = 'invented';
+  for (const line of [`cfx${'k_'}${fake}123`, `license_key ${fake}`, `set mysql_connection_${'string'} "x"`,
+    `maria${'db'}://u:${fake}@h/d`, `Server=h;Pwd=${fake}`, `pass${'word'}=${fake}`, `set steam_webApi${'Key'} ${fake}`,
+    `set sv_tebex${'Secret'} ${fake}`, `rcon_pass${'word'} ${fake}`, `Authorization: Bear${'er'} ${fake}`,
+    `https://discord.com/api/web${'hooks'}/1/${fake}`]) assert.equal(redact(line), null, line);
+});
+
+test('a script error on a redacted line still counts', () => {
+  const result = checkLog(`SCRIPT ERROR: Pwd=invented\nCouldn't start resource x Pwd=invented`);
+  assert.deepEqual([result.scriptErrors, result.couldntStart, result.ok], [1, ['[redacted]'], false]);
+});

@@ -91,7 +91,7 @@ function loadInputs(opts) {
       if (!existsSync(file)) continue;
       try {
         const doc = JSON.parse(readFileSync(file, 'utf8'));
-        const errs = validateEvidence(doc);
+        const errs = validateEvidence(doc, targets);
         if (doc.cell !== cell || doc.source !== source) errs.push('cell/source must match filename');
         errors.push(...errs.map((e) => `${file}: ${e}`));
         evidenceByCell[cell].push(doc);

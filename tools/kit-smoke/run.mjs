@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { CELL_META } from '../kit-evidence/rules.mjs';
 import { checkLog, expectedFromCfg, redact, stripAnsi } from './log-check.mjs';
 import { CELLS, parseRecipe, readTargets, releaseZipNames, toPlan } from './plan.mjs';
 import { checkReport, toMarkdown } from './report-check.mjs';
@@ -49,6 +50,18 @@ function listSuffix(dir, suffix) {
   return readdirSync(dir).filter((name) => name.endsWith(suffix)).sort().map((name) => join(dir, name));
 }
 
+/** Differences between a report's environment and the cell it was run for. */
+function cellMismatch(report, cell, targets) {
+  const want = targets.cells[cell];
+  const env = report?.env ?? {};
+  return [['gamename', env.gamename, CELL_META[cell].gamename], ['framework', env.framework?.name, want.framework?.name],
+    ['framework version', env.framework?.version, want.framework?.version], ['fxserver', env.fxserver, want.fxserver]]
+    .filter(([, got, expected]) => got !== expected)
+    .map(([key, got, expected]) => `${key} ${got} does not match the cell (${expected})`);
+}
+
+const redactText = (value) => (typeof value === 'string' && redact(value) === null ? '[redacted]' : value);
+
 /** Parse runner arguments, defaulting host and timeout and rejecting unknown options or frameworks. */
 export function parseArgs(argv) {
   const args = { host: 'pik-windows', timeoutMin: 25, keep: false };
@@ -90,9 +103,9 @@ export async function main(argv, deps = {}) {
   const fw = args.cell !== undefined ? CELLS[args.cell].fw : args.fw;
   let template;
   let plan;
+  let targets;
   let kitZips = {};
   try {
-    let targets;
     if (args.cell !== undefined) {
       targets = readTargets(join(ROOT, 'kits', 'starter', 'evidence', 'targets.json'), d.readFile);
       plan = toPlan([], { cell: args.cell, targets });
@@ -164,9 +177,12 @@ export async function main(argv, deps = {}) {
       if (d.now() - logStart >= LOG_WAIT_MS) { logTimedOut = true; break; }
       await d.sleep(POLL_MS);
     }
-    const redacted = logText.split(/\r?\n/).map((line) => redact(stripAnsi(line))).filter((line) => line !== null).join('\n');
-    d.writeFile(join(out, 'server.log'), redacted ? `${redacted}\n` : '');
-    d.writeFile(join(out, 'log-check.json'), `${JSON.stringify(logResult, null, 2)}\n`);
+    const saveLog = () => {
+      const redacted = logText.split(/\r?\n/).map((line) => redact(stripAnsi(line))).filter((line) => line !== null).join('\n');
+      d.writeFile(join(out, 'server.log'), redacted ? `${redacted}\n` : '');
+      d.writeFile(join(out, 'log-check.json'), `${JSON.stringify(logResult, null, 2)}\n`);
+    };
+    saveLog();
     if (logTimedOut) { d.log('kit-smoke: server log did not settle within 8 minutes'); return 3; }
     if (logResult.rateLimited) {
       d.log('kit-smoke: license server returned HTTP 429; wait and repeat the run');
@@ -191,7 +207,6 @@ export async function main(argv, deps = {}) {
 
     const reportStart = d.now();
     let report = null;
-    let reportText = '';
     let reportTimedOut = false;
     for (;;) {
       const read = d.exec('ssh', [host, 'type', remoteReport], { timeout: SSH_TIMEOUT });
@@ -201,7 +216,6 @@ export async function main(argv, deps = {}) {
           const candidate = JSON.parse(json);
           if (candidate && typeof candidate === 'object' && runIdOf(candidate) !== previousRunId) {
             report = candidate;
-            reportText = json;
             break;
           }
         } catch { /* the testkit has not written the report yet */ }
@@ -210,16 +224,35 @@ export async function main(argv, deps = {}) {
       await d.sleep(POLL_MS);
     }
     if (reportTimedOut) { d.log('kit-smoke: report never appeared within 5 minutes'); return 3; }
-    d.writeFile(join(out, 'latest.json'), reportText);
+    for (const row of Array.isArray(report.rows) ? report.rows : []) {
+      for (const key of ['detail', 'expected']) if (row?.[key] !== undefined) row[key] = redactText(row[key]);
+    }
+    d.writeFile(join(out, 'latest.json'), `${JSON.stringify(report)}\n`);
 
-    const shaResult = d.exec('git', ['rev-parse', 'HEAD'], { timeout: GIT_TIMEOUT });
-    const sha = ok(shaResult) ? text(shaResult).trim() : 'unknown';
+    // The tests ran after the first log read: read the log and the container again.
+    const logged = d.exec('ssh', [host, 'docker', 'logs', '--tail', '20000', `aeterna-smoke-${target}`], { timeout: DOCKER_TIMEOUT });
+    const state = d.exec('ssh', [host, 'docker', 'inspect', '--format', '"{{.State.Running}}"', `aeterna-smoke-${target}`], { timeout: DOCKER_TIMEOUT });
+    if (!ok(logged) || !ok(state)) { d.log('kit-smoke: cannot read the server after the tests'); return 3; }
+    logText = `${text(logged)}\n${String(logged.stderr || '')}`;
+    const after = checkLog(logText, { expected });
+    // Only new errors matter here: a long run can push the start lines out of the tail.
+    const stopped = text(state).trim() !== 'true';
+    logResult = { ...logResult, fatal: after.fatal, scriptErrors: after.scriptErrors, ok: !stopped && after.fatal === 0 && after.scriptErrors === 0 };
+    saveLog();
+
+    let sha;
+    if (args.kitDir !== undefined) {
+      const shaResult = d.exec('git', ['rev-parse', 'HEAD'], { timeout: GIT_TIMEOUT });
+      sha = ok(shaResult) ? text(shaResult).trim() : 'unknown';
+    }
     const result = checkReport(report);
-    const logLine = `Log: ${logResult.ok ? 'PASS' : 'FAIL'} · fatal ${logResult.fatal} · script errors ${logResult.scriptErrors} · started ${logResult.started.length} · missing ${logResult.missing.length ? logResult.missing.join(', ') : '0'}`;
-    const summary = `${logLine}\n\n${toMarkdown(result, { fw: target, sha })}\n`;
+    if (args.cell !== undefined) result.schemaErrors.push(...cellMismatch(report, args.cell, targets));
+    result.ok = result.ok && result.schemaErrors.length === 0;
+    const logLine = `${stopped ? 'container stopped\n' : ''}Log: ${logResult.ok ? 'PASS' : 'FAIL'} · fatal ${logResult.fatal} · script errors ${logResult.scriptErrors} · started ${logResult.started.length} · missing ${logResult.missing.length ? logResult.missing.join(', ') : '0'}`;
+    const summary = `${logLine}\n\n${toMarkdown(result, { fw: target, sha })}\n`.split('\n').map((line) => redact(line) ?? '- [redacted]').join('\n');
     d.writeFile(join(out, 'summary.md'), summary);
     d.log(summary.trimEnd());
-    return result.ok ? 0 : 1;
+    return result.ok && logResult.ok ? 0 : 1;
   } finally {
     if (uploaded && !args.keep) {
       const torn = d.exec('ssh', [host, 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
