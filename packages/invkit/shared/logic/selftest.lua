@@ -219,7 +219,8 @@ function InvkitSelftest.newStashWatch(anywhere)
     function w.needs(canOpen)
         if failed then return false end
         if canOpen == false and anywhere then return false end
-        return not seen[canOpen == true]
+        local key = canOpen == true
+        return not seen[key]
     end
 
     function w.record(canOpen, outcome, reason)

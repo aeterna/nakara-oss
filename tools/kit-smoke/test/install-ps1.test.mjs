@@ -15,7 +15,8 @@ const READERS = /\b(?:Get-Content|Select-String|Write-Output|Write-Host)\b|\b(?:
 test('param block pins -Fw to qbox/esx and makes -In mandatory', () => {
   const block = /param\s*\(([\s\S]*?)\r?\n\)/.exec(script);
   assert.ok(block, 'install.ps1 has a param( ... ) block');
-  assert.match(block[1], /\[ValidateSet\('qbox',\s*'esx'\)\]/);
+  assert.match(block[1],
+    /\[ValidateSet\('qbox',\s*'esx',\s*'qbox-gta5enhanced',\s*'esx-gta5enhanced',\s*'qbox-gta5',\s*'esx-gta5'\)\]/);
   assert.match(block[1], /\[string\]\$Fw/);
   assert.match(block[1], /\[Parameter\(Mandatory\)\]\[string\]\$In/);
   assert.match(script, /\$ErrorActionPreference = 'Stop'/);

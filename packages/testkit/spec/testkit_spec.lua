@@ -632,8 +632,11 @@ describe('aeterna_testkit', function()
                 if key == 'version' and res == 'es_extended' then return nil end
                 return '0.3.0'
             end)
-            AeternaCore.env = { gamename = function() return 'gta5enhanced' end }
-            AeternaCore.fw = { name = function() return 'qbx' end }
+            local core = rawget(_G, 'AeternaCore')
+            rawset(_G, 'AeternaCore', setmetatable({
+                env = { gamename = function() return 'gta5enhanced' end },
+                fw = { name = function() return 'qbx' end },
+            }, { __index = core }))
             resource.load_resource(DIR, 'server')
 
             commands.aeterna_testkit_run(0, {}, 'aeterna_testkit_run')
@@ -649,8 +652,9 @@ describe('aeterna_testkit', function()
             assert.truthy(json1:find('"gamename":"gta5enhanced"', 1, true))
             assert.truthy(json1:find('"framework":{"name":"qbx_core","version":"1.24.1"}', 1, true))
 
-            AeternaCore.env = nil
-            AeternaCore.fw = { name = function() return 'esx' end }
+            rawset(_G, 'AeternaCore', setmetatable({
+                fw = { name = function() return 'esx' end },
+            }, { __index = core }))
             commands.aeterna_testkit_run(0, {}, 'aeterna_testkit_run')
             asCore(function()
                 natives.fire('aeterna_core:runDone', 'r2-abcd', {
