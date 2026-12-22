@@ -1,6 +1,6 @@
 // `fivem-devkit doctor` checks a server install: server.cfg plus the resources it ensures.
 // It never prints a convar value. Findings are { id, severity, message, file, line? }.
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { isDir, readText, walk } from '../fs.js';
 import { parseManifest } from '../manifest.js';
@@ -69,6 +69,45 @@ function scanResources(serverDir) {
   }
   return { dirs, dirPaths, manifests };
 }
+const MAX_EXEC_DEPTH = 10;
+
+// ensure/start of server.cfg and of every file it execs, never reading outside the server folder.
+function enhancedCommands(serverDir, cfgPath) {
+  const root = realpathSync(serverDir);
+  const commands = [];
+  const unchecked = [];
+  const seen = new Set();
+  function read(file, depth) {
+    seen.add(realpathSync(file));
+    readText(file).split(/\r?\n/).forEach((raw, i) => {
+      const hit = /^(ensure|start|exec)\s+(?:"([^"]*)"|'([^']*)'|(\S+))/i.exec(stripComment(raw).trim());
+      if (!hit) return;
+      const name = hit[2] ?? hit[3] ?? hit[4];
+      const at = { name, file, line: i + 1 };
+      if (hit[1].toLowerCase() !== 'exec') { commands.push(at); return; }
+      let real = null;
+      try { real = realpathSync(path.resolve(serverDir, name)); } catch { /* missing */ }
+      if (seen.has(real)) return;
+      const inside = real !== null && real.startsWith(root + path.sep) && !isDir(real);
+      if (!inside || depth >= MAX_EXEC_DEPTH) unchecked.push(at);
+      else read(path.resolve(serverDir, name), depth + 1);
+    });
+  }
+  read(cfgPath, 0);
+  return { commands, unchecked };
+}
+
+// `ensure [category]` starts every resource below that folder, as FXServer does.
+function expandCategory(cmd, { manifests, dirPaths }) {
+  const name = lastPart(cmd.name);
+  if (!/^\[.*\]$/.test(name)) return [{ ...cmd, name }];
+  const root = dirPaths.get(name);
+  if (!root) return [];
+  return [...manifests]
+    .filter(([, m]) => m.dir.startsWith(root + path.sep))
+    .map(([resource]) => ({ ...cmd, name: resource }));
+}
+
 function parseDoctorArgs(args) {
   let target = null;
   const positionals = [];
@@ -116,13 +155,16 @@ export async function runDoctor({ cwd = process.cwd(), args = [] } = {}) {
   }
   const parsed = parseServerCfg(readText(cfgPath));
   const { dirs, dirPaths, manifests } = scanResources(dir);
+  if (target === 'enhanced') {
+    const { commands, unchecked } = enhancedCommands(dir, cfgPath);
+    const expanded = commands.flatMap((cmd) => expandCategory(cmd, { manifests, dirPaths }));
+    const order = new Map(expanded.map((cmd) => [cmd.name, cmd]));
+    return runEnhancedDoctor({ cfgPath, order, manifests, dirPaths, unchecked });
+  }
   const order = new Map();
   for (const cmd of parsed.commands) {
     const name = lastPart(cmd.name);
     if (!order.has(name)) order.set(name, { ...cmd, name });
-  }
-  if (target === 'enhanced') {
-    return runEnhancedDoctor({ cfgPath, order, manifests, dirPaths });
   }
   const findings = [];
   const onesync = parsed.convars.get('onesync');

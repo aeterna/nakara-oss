@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -142,4 +142,75 @@ test('an unparsable file is reported and never clean', async (t) => {
   const summary = byId(result.findings, 'enhanced-summary');
   assert.equal(summary.length, 1);
   assert.doesNotMatch(summary[0].message, /\b0 with findings\b|\bclean\b/i);
+});
+
+// One-resource server: returns the enhanced findings for a single server script.
+async function scanScript(t, lua) {
+  const dir = server(t, {
+    'server.cfg': 'ensure res\n',
+    'resources/res/fxmanifest.lua': `${MANIFEST}server_scripts { 'server.lua' }\n`,
+    'resources/res/server.lua': lua,
+  });
+  return (await run({ cwd: dir, args: ['--target', 'enhanced'] })).findings;
+}
+
+test('only the first generic-for variable is read-only', async (t) => {
+  const findings = await scanScript(t, 'for k, v in pairs({}) do\n  v = tostring(v)\n  k = 1\nend\n');
+  assert.deepEqual(byId(findings, 'enhanced-loop-assign').map((f) => f.line), [3]);
+});
+
+test('categories and exec files are expanded, never outside the server folder', async (t) => {
+  const chain = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`srv/c${i}.cfg`, `exec c${i + 1}.cfg\n`]));
+  const escrowed = (name) => ({ [`srv/resources/${name}/fxmanifest.lua`]: MANIFEST, [`srv/resources/${name}/.fxap`]: 'x' });
+  const dir = server(t, {
+    ...chain,
+    'srv/server.cfg': 'ensure [cat]\nexec "more.cfg"\nexec missing.cfg\nexec ../outside.cfg\nexec link.cfg\nexec c0.cfg\n',
+    'srv/more.cfg': 'exec server.cfg\nexec more.cfg\nstart from_exec\nensure pma-voice\n',
+    'outside.cfg': 'ensure hidden\n',
+    ...escrowed('[cat]/one'),
+    ...escrowed('[cat]/[deeper]/two'),
+    ...escrowed('from_exec'),
+    ...escrowed('hidden'),
+  });
+  symlinkSync(path.join(dir, 'outside.cfg'), path.join(dir, 'srv/link.cfg'));
+
+  const { findings } = await run({ cwd: path.join(dir, 'srv'), args: ['--target', 'enhanced'] });
+  const names = byId(findings, 'enhanced-escrow').map((f) => path.basename(path.dirname(f.file)));
+  assert.deepEqual(names.sort(), ['from_exec', 'one', 'two']);
+  const unchecked = byId(findings, 'enhanced-exec-unchecked');
+  assert.ok(unchecked.every((f) => f.severity === 'info'));
+  assert.deepEqual(unchecked.map((f) => /'(.*)'/.exec(f.message)[1]), ['missing.cfg', '../outside.cfg', 'link.cfg', 'c10.cfg']);
+  assert.match(byId(findings, 'enhanced-mumble')[0].file, /more\.cfg$/);
+  assert.match(byId(findings, 'enhanced-summary')[0].message, /checked 4 resource/);
+});
+
+test('CfxLua syntax is parsed and loop assignments stay reported', async (t) => {
+  const findings = await scanScript(t, [
+    'for i = 1, 5 do',
+    '  i += 1',
+    'end',
+    'local a, b = `prop_x`, x?.y?.z',
+    'a -= 1 a *= 2 a /= 2 a ..= "s" b ||= 1 b &&= 2',
+    'Wait(0)',
+    'print(source)',
+    '',
+  ].join('\n'));
+  assert.deepEqual(byId(findings, 'enhanced-unparsed'), []);
+  assert.deepEqual(byId(findings, 'enhanced-loop-assign').map((f) => f.line), [2]);
+  assert.deepEqual(byId(findings, 'enhanced-source-after-wait').map((f) => f.line), [7]);
+});
+
+test('strings and comments are not rewritten', async (t) => {
+  // Each line only stays valid Lua if the text inside it is left alone.
+  const findings = await scanScript(t, [
+    '-- ` += ?.',
+    '--[[ ]=] `',
+    '+= ]]',
+    'local s = "a \\" += `x`" .. \'?. ..=\' .. [==[ ]] ||= ]==]',
+    'local z = "a\\z',
+    '  \' += "',
+    'for i = 1, 2 do print("i += 1") end',
+    '',
+  ].join('\n'));
+  assert.deepEqual(findings.map((f) => f.id), ['doctor/enhanced-summary']);
 });

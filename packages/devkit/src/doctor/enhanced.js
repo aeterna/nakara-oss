@@ -45,10 +45,21 @@ function isWaitCall(node) {
   return parts.length >= 2 && parts[0] === 'MySQL' && parts[parts.length - 1] === 'await';
 }
 
+// CfxLua syntax luaparse cannot read. Comments and strings match first and are returned as they
+// are; no replacement adds or removes a newline, so finding lines stay true.
+const CFX_SYNTAX = /--\[(=*)\[[\s\S]*?\]\1\]|--[^\n]*|\[(=*)\[[\s\S]*?\]\2\]|"(?:\\(?:z\s*|\r\n|[\s\S])|[^"\\\n])*"|'(?:\\(?:z\s*|\r\n|[\s\S])|[^'\\\n])*'|`([^`"\\\n]*)`|(\|\||&&|\.\.|[-+*/])=|\?(?=[.[])/g;
+
+// `x += y` becomes `x = y`: only the fact that x is assigned matters here.
+const toPlainLua = (src) => src.replace(CFX_SYNTAX, (match, _comment, _string, hash, compound) => {
+  if (hash !== undefined) return `"${hash}"`;
+  if (compound) return '=';
+  return match === '?' ? '' : match;
+});
+
 export function checkLuaAst(file, src, isServer) {
   let ast;
   try {
-    ast = luaparse.parse(src.replace(/^\uFEFF/, ''), { luaVersion: '5.3', locations: true });
+    ast = luaparse.parse(toPlainLua(src.replace(/^\uFEFF/, '')), { luaVersion: '5.3', locations: true });
   } catch (err) {
     const line = typeof err.line === 'number' ? err.line : undefined;
     return { unparsed: true, findings: [finding('enhanced-unparsed', 'info', `could not parse Lua file (${err.message}); Enhanced readiness cannot be verified`, file, line)] };
@@ -96,7 +107,8 @@ export function checkLuaAst(file, src, isServer) {
         break;
       case 'ForGenericStatement':
         visitList(node.iterators);
-        pushScope(node.variables.map((v) => [v.name, 'loop'])); visitList(node.body); popScope();
+        // Lua 5.5 locks only the first variable of a generic for.
+        pushScope(node.variables.map((v, i) => [v.name, i === 0 ? 'loop' : 'local'])); visitList(node.body); popScope();
         break;
       case 'LocalStatement':
         visitList(node.init);
@@ -151,8 +163,9 @@ export function checkLuaAst(file, src, isServer) {
   return { unparsed: false, findings };
 }
 
-export function runEnhancedDoctor({ cfgPath, order, manifests, dirPaths }) {
-  const findings = [];
+export function runEnhancedDoctor({ cfgPath, order, manifests, dirPaths, unchecked }) {
+  const findings = unchecked.map(({ name, file, line }) =>
+    finding('enhanced-exec-unchecked', 'info', `exec '${name}' was not checked (missing, outside the server folder or nested too deep)`, file, line));
   let checked = 0;
   let withFindings = 0;
   let unparsedCount = 0;
@@ -163,7 +176,7 @@ export function runEnhancedDoctor({ cfgPath, order, manifests, dirPaths }) {
     if (name !== 'pma-voice' && !resDir) continue;
     checked++;
     const resFindings = [];
-    if (name === 'pma-voice') resFindings.push(finding('enhanced-mumble', 'warn', MUMBLE_MSG, cfgPath, cmd.line));
+    if (name === 'pma-voice') resFindings.push(finding('enhanced-mumble', 'warn', MUMBLE_MSG, cmd.file, cmd.line));
 
     if (resDir) {
       const files = walk(resDir).sort();

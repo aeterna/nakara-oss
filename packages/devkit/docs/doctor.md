@@ -31,13 +31,16 @@ finding names its `file` and `line`, and `doctor` never prints a convar value.
 
 ## `--target enhanced`
 
-Checks every resource ensured in `server.cfg` for issues moving from FiveM Legacy to FiveM Enhanced:
+Checks every resource ensured in `server.cfg` for issues moving from FiveM Legacy to FiveM Enhanced.
+`ensure [category]` covers every resource below that folder, and `exec` files inside the server
+folder are followed. CfxLua compound assignment, backtick hashes and `?.` are accepted.
 
 | id | severity | meaning and fix |
 |---|---|---|
 | `doctor/enhanced-escrow` | warn | Resource holds a `.fxap` file. Asset Escrow is not implemented on FiveM Enhanced yet. |
 | `doctor/enhanced-loop-assign` | error | Lua assigns to a `for` loop variable inside that loop (Lua 5.5 refuses it). A shadowing `local` is allowed. |
 | `doctor/enhanced-unparsed` | info | Lua file could not be parsed; Enhanced readiness cannot be verified and the resource is never reported as clean. |
+| `doctor/enhanced-exec-unchecked` | info | An `exec` file is missing, outside the server folder or nested too deep, so its resources were not checked. |
 | `doctor/enhanced-stream` | info | Resource has files in `stream/` without a `stream_enhanced/` folder. |
 | `doctor/enhanced-mumble` | warn | Uses a `Mumble*` or `NetworkSetTalkerProximity*` native, `exports['pma-voice']`, or `ensure pma-voice`. Mumble is deprecated on Enhanced; it still works with `sv_mumble true`. |
 | `doctor/enhanced-source-after-wait` | warn | Server script reads global `source` after `Wait`, `Citizen.Wait`, `Citizen.Await`, or `MySQL...await` in the same function; the server ID may belong to another player by then. |
