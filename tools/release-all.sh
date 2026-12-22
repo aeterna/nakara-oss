@@ -9,6 +9,7 @@
 # Usage (from a clean checkout of main, after the promotion PR dev → main has merged):
 #   bash tools/release-all.sh --dry-run    # print the plan, release nothing
 #   bash tools/release-all.sh              # asks once, then releases
+#   bash tools/release-all.sh --only devkit [--dry-run]   # one release: a package folder name, tickets or starter-kit
 # Resumable: a release whose tag already exists on this commit is skipped. A tag on another commit stops the script,
 # except for fivem-devkit and nakara-tickets (not in the kit zip): those are skipped, with a warning if their files changed.
 # Ends by starting the site build (pages.yml). RELEASE_SLEEP overrides the seconds between polls and retries (tests).
@@ -16,8 +17,16 @@
 # Written by Claude Code - Claude Opus 5.5 (from the pilot.1 script of 2026-12-06).
 set -euo pipefail
 R=aeterna/nakara-oss
-DRY=0
-case "${1:-}" in --dry-run) DRY=1 ;; "") ;; *) echo "usage: bash tools/release-all.sh [--dry-run]" >&2; exit 2 ;; esac
+DRY=0; ONLY=""
+usage() { echo "usage: bash tools/release-all.sh [--dry-run] [--only <package>]" >&2; exit 2; }
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run) DRY=1 ;;
+    --only) case "${2:-}" in ""|-*) usage ;; esac; ONLY=$2; shift ;;
+    *) usage ;;
+  esac
+  shift
+done
 
 stop() { echo "✗ $1: run the same command again to continue" >&2; exit 1; }
 nap() { sleep "${RELEASE_SLEEP:-$1}"; }
@@ -68,6 +77,13 @@ if (!kit) { console.error("kits/starter/CHANGELOG.md has no version heading"); p
 lines.push(`release.yml starter-kit aeterna-starter-kit@${kit}`);
 console.log(lines.join("\n"));
 ')
+if [ -n "$ONLY" ]; then
+  # tickets has "-" as its package input, so it is named after its workflow.
+  names=$(printf '%s\n' "$PLAN" | awk '{ print ($2 == "-" ? "tickets" : $2) }' | tr '\n' ' ')
+  PLAN=$(printf '%s\n' "$PLAN" | awk -v want="$ONLY" '($2 == "-" ? "tickets" : $2) == want')
+  [ -n "$PLAN" ] || { echo "✗ unknown package '$ONLY', valid: $names" >&2; exit 2; }
+  case "$ONLY" in devkit|tickets) ;; *) echo "⚠ --only $ONLY: the kit zip needs every kit package from one commit" ;; esac
+fi
 TOTAL=$(printf '%s\n' "$PLAN" | wc -l | tr -d ' ')
 echo "main = $HEAD"
 echo "plan ($TOTAL releases, in order):"

@@ -155,3 +155,37 @@ test('a failed site build only warns', (t) => {
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /⚠.*pages/);
 });
+
+test('--only devkit releases devkit alone while kit packages sit on another commit', (t) => {
+  const { run, old } = setup(t);
+  const r = run({ releases: { [TAGS.core]: old } }, '--only', 'devkit');
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /1 released · 0 already there · 0 not done \(of 1\)/);
+  assert.deepEqual(r.log, ['run devkit', 'approve devkit', 'run pages']);
+  assert.doesNotMatch(r.out, /kit zip needs/);
+});
+
+test('--only combines with --dry-run in either order; a kit package warns', (t) => {
+  const { run } = setup(t);
+  for (const args of [['--dry-run', '--only', 'core'], ['--only', 'core', '--dry-run']]) {
+    const r = run({}, ...args);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /plan \(1 releases.*\n.*aeterna_core@/);
+    assert.match(r.out, /⚠.*kit zip needs every kit package from one commit/);
+    assert.deepEqual(r.log, []);
+  }
+  assert.match(run({}, '--only', 'tickets', '--dry-run').out, /nakara-tickets@/);
+});
+
+test('an unknown --only name or a missing value exits 2', (t) => {
+  const { run } = setup(t);
+  const unknown = run({}, '--only', 'nope');
+  assert.equal(unknown.code, 2, unknown.out);
+  assert.match(unknown.out, /valid: core gate pulse devkit tickets starter-kit/);
+  for (const args of [['--only'], ['--only', '--dry-run']]) {
+    const r = run({}, ...args);
+    assert.equal(r.code, 2, r.out);
+    assert.match(r.out, /usage:/);
+  }
+  assert.deepEqual(unknown.log, []);
+});
