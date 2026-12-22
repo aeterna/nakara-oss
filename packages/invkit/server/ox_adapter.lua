@@ -37,6 +37,21 @@ local function fwPlayer(src)
     return nil
 end
 
+--- This connection's session id, or nil with an older aeterna_core.
+function A.session(src)
+    if not AeternaCore or type(AeternaCore.session) ~= 'function' then return nil end
+    local ok, value = pcall(AeternaCore.session, src)
+    if ok and type(value) == 'string' and value ~= '' then return value end
+    return nil
+end
+
+--- false when `src` no longer is the connection `session` was read from. A nil session behaves as before.
+function A.sameSession(src, session)
+    if session == nil then return true end
+    local ok, valid = pcall(AeternaCore.sessionValid, src, session)
+    return ok and valid == true
+end
+
 function A.ensureOxStarted()
     if A.isOxStarted() then
         return true
@@ -94,7 +109,7 @@ function A.getPlayerIdentifiers(src)
     end
 
     return {
-        qbxStarted = not standalone and player ~= nil,
+        characterLoaded = not standalone and player ~= nil,
         citizenid = citizenid,
         license = license,
     }

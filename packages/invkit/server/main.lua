@@ -108,7 +108,34 @@ local function syncOxHook()
     return A.syncUsingItemHook(onOxUsingItem, filter, count)
 end
 
-local function resolvePlayerStashId(src, scopeOverride)
+local CLAIM = 'aeterna_invkit:stashclaim:v1:'
+
+-- ESX multichar characters all used the license stash. The first one that opens it keeps it; only an open claims.
+local function claimedStashId(id, info, claim)
+    local license = L.extractLicense(info.license)
+    if not license then return id end
+    local oldId = 'aeterna_stash:c:' .. license
+    local citizenid = info.citizenid
+    local multi = type(citizenid) == 'string' and citizenid:find(':', 1, true) ~= nil
+    -- Qbox and other ids without ':' keep their id. The license stash itself is checked against the claim.
+    if not multi and (id ~= oldId or citizenid == license) then return id end
+    local ok, holder = pcall(GetResourceKvpString, CLAIM .. oldId)
+    if not ok then return nil, 'stash: claim unreadable' end
+    if not multi then
+        if holder then return nil, 'stash: claimed' end
+        return id
+    end
+    if not holder then
+        if not claim then return nil, 'stash: unclaimed' end
+        pcall(SetResourceKvp, CLAIM .. oldId, citizenid)
+        ok, holder = pcall(GetResourceKvpString, CLAIM .. oldId)
+        if not ok or holder ~= citizenid then return nil, 'stash: claim not saved' end
+    end
+    if holder == citizenid then return oldId end
+    return id
+end
+
+local function resolvePlayerStashId(src, scopeOverride, claim)
     local target = tonumber(src)
     if not target or target <= 0 then
         return nil, 'src: invalid'
@@ -116,14 +143,34 @@ local function resolvePlayerStashId(src, scopeOverride)
     local stashCfg = (Config and type(Config.stash) == 'table') and Config.stash or {}
     local scope = scopeOverride or stashCfg.scope or 'character'
     local info = A.getPlayerIdentifiers(target)
-    return L.stashId(scope, info)
+    local id, err = L.stashId(scope, info)
+    if not id or scope ~= 'character' then return id, err end
+    return claimedStashId(id, info, claim)
+end
+
+local told = {} -- src -> session already told that there is no inventory
+
+local function haveInventory(src)
+    if A.ensureOxStarted() then return true end
+    local target = tonumber(src)
+    if target and target > 0 then
+        local session = A.session(target) or true
+        if told[target] ~= session then
+            told[target] = session
+            TriggerClientEvent('aeterna_invkit:cl:refused', target, {
+                item = 'stash',
+                reason = 'invkit.stash.unavailable',
+            })
+        end
+    end
+    return false
 end
 
 local function openStashInternal(src, scopeOverride)
-    if not A.ensureOxStarted() then
+    if not haveInventory(src) then
         return false, 'ox_inventory: not started'
     end
-    local id, err = resolvePlayerStashId(src, scopeOverride)
+    local id, err = resolvePlayerStashId(src, scopeOverride, true)
     if not id then
         logWarn('stashId failed', { src = tostring(src), err = tostring(err) })
         return false, err
@@ -160,7 +207,7 @@ local function getServerPlayerCoords(src)
 end
 
 local function handleOpenStashRequest(src)
-    if not A.ensureOxStarted() then
+    if not haveInventory(src) then
         return false
     end
     local stashCfg = (Config and type(Config.stash) == 'table') and Config.stash or {}
@@ -191,15 +238,16 @@ exports('openStash', function(src, opts)
 end)
 
 exports('registerUsable', function(item, def)
+    if not A.ensureOxStarted() then
+        return false, 'no_inventory'
+    end
     local owner = callerResource()
     local ok, err = useManager:registerUsable(owner, item, def)
     if not ok then
         logWarn('registerUsable refused', { owner = owner, item = tostring(item), err = tostring(err) })
         return false, err
     end
-    if A.ensureOxStarted() then
-        syncOxHook()
-    end
+    syncOxHook()
     return true
 end)
 
@@ -305,6 +353,7 @@ AddEventHandler('playerDropped', function()
     local src = tonumber(source)
     if src then
         useManager:removePlayer(src)
+        told[src] = nil
     end
 end)
 

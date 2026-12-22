@@ -144,8 +144,9 @@ fold screen and "no phone" toast look right is phonekit's own check; invkit cann
 
 ## Support scope / ขอบเขตการรองรับ
 
-- **Tested on / ทดสอบบน:** FXServer Enhanced & Legacy (cerulean, Lua 5.4, OneSync), `aeterna_core`, `aeterna_uikit`, `ox_inventory` 2.x, optionally `ox_lib` 3.x, and the framework cases against `AeternaCore.fw` fakes.
+- **Tested on / ทดสอบบน:** see the [support table](../../kits/starter/README.md#pilot); it is generated from test reports / ดูตารางรองรับ ซึ่งสร้างจากรายงานการทดสอบ
 - **Supported / รองรับ:** Standalone servers with `ox_inventory`, Qbox 1.23 and ESX Legacy 1.16 through `aeterna_core` 0.3's `AeternaCore.fw`, Thai and English locales via `setr aeterna_locale`.
+- **ESX characters / ตัวละคร ESX:** each has its own stash; the old per-licence stash stays with the first character that opens it (`stashId` is `nil` until then). ตัวละครแรกที่เปิดตู้ได้ตู้เดิม Without `ox_inventory`: no stash key, the player is told once, `registerUsable` returns `false, 'no_inventory'`.
 - **Not supported / ไม่รองรับ:** Passing functions across exports in `registerUsable`, running stash/item features without `ox_inventory`, or server-side distance checks without OneSync.
 
 ## Capabilities
