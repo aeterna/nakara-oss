@@ -15,7 +15,7 @@ One button that tests a whole Starter Kit install: a menu that runs every self-t
 - **Eye card (การ์ดตรวจด้วยตา):** a small card in the lower left corner (360 px) with the question, "Normally you will see: …" and Pass · Doesn't match · Skip. It takes focus as an `aeterna_core` overlay, so an open phone or panel stays open and gets its focus back after the answer. ESC = Skip. Skip, ESC and no answer are GAP, never SKIP.
 - **Watch card and review card (การ์ดเฝ้าดูและการ์ดตรวจทาน):** a role-A card counts down `Config.eye.watchSeconds` and moves on by itself unless the presser chooses Doesn't match or Skip (Next or Enter sends early). At the end of the run one centred review card lists every look, each row starting as Pass and cycling Pass · Doesn't match · Skip; one **Pass** accepts them all, and ESC leaves them to GAP.
 - **Player B (ผู้เล่น B):** type a server id in the invite panel the server opens; that player sees a confirm with no names on either side, and can leave the role at any time with the key mapping `+aeterna_testkit_leave` or by disconnecting. Without B, every two-player test is GAP `needs player B`.
-- **Report (รายงาน):** JSON (`aeterna_testkit.report/1`, [schema](schema/report-1.schema.json)) and Markdown, printed to the server console and saved to `reports/latest.json` and `reports/latest.md` (each run overwrites both). The name to attach it under is `kit-<core version>-<runId>.md`.
+- **Report (รายงาน):** JSON (`aeterna_testkit.report/2`, [schema](schema/report-2.schema.json)) and Markdown, printed to the server console and saved to `reports/latest.json` and `reports/latest.md` (each run overwrites both). The name to attach it under is `kit-<core version>-<runId>.md`.
 - **Deliberate limits (ขอบเขตที่จำกัดไว้):** no run history beyond the last report, no upload, no scheduled runs, no single eye test from chat. It registers no self-tests of its own in 0.1.0.
 
 ## Install / การติดตั้ง
@@ -77,7 +77,8 @@ aeterna_testkit_run --only aeterna_phonekit
 | Kit versions | `version` metadata of each started resource whose name starts with `aeterna_` |
 | FXServer build | The build number only, parsed from the `version` convar; the rest of that string is dropped |
 | Game build, resolution | Player A's client (`GetGameBuildNumber`, `GetActiveScreenResolution`); `null` for console runs |
-| Run | run id, start time (UTC), duration, `by = console | menu`, player B yes/no, destructive gate `on`/`off`, cancelled |
+| Game edition, framework | `AeternaCore.env.gamename()` (`""` when core has no `env`); `AeternaCore.fw.name()` (`qbx_core` · `es_extended` · `standalone`) and `GetResourceMetadata(resource, 'version', 0)` (or `null`) |
+| Run | run id, start time (UTC), duration, `by = console | menu`, player B yes/no, destructive gate `on`/`off`, cancelled, complete |
 | Rows | suite, name, kind, players, destructive, state, detail, ms, step, expected (at most 500; more sets `truncated`) |
 
 **Never in it / ไม่มีในรายงาน:** player names, server ids, identifiers of any kind, IP addresses, convar values, file system paths, the server name or the host. Every `detail` and `expected` is scrubbed before it is stored, printed or saved: player A and B names (whole words, 3 characters or more) → `A` / `B`; `license:`, `license2:`, `steam:`, `fivem:`, `discord:`, `xbl:`, `live:`, `ip:` identifiers, and any other `<letters>:` followed by 15 or more digits → `[id]`; IPv4 (with port) and IPv6 → `[ip]`; absolute paths, also after `(`, `=` or `@` and in stack frames such as `@res/server/main.lua:12` → `[path]`; then cleaned to 300 characters.
@@ -139,7 +140,7 @@ Registered with `aeterna_core` on start like every kit package, and run from thi
 | Name | Kind | Players | Checks |
 |---|---|---|---|
 | `aeterna_testkit.scrub` | headless | 1 | A detail with a name, a `license:` id, an IPv4 and a `C:\` path comes out as `A`, `[id]`, `[ip]`, `[path]` |
-| `aeterna_testkit.report_schema` | headless | 1 | A sample run builds JSON with exactly the keys of `schema/report-1.schema.json` (top level, `env`, `counts`, each row) and Markdown that ends with the footer |
+| `aeterna_testkit.report_schema` | headless | 1 | A sample run builds JSON with exactly the keys of `schema/report-2.schema.json` (top level, `env`, `env.framework`, `counts`, each row) and Markdown that ends with the footer |
 | `aeterna_testkit.save` | headless | 1 | `reports/latest.json` and `reports/latest.md` read back as a report (JSON with the report schema id, Markdown with the report header) |
 | `aeterna_testkit.env` | headless, `side = 'client'` | 1 | Player A's askEnv reply (game build and resolution) passes the schema the server checks `aeterna_testkit:sv:env` with |
 | `aeterna_testkit.eye_card` | eye | 1 | The person sees the card in the lower left corner with a question, a countdown and Next, Doesn't match, Skip, over the menu panel that stays open |

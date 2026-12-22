@@ -17,8 +17,13 @@ function goodLog(fw) {
 
 function passingReport(overrides = {}) {
   return {
-    schema: 'aeterna_testkit.report/1', runId: 'run-1', startedAt: '2030-01-01T00:00:00Z', ms: 1,
-    by: 'console', playerB: false, destructive: false, cancelled: false, env: 'ci', kit: 'kit',
+    schema: 'aeterna_testkit.report/2', runId: 'run-1', startedAt: '2030-01-01T00:00:00Z', ms: 1,
+    by: 'console', playerB: false, destructive: 'off', cancelled: false, complete: true,
+    env: {
+      fxserver: '180', gameBuild: null, resolution: null, gamename: 'gta5enhanced',
+      framework: { name: 'qbx_core', version: '1.24.1' },
+    },
+    kit: { aeterna_core: '0.4.0' },
     counts: { PASS: 1, FAIL: 0, SKIP: 0, GAP: 0, MOCK: 0, MISSING: 0 }, ok: true, rows: [],
     ...overrides,
   };

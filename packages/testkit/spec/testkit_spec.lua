@@ -42,7 +42,8 @@ local function sampleInput(rows)
     return {
         runId = 'r1k-4f2a', startedAt = '2026-11-21T14:02:11Z', ms = 184230, by = 'menu', playerB = true,
         destructive = 'off', cancelled = false,
-        env = { fxserver = '13068', gameBuild = 3788, resolution = '1920x1080' },
+        env = { fxserver = '13068', gameBuild = 3788, resolution = '1920x1080', gamename = 'gta5enhanced',
+            framework = { name = 'qbx_core', version = '1.24.1' } },
         kit = { aeterna_core = '0.2.0', aeterna_uikit = '0.2.0', aeterna_testkit = '0.1.0' },
         rows = rows,
     }
@@ -152,10 +153,12 @@ describe('aeterna_testkit', function()
             local rep = R.build(sampleInput({ row(), row({ state = 'FAIL', detail = 'step 3: screen is home', step = 3,
                 expected = 'contacts.detail', suite = 'aeterna_phonekit', name = 'aeterna_phonekit.fold_keeps_screen',
                 kind = 'ped' }) }))
-            assert.are.same({ 'by', 'cancelled', 'counts', 'destructive', 'env', 'kit', 'ms', 'ok', 'playerB', 'rows',
-                'runId', 'schema', 'startedAt' }, sortedKeys(rep))
-            assert.are.equal('aeterna_testkit.report/1', rep.schema)
-            assert.are.same({ 'fxserver', 'gameBuild', 'resolution' }, sortedKeys(rep.env))
+            assert.are.same({ 'by', 'cancelled', 'complete', 'counts', 'destructive', 'env', 'kit', 'ms', 'ok', 'playerB',
+                'rows', 'runId', 'schema', 'startedAt' }, sortedKeys(rep))
+            assert.are.equal('aeterna_testkit.report/2', rep.schema)
+            assert.is_true(rep.complete)
+            assert.are.same({ 'framework', 'fxserver', 'gameBuild', 'gamename', 'resolution' }, sortedKeys(rep.env))
+            assert.are.same({ 'name', 'version' }, sortedKeys(rep.env.framework))
             assert.are.same({ 'FAIL', 'GAP', 'MISSING', 'MOCK', 'PASS', 'SKIP' }, sortedKeys(rep.counts))
             for _, r in ipairs(rep.rows) do
                 assert.are.same({ 'destructive', 'detail', 'expected', 'kind', 'ms', 'name', 'players', 'state', 'step',
@@ -185,8 +188,27 @@ describe('aeterna_testkit', function()
             local rep = R.build(sampleInput(rows))
             assert.are.equal(500, #rep.rows)
             assert.is_true(rep.truncated)
+            assert.is_false(rep.complete)
             assert.are.equal(520, rep.counts.PASS)
             assert.is_nil(R.build(sampleInput({ row() })).truncated)
+        end)
+
+        it('a cancelled or timed out run is not complete', function()
+            local cancelled = sampleInput({ row() })
+            cancelled.cancelled = true
+            assert.is_false(R.build(cancelled).complete)
+
+            local timedOut = sampleInput({ row() })
+            timedOut.timedOut = true
+            assert.is_false(R.build(timedOut).complete)
+
+            local rowTimedOut = sampleInput({ row({ state = 'FAIL', detail = 'timeout' }) })
+            assert.is_false(R.build(rowTimedOut).complete)
+
+            local mockTimedOut = sampleInput({ row({ state = 'FAIL', detail = 'timeout, state may not be restored' }) })
+            assert.is_false(R.build(mockTimedOut).complete)
+
+            assert.is_true(R.build(sampleInput({ row() })).complete)
         end)
 
         it('encodes one JSON line with keys in schema order and null for missing values', function()
@@ -194,8 +216,8 @@ describe('aeterna_testkit', function()
             input.env = { fxserver = R.NULL, gameBuild = R.NULL, resolution = R.NULL }
             local line = R.encode(R.build(input))
             assert.is_nil(line:find('\n', 1, true))
-            assert.are.equal(1, line:find('{"schema":"aeterna_testkit.report/1","runId":"r1k-4f2a"', 1, true))
-            assert.truthy(line:find('"env":{"fxserver":null,"gameBuild":null,"resolution":null}', 1, true))
+            assert.are.equal(1, line:find('{"schema":"aeterna_testkit.report/2","runId":"r1k-4f2a"', 1, true))
+            assert.truthy(line:find('"env":{"fxserver":null,"gameBuild":null,"resolution":null,"gamename":"","framework":{"name":"standalone","version":null}}', 1, true))
             assert.truthy(line:find('"step":null,"expected":null}', 1, true))
         end)
 
@@ -594,13 +616,51 @@ describe('aeterna_testkit', function()
             end
             assert.are.equal(1, #jsonLines)
             assert.is_nil(jsonLines[1]:find('\n', 1, true))
-            assert.are.equal(1, jsonLines[1]:find('{"schema":"aeterna_testkit.report/1","runId":"r1-abcd"', 1, true))
+            assert.are.equal(1, jsonLines[1]:find('{"schema":"aeterna_testkit.report/2","runId":"r1-abcd"', 1, true))
             assert.truthy(jsonLines[1]:find('"by":"console"', 1, true))
             assert.truthy(jsonLines[1]:find('"fxserver":"13068"', 1, true))
             assert.is_nil(jsonLines[1]:find('win32', 1, true))
             assert.is_string(saved['reports/latest.json'])
             assert.is_string(saved['reports/latest.md'])
             assert.are.equal(jsonLines[1], saved['reports/latest.json'])
+        end)
+
+        it('writes report 2 with the edition and the framework', function()
+            natives.stub('GetResourceMetadata', function(res, key)
+                if key == 'version' and res == 'qbx_core' then return '1.24.1' end
+                if key == 'version' and res == 'aeterna_core' then return '0.4.0' end
+                if key == 'version' and res == 'es_extended' then return nil end
+                return '0.3.0'
+            end)
+            AeternaCore.env = { gamename = function() return 'gta5enhanced' end }
+            AeternaCore.fw = { name = function() return 'qbx' end }
+            resource.load_resource(DIR, 'server')
+
+            commands.aeterna_testkit_run(0, {}, 'aeterna_testkit_run')
+            asCore(function()
+                natives.fire('aeterna_core:runDone', 'r1-abcd', {
+                    counts = { PASS = 1, FAIL = 0, SKIP = 0, GAP = 0, MOCK = 0, MISSING = 0 }, ok = true,
+                    cancelled = false, ms = 500, destructive = 'off',
+                })
+            end)
+            local json1 = saved['reports/latest.json']
+            assert.truthy(json1:find('"schema":"aeterna_testkit.report/2"', 1, true))
+            assert.truthy(json1:find('"complete":true', 1, true))
+            assert.truthy(json1:find('"gamename":"gta5enhanced"', 1, true))
+            assert.truthy(json1:find('"framework":{"name":"qbx_core","version":"1.24.1"}', 1, true))
+
+            AeternaCore.env = nil
+            AeternaCore.fw = { name = function() return 'esx' end }
+            commands.aeterna_testkit_run(0, {}, 'aeterna_testkit_run')
+            asCore(function()
+                natives.fire('aeterna_core:runDone', 'r2-abcd', {
+                    counts = { PASS = 1, FAIL = 0, SKIP = 0, GAP = 0, MOCK = 0, MISSING = 0 }, ok = true,
+                    cancelled = false, ms = 500, destructive = 'off',
+                })
+            end)
+            local json2 = saved['reports/latest.json']
+            assert.truthy(json2:find('"gamename":""', 1, true))
+            assert.truthy(json2:find('"framework":{"name":"es_extended","version":null}', 1, true))
         end)
     end)
 

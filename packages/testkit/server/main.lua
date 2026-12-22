@@ -275,6 +275,30 @@ local function say(line)
     print(line)
 end
 
+local function readGamename()
+    if type(AeternaCore) ~= 'table' or type(AeternaCore.env) ~= 'table'
+        or type(AeternaCore.env.gamename) ~= 'function' then
+        return ''
+    end
+    local ok, gn = pcall(AeternaCore.env.gamename)
+    if ok and type(gn) == 'string' then return gn end
+    return ''
+end
+
+local function readFramework()
+    local fwName = nil
+    if type(AeternaCore) == 'table' and type(AeternaCore.fw) == 'table'
+        and type(AeternaCore.fw.name) == 'function' then
+        local ok, n = pcall(AeternaCore.fw.name)
+        if ok and type(n) == 'string' then fwName = n end
+    end
+    local info = Report.frameworkInfo(fwName)
+    if info.name ~= 'standalone' then
+        info = Report.frameworkInfo(info.name, GetResourceMetadata(info.name, 'version', 0))
+    end
+    return info
+end
+
 local function finish(summary)
     local run = current
     current = nil
@@ -283,8 +307,12 @@ local function finish(summary)
     local env = run.env or {}
     local report = Report.build({
         runId = run.id, startedAt = run.startedAt, ms = summary.ms, by = run.by, playerB = run.b ~= nil,
-        destructive = summary.destructive, cancelled = summary.cancelled, kit = kit, rows = run.rows,
-        env = { fxserver = Report.parseBuild(GetConvar('version', '')), gameBuild = env.gameBuild, resolution = env.resolution },
+        destructive = summary.destructive, cancelled = summary.cancelled, timedOut = summary.timedOut,
+        kit = kit, rows = run.rows,
+        env = {
+            fxserver = Report.parseBuild(GetConvar('version', '')), gameBuild = env.gameBuild,
+            resolution = env.resolution, gamename = readGamename(), framework = readFramework(),
+        },
     })
     local json = Report.encode(report)
     local md = Report.markdown(report, t('testkit.report.footer'))
@@ -479,7 +507,7 @@ end
 -- there is no report yet.
 
 local function readSchema()
-    local raw = LoadResourceFile(RES, 'schema/report-1.schema.json')
+    local raw = LoadResourceFile(RES, 'schema/report-2.schema.json')
     if type(raw) ~= 'string' then return nil end
     local ok, schema = pcall(json.decode, raw)
     return ok and schema or nil

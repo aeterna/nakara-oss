@@ -13,16 +13,23 @@ const run = (args) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'u
 
 function passingReport(overrides = {}) {
   return {
-    schema: 'aeterna_testkit.report/1',
+    schema: 'aeterna_testkit.report/2',
     runId: 'run-1',
     startedAt: '2026-12-07T00:00:00.000Z',
     ms: 1234,
-    by: 'ci',
+    by: 'console',
     playerB: false,
-    destructive: false,
+    destructive: 'off',
     cancelled: false,
-    env: 'ci',
-    kit: 'starter',
+    complete: true,
+    env: {
+      fxserver: '180',
+      gameBuild: null,
+      resolution: null,
+      gamename: 'gta5enhanced',
+      framework: { name: 'qbx_core', version: '1.24.1' },
+    },
+    kit: { aeterna_core: '0.4.0' },
     counts: { PASS: 3, FAIL: 0, SKIP: 0, GAP: 1, MOCK: 0, MISSING: 0 },
     ok: true,
     rows: [{ suite: 'core', name: 'boots', state: 'GAP', detail: 'later' }],
@@ -63,6 +70,8 @@ test('checkReport reports schema errors and never throws on bad input', () => {
 test('toMarkdown renders status, counts, failures and gaps', () => {
   const pass = toMarkdown(checkReport(passingReport()), { fw: 'dev', sha: 'abcdef123456' });
   assert.ok(pass.includes('### kit-smoke dev @ abcdef12'));
+  assert.ok(pass.includes('gta5enhanced'));
+  assert.ok(pass.includes('qbx_core 1.24.1'));
   assert.ok(pass.includes('**PASS**'));
   assert.ok(pass.includes('| PASS | FAIL | SKIP | GAP | MOCK | MISSING |'));
   assert.ok(pass.includes('| 3 | 0 | 0 | 1 | 0 | 0 |'));
@@ -100,4 +109,20 @@ test('report-check CLI returns 0, 1 and 2', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('report-check refuses report 1 and an incomplete report', () => {
+  const report1 = checkReport(passingReport({ schema: 'aeterna_testkit.report/1' }));
+  assert.equal(report1.ok, false);
+  assert.ok(report1.schemaErrors.some((error) => error.includes('aeterna_testkit.report/2')));
+
+  const incomplete = checkReport(passingReport({ complete: false }));
+  assert.deepEqual([incomplete.ok, incomplete.schemaErrors], [false, []]);
+  assert.ok(toMarkdown(incomplete, { fw: 'qbox', sha: 'abcdef123456' }).includes('**FAIL**'));
+
+  const missingComplete = passingReport();
+  delete missingComplete.complete;
+  const noComplete = checkReport(missingComplete);
+  assert.equal(noComplete.ok, false);
+  assert.ok(noComplete.schemaErrors.some((error) => error.includes('complete')));
 });

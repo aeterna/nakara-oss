@@ -146,7 +146,7 @@ describe('aeterna_testkit self-tests', function()
         end)
 
         it('report_schema accepts the built sample and refuses a missing or extra key', function()
-            local schema = decodeJson(readFile(DIR .. '/schema/report-1.schema.json'))
+            local schema = decodeJson(readFile(DIR .. '/schema/report-2.schema.json'))
             assert.are.same({ true, 'JSON keys match the schema; Markdown ends with the footer' },
                 { S.reportSchema(Report, schema, decodeJson, FOOTER) })
 
@@ -216,7 +216,7 @@ describe('aeterna_testkit self-tests', function()
                 return true
             end)
             natives.stub('LoadResourceFile', function(_, path)
-                if path == 'schema/report-1.schema.json' then return readFile(DIR .. '/schema/report-1.schema.json') end
+                if path == 'schema/report-2.schema.json' then return readFile(DIR .. '/schema/report-2.schema.json') end
                 return files[path]
             end)
             natives.stub('AeternaCore', {
