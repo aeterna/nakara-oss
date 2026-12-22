@@ -659,7 +659,8 @@ that move to `AeternaCore.fw` need `aeterna_core` 0.3 (ADR 0006 decision 12).
 
 ADR 0006 decision 1 gives the API through `@aeterna_core/import.lua`. This spec puts the adapters inside the
 `aeterna_core` resource (`server/fw/qbx.lua`, `server/fw/esx.lua`, `server/fw/standalone.lua`) behind server exports
-(`fwName`, `fwPlayer`, `fwMoneyGet`, `fwMoneyAdd`, `fwMoneyRemove`, `fwItemCount`, `fwItemAdd`, `fwItemRemove`), and
+(`fwName`, `fwPlayer`, `fwReady`, `fwMoneyGet`, `fwMoneyAdd`, `fwMoneyRemove`, `fwItemCount`, `fwItemAdd`,
+`fwItemRemove`), and
 `import.lua`'s `AeternaCore.fw.*` are thin wrappers over them. Reasons: framework calls then happen in one resource,
 core knows the calling resource (`GetInvokingResource()`) for logs and the money hooks, and a framework restart is
 handled in one place. Adapters live inside `aeterna_core` behind exports; `import.lua` exposes `AeternaCore.fw` as a
@@ -688,7 +689,7 @@ restarts; one `warn` when it stops.
 | Call | Returns | Notes |
 | --- | --- | --- |
 | `AeternaCore.fw.name()` | `'qbx'` · `'esx'` · `'standalone'` | The adapter picked at start |
-| `AeternaCore.fw.rev` | `2` | Bridge revision on the server fw table: `2` = money and items work across exports; missing on an older core |
+| `AeternaCore.fw.ready(src)` | strict `boolean` | True when the player is loaded and can receive money and items right now; never raises. esx/qbx: `false` when no player is found; with `ox_inventory` started it needs the player's inventory to exist (`exports.ox_inventory:GetInventory(src)` inside `pcall` returning a table). standalone: `false`. Server export `fw_ready` |
 | `AeternaCore.fw.player(src)` | `{ src, citizenid, name, job = { name, label, grade, gradeLabel, onDuty } }` or `nil` | `citizenid` = qbx `citizenid` or ESX `identifier`. `name` = character first and last name (qbx `charinfo`, ESX `getName()`). `grade` is always a number. `nil` when the player is not loaded |
 | `AeternaCore.fw.group(src)` | `string` or `nil` | Read only (0.4, for `aeterna_guard` bypass; `docs/specs/aeterna_guard.md` § 0.2). esx: `xPlayer.getGroup()`; qbx and standalone: `nil` (Qbox permissions are ACE principals). Never raises. Server export `fw_group(src)` |
 | `AeternaCore.fw.money.get(src, account)` | `number` or `nil` | `account` is `'cash'` or `'bank'`. ESX `money` = `cash`. `nil` for no player, a bad account, or standalone |

@@ -49,6 +49,18 @@ local function playerObject(src)
     return player
 end
 
+local function oxStarted()
+    return started('ox_inventory')
+end
+
+function Adapter.ready(src)
+    local player = playerObject(src)
+    if not player then return false end
+    if not oxStarted() then return true end
+    local ok, inv = pcall(function() return exports.ox_inventory:GetInventory(src) end)
+    return ok and type(inv) == 'table'
+end
+
 local function readMoney(player, account)
     local data = type(player.PlayerData) == 'table' and player.PlayerData or nil
     local money = data and data.money
@@ -129,10 +141,6 @@ function Adapter.moneyRemove(src, account, amount, reason)
         return false, 'framework'
     end
     return true
-end
-
-local function oxStarted()
-    return started('ox_inventory')
 end
 
 function Adapter.itemCount(src, name)

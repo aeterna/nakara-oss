@@ -231,6 +231,35 @@ local function stepDone(src, step, record)
     return false
 end
 
+-- Repair a pre-fix framework failure once the player can be paid, for a record in any state. The `repaired` flag
+-- lives on the online entry, not the record: an entry whose rewards need no more repair is not checked again, and
+-- one that is not ready yet stays open so it can be paid on a later check.
+local function repairEntry(src, entry, cfg)
+    if entry.repaired then return end
+    if not FirsthourReward.ready(src) then return end
+    for i = 1, #cfg.steps do
+        local step = cfg.steps[i]
+        if type(step) == 'table' and type(step.reward) == 'table' then
+            FirsthourReward.repair(src, entry.who, entry.record, step.id, step.reward, FirsthourStore.save)
+        end
+    end
+    FirsthourReward.repair(src, entry.who, entry.record, nil, cfg.reward, FirsthourStore.save)
+    entry.repaired = true
+end
+
+-- One player's work, wrapped in pcall below so one player's error never stops the others.
+local function checkEntry(src, entry, cfg)
+    repairEntry(src, entry, cfg)
+    if type(entry.record) ~= 'table' or entry.record.state ~= 'active' then
+        return
+    end
+    FirsthourProgress.addPlayed(entry.record, cfg.checkSeconds)
+    local step = cfg.steps[entry.record.step]
+    if type(step) == 'table' and stepDone(src, step, entry.record) then
+        completeStep(src, entry, step, cfg)
+    end
+end
+
 local function checkPlayers()
     local cfg = config()
     if not cfg then
@@ -243,11 +272,10 @@ local function checkPlayers()
     for i = 1, #sources do
         local src = sources[i]
         local entry = online[src]
-        if entry and type(entry.record) == 'table' and entry.record.state == 'active' then
-            FirsthourProgress.addPlayed(entry.record, cfg.checkSeconds)
-            local step = cfg.steps[entry.record.step]
-            if type(step) == 'table' and stepDone(src, step, entry.record) then
-                completeStep(src, entry, step, cfg)
+        if entry and type(entry.record) == 'table' then
+            local ok, err = pcall(checkEntry, src, entry, cfg)
+            if not ok then
+                log('warn', 'aeterna_firsthour: player check failed', { src = src, err = tostring(err) })
             end
         end
     end
@@ -295,16 +323,9 @@ AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
     end
 
     FirsthourStore.save(who, record)
-    online[src] = { who = who, record = record }
-
-    -- Repair any pre-fix framework failure once, for records in any state (done and expired included).
-    for i = 1, #cfg.steps do
-        local step = cfg.steps[i]
-        if type(step) == 'table' and type(step.reward) == 'table' then
-            FirsthourReward.repair(src, who, record, step.id, step.reward, FirsthourStore.save)
-        end
-    end
-    FirsthourReward.repair(src, who, record, nil, cfg.reward, FirsthourStore.save)
+    online[src] = { who = who, record = record, repaired = false }
+    -- Repair happens from the periodic check loop, not here: at esx:playerLoaded the player's ox_inventory does not
+    -- exist yet, so paying (or storing failed:framework for a late item) would be wrong.
     sendState(src)
 end)
 

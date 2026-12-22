@@ -409,4 +409,24 @@ describe('aeterna_core fw qbx adapter', function()
             assert.are.equal('unsupported', err)
         end)
     end)
+
+    describe('ready', function()
+        it('answers ready for a loaded Qbox player and never raises', function()
+            local player = makePlayer()
+            local fw = setup({
+                GetPlayer = function(src) return tonumber(src) == 1 and player or nil end,
+                started = { qbx_core = true, ox_inventory = true },
+                ox = { GetInventory = function(src) return tonumber(src) == 1 and {} or nil end },
+            })
+            assert.is_true(fw.ready(1))
+            assert.is_false(fw.ready(2)) -- no player
+            assert.is_false(fw.ready('abc')) -- no numeric player, still no raise
+
+            local fwNoOx = setup({
+                GetPlayer = function(src) return tonumber(src) == 1 and player or nil end,
+                started = { qbx_core = true },
+            })
+            assert.is_true(fwNoOx.ready(1))
+        end)
+    end)
 end)

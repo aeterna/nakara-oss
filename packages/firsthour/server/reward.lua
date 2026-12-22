@@ -18,9 +18,20 @@ local function info(msg, fields)
     end
 end
 
-local function bridgeFixed()
+local function callable(value)
+    if type(value) == 'function' then return true end
+    if type(value) ~= 'table' then return false end
+    local mt = getmetatable(value)
+    return type(mt) == 'table' and mt.__call ~= nil
+end
+
+-- True when the RUNNING core can receive money/items for this player right now: AeternaCore.fw.ready exists and
+-- answers true. An old core has no fw_ready export, so the wrapper raises and this returns false.
+local function bridgeFixed(src)
     local fw = type(AeternaCore) == 'table' and AeternaCore.fw or nil
-    return type(fw) == 'table' and type(fw.rev) == 'number' and fw.rev >= 2
+    if type(fw) ~= 'table' or not callable(fw.ready) then return false end
+    local ok, ready = pcall(fw.ready, src)
+    return ok and ready == true
 end
 
 local function hasReward(reward)
@@ -56,7 +67,7 @@ end
 -- Returns 'given', 'failed:<err>' or the status already stored for this id (never pays twice).
 function M.give(src, who, record, id, reward, save)
     if not hasReward(reward) then return nil end
-    local allowed, status, recovered = FirsthourProgress.beginReward(record, id, bridgeFixed())
+    local allowed, status, recovered = FirsthourProgress.beginReward(record, id, bridgeFixed(src))
     if not allowed then
         if recovered then
             warn('aeterna_firsthour: reward was interrupted; not retrying', { who = who, id = id })
@@ -87,10 +98,16 @@ function M.give(src, who, record, id, reward, save)
     return status
 end
 
+-- True when this player can be paid by the running core right now; a caller that has nothing to pay still needs
+-- the answer to be true before it acts.
+function M.ready(src)
+    return bridgeFixed(src)
+end
+
 -- Repair a reward that failed only because the framework bridge was broken before the fix (§ Reward).
 -- Pays only the money part: items may already have been given with ox_inventory, so they are never re-given.
 function M.repair(src, who, record, id, reward, save)
-    if not bridgeFixed() then return nil end
+    if not bridgeFixed(src) then return nil end
     if type(reward) ~= 'table' or type(reward.money) ~= 'table' then return nil end
     if not FirsthourProgress.beginRepair(record, id) then return nil end
     if type(save) == 'function' then save(who, record) end

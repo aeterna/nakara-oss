@@ -124,7 +124,7 @@ local function moneyAllowed(src, account, delta, reason)
     return answer ~= false
 end
 
-AeternaCore.fw = { rev = 2, money = {}, item = {} }
+AeternaCore.fw = { money = {}, item = {} }
 
 function AeternaCore.fw.setMoneyCheck(fn)
     local caller = currentResource()
@@ -143,6 +143,12 @@ end
 
 function AeternaCore.fw.group(src)
     return call('group', nil, src)
+end
+
+-- True when the player is loaded and can receive money and items right now; never raises.
+function AeternaCore.fw.ready(src)
+    local ok, err = call('ready', false, src)
+    return ok == true
 end
 
 function AeternaCore.fw.money.get(src, account)
@@ -192,6 +198,7 @@ end
 exports('fw_name', function() return AeternaCore.fw.name() end)
 exports('fw_player', function(src) return AeternaCore.fw.player(src) end)
 exports('fw_group', function(src) return AeternaCore.fw.group(src) end)
+exports('fw_ready', function(src) return AeternaCore.fw.ready(src) end)
 exports('fw_money_get', function(src, account) return AeternaCore.fw.money.get(src, account) end)
 exports('fw_money_add', function(src, account, amount, reason) return AeternaCore.fw.money.add(src, account, amount, reason) end)
 exports('fw_money_remove', function(src, account, amount, reason) return AeternaCore.fw.money.remove(src, account, amount, reason) end)

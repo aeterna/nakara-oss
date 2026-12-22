@@ -345,4 +345,50 @@ describe('aeterna_core fw esx adapter', function()
         assert.are.equal('framework', berr)
         assert.are.same({ false, 'framework' }, { fw.money.add(1, 'cash', 25) })
     end)
+
+    it('is ready only after ox_inventory has the player inventory', function()
+        local hasInv = false
+        local fw = load_fw({
+            esx = fake_esx({ [1] = fake_player(1) }),
+            started = { 'ox_inventory' },
+            ox = { GetInventory = function() return hasInv and {} or nil end },
+        })
+        assert.is_false(fw.ready(9)) -- no player found
+        assert.is_false(fw.ready(1)) -- player found, but the ox inventory is not created yet
+        hasInv = true
+        assert.is_true(fw.ready(1))
+
+        local fwNoOx = load_fw({ esx = fake_esx({ [1] = fake_player(1) }) })
+        assert.is_true(fwNoOx.ready(1))
+    end)
+
+    it('does not touch cash while the ox inventory is missing', function()
+        local player = fake_player(1)
+        local esxCalls = 0
+        player.addAccountMoney = function() esxCalls = esxCalls + 1 end
+        player.removeAccountMoney = function() esxCalls = esxCalls + 1 end
+        local fw = load_fw({
+            esx = fake_esx({ [1] = player }),
+            started = { 'ox_inventory' },
+            ox = { GetInventory = function() return nil end },
+        })
+        assert.are.same({ false, 'no_player' }, { fw.money.add(1, 'cash', 25) })
+        assert.are.same({ false, 'no_player' }, { fw.money.remove(1, 'cash', 25) })
+        assert.are.equal(0, esxCalls)
+        -- bank is unaffected by the missing inventory
+        assert.are.same({ true }, { fw.money.add(1, 'bank', 100) })
+        assert.are.same({ true }, { fw.money.remove(1, 'bank', 100) })
+        assert.are.equal(2, esxCalls)
+    end)
+
+    it('fetches ESX again after es_extended restarts', function()
+        local fw = load_fw({ esx = fake_esx({ [1] = fake_player(1) }) })
+        assert.are.equal(100, fw.money.get(1, 'cash'))
+
+        natives.fire('onResourceStop', 'es_extended')
+        local restarted = fake_player(1)
+        restarted.money.money = 250
+        natives.stub_export('es_extended', 'getSharedObject', function() return fake_esx({ [1] = restarted }) end)
+        assert.are.equal(250, fw.money.get(1, 'cash'))
+    end)
 end)

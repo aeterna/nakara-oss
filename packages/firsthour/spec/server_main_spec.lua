@@ -64,7 +64,7 @@ local function setup(opts)
         end,
         yes = function(value) return value == true or value == 1 end,
         fw = {
-            rev = 2,
+            ready = function() return true end,
             name = function() return fwName end,
             player = function(src)
                 local ok, player = pcall(fwPlayer, src)
@@ -477,7 +477,7 @@ describe('aeterna_firsthour server main', function()
             assert.is_truthy(lastLocal('aeterna_firsthour:finished'))
         end)
 
-        it('repairs a finished record when the character loads', function()
+        it('repairs a finished record on a check after the character loads', function()
             local h = setup({ now = 1000 * 1000 })
             local paid = {}
             h.core.fw.money.add = function(src, account, amount, reason)
@@ -499,6 +499,8 @@ describe('aeterna_firsthour server main', function()
             FirsthourStore.save(who(1), record)
 
             natives.fire('aeterna_core:fw:playerLoaded', 1)
+            assert.are.equal(0, #paid) -- the load event pays nothing
+            natives.advance(5000) -- the periodic check repairs it
 
             local loaded = FirsthourStore.load(who(1))
             assert.are.equal('done', loaded.state)
@@ -514,6 +516,47 @@ describe('aeterna_firsthour server main', function()
             natives.fire('aeterna_core:fw:playerUnloaded', 1)
             natives.fire('aeterna_core:fw:playerLoaded', 1)
             assert.are.equal(2, #paid)
+        end)
+
+        it('waits to repair until the player is ready, then pays once', function()
+            local h = setup({ now = 1000 * 1000 })
+            local paid = 0
+            local ready = false
+            h.core.fw.ready = function() return ready end
+            h.core.fw.money.add = function() paid = paid + 1 return true end
+            Config.existingGraceHours = 0
+            Config.checkSeconds = 5
+            Config.steps = {
+                { id = 'one', title = 'firsthour.sample.arrive.title', kind = 'time',
+                    args = { seconds = 10 }, reward = { money = { account = 'cash', amount = 50 } } },
+            }
+            Config.reward = { money = { account = 'cash', amount = 500 }, items = {} }
+            local record = FirsthourProgress.create(0, Config.steps)
+            record.state = 'done'
+            record.done = { 'one' }
+            record.rewarded.one = 'failed:framework'
+            record.rewarded._final = 'failed:framework'
+            record.rewardRev = nil
+            FirsthourStore.save(who(1), record)
+
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+            assert.are.equal(0, paid) -- load pays nothing
+
+            -- not ready: checks pay nothing and leave the record as it was
+            natives.advance(5000)
+            natives.advance(5000)
+            assert.are.equal(0, paid)
+            local stored = FirsthourStore.load(who(1))
+            assert.are.equal('failed:framework', stored.rewarded.one)
+            assert.are.equal('failed:framework', stored.rewarded._final)
+
+            ready = true
+            natives.advance(5000) -- first check after ready pays once
+            assert.are.equal(2, paid)
+
+            natives.advance(5000) -- later checks pay nothing
+            natives.advance(5000)
+            assert.are.equal(2, paid)
         end)
     end)
 

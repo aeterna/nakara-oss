@@ -121,6 +121,23 @@ local function oxStarted()
     return resourceStarted('ox_inventory')
 end
 
+-- True when the player can receive money/items right now: without ox_inventory it is always true once a player is
+-- found; with ox_inventory it needs the player's inventory to exist (ESX fires esx:playerLoaded before ox creates
+-- it, and a nil answer, a raise or false means the inventory is not there yet).
+local function canReceive(src)
+    if not oxStarted() then return true end
+    local ok, inv = pcall(function() return exports.ox_inventory:GetInventory(src) end)
+    return ok and type(inv) == 'table'
+end
+
+function Adapter.ready(src)
+    local ESX = esx()
+    if not ESX then return false end
+    local xPlayer = playerOf(ESX, src)
+    if not xPlayer then return false end
+    return canReceive(src)
+end
+
 local function oxCount(src, name)
     local ok, count = pcall(function() return exports.ox_inventory:Search(src, 'count', name) end) -- verify in live test
     if not ok then return nil, fail('ox.Search', count) end
@@ -169,6 +186,8 @@ function Adapter.moneyAdd(src, account, amount, reason)
     local acct = ACCOUNT[account]
     if not acct then return false, 'bad_account' end
     if not validAmount(amount, MAX_MONEY) then return false, 'bad_amount' end
+    -- Cash goes through ox_inventory on ESX; it must not call ESX while the inventory is missing (bank is unaffected).
+    if account == 'cash' and not canReceive(src) then return false, 'no_player' end
     local ESX, ferr = esx()
     if not ESX then return false, ferr end
     local xPlayer, perr = playerOf(ESX, src)
@@ -184,6 +203,7 @@ function Adapter.moneyRemove(src, account, amount, reason)
     local acct = ACCOUNT[account]
     if not acct then return false, 'bad_account' end
     if not validAmount(amount, MAX_MONEY) then return false, 'bad_amount' end
+    if account == 'cash' and not canReceive(src) then return false, 'no_player' end
     local ESX, ferr = esx()
     if not ESX then return false, ferr end
     local xPlayer, perr = playerOf(ESX, src)
@@ -274,6 +294,12 @@ function Adapter.itemRemove(src, name, count)
     if removed == false then return false, 'framework' end
     return true
 end
+
+-- ESX may restart (server owners restart es_extended after a config change); drop the cached shared object so a
+-- restarted ESX is fetched again on the next call.
+AddEventHandler('onResourceStop', function(name)
+    if name == 'es_extended' then shared = nil end
+end)
 
 AeternaCore._fwAdapters.esx = Adapter
 return Adapter

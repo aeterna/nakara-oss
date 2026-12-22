@@ -157,7 +157,7 @@ describe('aeterna_firsthour server storage', function()
         -- server/store.lua and server/reward.lua read the real _G, so the stub must live there too.
         _G.AeternaCore = {
             fw = {
-                rev = 2,
+                ready = function() return true end,
                 player = player or function() return nil end,
                 money = { add = function() return true end },
                 item = { add = function() return true end },
@@ -365,14 +365,14 @@ describe('aeterna_firsthour server storage', function()
             assert.are.same({}, record.rewarded)
         end)
 
-        it('does not touch a failed reward when aeterna_core has no bridge revision', function()
+        it('does not repair on a running core without fw_ready', function()
             local record = freshRecord()
             record.rewardRev = nil
             record.rewarded.s1 = 'failed:framework'
             local saveCalls, moneyCalls = 0, 0
             local function save() saveCalls = saveCalls + 1 end
             _G.AeternaCore.fw.money.add = function() moneyCalls = moneyCalls + 1 return true end
-            _G.AeternaCore.fw.rev = nil
+            _G.AeternaCore.fw.ready = function() error('no fw_ready export') end
 
             assert.is_nil(FirsthourReward.repair(7, 'cid:ABC123', record, 's1',
                 { money = { account = 'cash', amount = 500 } }, save))
@@ -381,7 +381,7 @@ describe('aeterna_firsthour server storage', function()
             assert.are.equal('failed:framework', record.rewarded.s1)
             assert.is_nil(record.rewardRev)
 
-            _G.AeternaCore.fw.rev = 2
+            _G.AeternaCore.fw.ready = function() return true end
             local status = FirsthourReward.repair(7, 'cid:ABC123', record, 's1',
                 { money = { account = 'cash', amount = 500 } }, save)
             assert.are.equal('given', status)
@@ -392,7 +392,7 @@ describe('aeterna_firsthour server storage', function()
 
         it('repairs a reward that failed on an old core after core is updated', function()
             local record = freshRecord()
-            _G.AeternaCore.fw.rev = nil
+            _G.AeternaCore.fw.ready = function() return false end
             local moneyCalls = 0
             _G.AeternaCore.fw.money.add = function()
                 moneyCalls = moneyCalls + 1
@@ -404,7 +404,7 @@ describe('aeterna_firsthour server storage', function()
             assert.is_nil(record.rewardRev.s1)
             assert.are.equal(1, moneyCalls)
 
-            _G.AeternaCore.fw.rev = 2
+            _G.AeternaCore.fw.ready = function() return true end
             _G.AeternaCore.fw.money.add = function()
                 moneyCalls = moneyCalls + 1
                 return true

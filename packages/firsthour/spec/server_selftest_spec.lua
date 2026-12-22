@@ -51,7 +51,7 @@ local function boot(opts)
     local moneyCalls = {}
     if not opts.fwMissing then
         core.fw = {
-            rev = 2,
+            ready = function() return true end,
             name = function() return fwName end,
             money = {
                 add = function(src, account, amount, reason)
