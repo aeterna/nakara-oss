@@ -9,7 +9,9 @@
 # Usage (from a clean checkout of main, after the promotion PR dev → main has merged):
 #   bash tools/release-all.sh --dry-run    # print the plan, release nothing
 #   bash tools/release-all.sh              # asks once, then releases
-# Resumable: a release whose tag already exists on this commit is skipped; a tag on another commit stops the script.
+# Resumable: a release whose tag already exists on this commit is skipped. A tag on another commit stops the script,
+# except for fivem-devkit and nakara-tickets (not in the kit zip): those are skipped, with a warning if their files changed.
+# Ends by starting the site build (pages.yml). RELEASE_SLEEP overrides the seconds between polls and retries (tests).
 # Every wait has a deadline; the summary at the end says how many of the planned releases exist.
 # Written by Claude Code - Claude Opus 5.5 (from the pilot.1 script of 2026-12-06).
 set -euo pipefail
@@ -17,14 +19,25 @@ R=aeterna/nakara-oss
 DRY=0
 case "${1:-}" in --dry-run) DRY=1 ;; "") ;; *) echo "usage: bash tools/release-all.sh [--dry-run]" >&2; exit 2 ;; esac
 
+stop() { echo "✗ $1: run the same command again to continue" >&2; exit 1; }
+nap() { sleep "${RELEASE_SLEEP:-$1}"; }
+retry() { # $1 step name, then a read-only command; prints its output, 3 tries
+  local step=$1 n out; shift
+  for n in 1 2 3; do
+    if out=$("$@"); then printf '%s' "$out"; return 0; fi
+    [ "$n" = 3 ] || nap 5
+  done
+  stop "$step failed 3 times"
+}
+
 ROOT=$(git rev-parse --show-toplevel)
 cd "$ROOT"
 command -v gh >/dev/null || { echo "✗ gh is not installed" >&2; exit 2; }
 timeout 30 gh auth status >/dev/null 2>&1 || { echo "✗ gh is not logged in (gh auth login)" >&2; exit 2; }
 
-timeout 60 git fetch -q origin main
+retry "fetching main" timeout 60 git fetch -q origin main
 HEAD=$(git rev-parse HEAD)
-REMOTE=$(timeout 30 gh api "repos/$R/commits/main" --jq .sha)
+REMOTE=$(retry "reading main from GitHub" timeout 30 gh api "repos/$R/commits/main" --jq .sha)
 [ "$HEAD" = "$REMOTE" ] || { echo "✗ this checkout is at ${HEAD:0:12}, main is at ${REMOTE:0:12}: check out main and pull" >&2; exit 1; }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "✗ the checkout has local changes" >&2; exit 1; }
 
@@ -59,57 +72,111 @@ TOTAL=$(printf '%s\n' "$PLAN" | wc -l | tr -d ' ')
 echo "main = $HEAD"
 echo "plan ($TOTAL releases, in order):"
 printf '%s\n' "$PLAN" | awk '{ printf "  %2d. %-22s %s\n", NR, $1, $3 }'
+enc() { printf %s "$1" | sed 's/@/%40/'; }
+
+release_exists() { # $1 tag → 0 exists, 1 GitHub says "release not found"; any other answer is retried, then stops
+  local n err
+  for n in 1 2 3; do
+    if err=$(timeout 30 gh release view "$1" --repo "$R" 2>&1 >/dev/null); then return 0; fi
+    case "$err" in *"release not found"*) return 1 ;; esac
+    [ "$n" = 3 ] || nap 5
+  done
+  stop "cannot tell whether release $1 exists (${err:-timed out})"
+}
+
+warn_unreleased() { # $1 tag, $2 its commit, then the paths that release ships
+  local tag=$1 c=$2 rc=0; shift 2
+  git cat-file -e "$c^{commit}" 2>/dev/null || timeout 60 git fetch -q origin "refs/tags/$tag" || true
+  git diff --quiet "$c" HEAD -- "$@" || rc=$?
+  case "$rc" in
+    0) ;;
+    1) echo "  ⚠ $tag: $* changed since that release. The change is NOT released and needs a version bump." ;;
+    *) echo "  ⚠ $tag: cannot compare $* with ${c:0:12}, so unreleased changes are not ruled out." ;;
+  esac
+}
+
+done_already() { # $1 tag, $2 workflow, $3 package → 0 when there is nothing to release, 1 when it does not exist
+  local c
+  release_exists "$1" || return 1
+  c=$(retry "reading the commit of $1" timeout 30 gh api "repos/$R/commits/$(enc "$1")" --jq .sha) || exit 1
+  [ "$c" != "$HEAD" ] || return 0
+  case "$2 $3" in
+    "release.yml devkit") echo "  $1 is already released from ${c:0:12}: skip"; warn_unreleased "$1" "$c" packages/devkit ;;
+    "tickets-release.yml -") echo "  $1 is already released from ${c:0:12}: skip"; warn_unreleased "$1" "$c" packages/tickets tickets ;;
+    *) echo "✗ $1 exists on ${c:0:12}, not on ${HEAD:0:12}"; exit 1 ;;
+  esac
+}
+
+# The two packages outside the kit zip are checked now, so their warnings come before the question.
+while read -r wf pkg tag; do
+  case "$wf $pkg" in "release.yml devkit"|"tickets-release.yml -") done_already "$tag" "$wf" "$pkg" || true ;; esac
+done <<< "$PLAN"
 [ "$DRY" = 1 ] && { echo "dry run: nothing released"; exit 0; }
 read -r -p "Release these $TOTAL from ${HEAD:0:12}? [y/N] " ok; [ "$ok" = y ] || exit 1
 
 released=0; skipped=0
 summary() { echo "== summary: $released released · $skipped already there · $((TOTAL - released - skipped)) not done (of $TOTAL)"; }
-trap 'summary' EXIT
-
-enc() { printf %s "$1" | sed 's/@/%40/'; }
-
-done_already() { # $1 tag → 0 when it exists on HEAD, 1 when it does not exist; exits when it is on another commit
-  timeout 30 gh release view "$1" --repo "$R" >/dev/null 2>&1 || return 1
-  local c; c=$(timeout 30 gh api "repos/$R/commits/$(enc "$1")" --jq .sha)
-  [ "$c" = "$HEAD" ] || { echo "✗ $1 exists on ${c:0:12}, not on ${HEAD:0:12}"; exit 1; }
-}
+trap 'rc=$?; summary; [ "$rc" = 0 ] || echo "stopped with exit $rc"' EXIT
 
 run_one() { # $1 workflow, $2 package input or "-"
-  local wf=$1 pkg=$2 before id="" st env deadline now
+  local wf=$1 pkg=$2 before id="" st env deadline now n left
   before=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-  if [ "$pkg" = "-" ]; then timeout 60 gh workflow run "$wf" --repo "$R" --ref main
-  else timeout 60 gh workflow run "$wf" --repo "$R" --ref main -f package="$pkg"; fi
+  # Not retried: a dispatch that looked failed may still have started a run.
+  local args=(--repo "$R" --ref main)
+  [ "$pkg" = "-" ] || args+=(-f "package=$pkg")
+  timeout 60 gh workflow run "$wf" "${args[@]}" \
+    || stop "starting $wf $pkg failed or timed out (check gh run list first: the run may have started)"
   for _ in $(seq 1 30); do
     id=$(timeout 30 gh run list --repo "$R" --workflow "$wf" --branch main --event workflow_dispatch \
       --created ">=$before" --limit 1 --json databaseId --jq '.[0].databaseId // ""' || true)
-    [ -n "$id" ] && break; sleep 4
+    [ -n "$id" ] && break; nap 4
   done
-  [ -n "$id" ] || { echo "✗ $wf $pkg: the run did not appear within 120 s"; exit 1; }
+  [ -n "$id" ] || stop "$wf $pkg: the run did not appear within 120 s (check gh run list first)"
   echo "  run $id"
   deadline=$(( $(date +%s) + 1800 ))
   while :; do
-    [ "$(date +%s)" -lt "$deadline" ] || { echo "✗ run $id: no approval gate within 30 min"; exit 1; }
+    [ "$(date +%s)" -lt "$deadline" ] || stop "run $id: no approval gate within 30 min"
     st=$(timeout 30 gh run view "$id" --repo "$R" --json status,conclusion --jq '.status+" "+.conclusion' || true)
     case "$st" in completed\ *) echo "✗ run $id ended before the gate: $st (gh run view $id --repo $R --log-failed)"; exit 1 ;; esac
-    env=$(timeout 30 gh api "repos/$R/actions/runs/$id/pending_deployments" \
-      --jq '[.[] | select(.environment.name=="release") | .environment.id][0] // ""' || true)
-    [ -n "$env" ] && break; sleep 10
+    env=$(release_gate "$id" || true)
+    [ -n "$env" ] && break; nap 10
   done
-  timeout 30 gh api -X POST "repos/$R/actions/runs/$id/pending_deployments" -F "environment_ids[]=$env" \
-    -f state=approved -f comment="release-all.sh from ${HEAD:0:12}" >/dev/null
-  timeout 1800 gh run watch "$id" --repo "$R" --exit-status >/dev/null \
-    || { echo "✗ run $id failed or timed out: gh run view $id --repo $R --log-failed"; exit 1; }
-  now=$(timeout 30 gh api "repos/$R/commits/main" --jq .sha)
+  for n in 1 2 3; do
+    timeout 30 gh api -X POST "repos/$R/actions/runs/$id/pending_deployments" -F "environment_ids[]=$env" \
+      -f state=approved -f comment="release-all.sh from ${HEAD:0:12}" >/dev/null && break
+    nap 5
+    # The POST may have arrived although the reply was lost: only send it again while the gate is still there.
+    env=$(retry "re-reading the approval gate of run $id" release_gate "$id") || exit 1
+    [ -n "$env" ] || break
+    [ "$n" != 3 ] || stop "approving run $id failed 3 times"
+  done
+  deadline=$(( $(date +%s) + 1800 )); n=1
+  until left=$(( deadline - $(date +%s) )); [ "$left" -gt 0 ] && timeout "$left" gh run watch "$id" --repo "$R" --exit-status >/dev/null; do
+    st=$(timeout 30 gh run view "$id" --repo "$R" --json status,conclusion --jq '.status+" "+.conclusion' || true)
+    case "$st" in
+      "completed success") break ;;
+      completed\ *) echo "✗ run $id failed: gh run view $id --repo $R --log-failed"; exit 1 ;;
+    esac
+    [ "$n" -lt 3 ] && [ "$(date +%s)" -lt "$deadline" ] \
+      || stop "watching run $id failed or timed out (wait until it has finished: gh run view $id --repo $R)"
+    n=$((n + 1)); nap 5
+  done
+  now=$(retry "checking that main has not moved" timeout 30 gh api "repos/$R/commits/main" --jq .sha) || exit 1
   [ "$now" = "$HEAD" ] || { echo "✗ main moved to ${now:0:12} during the releases: stop, the kit zip needs one commit"; exit 1; }
 }
 
-while read -r wf pkg tag; do
+release_gate() { # $1 run id → id of the waiting `release` environment, empty when none
+  timeout 30 gh api "repos/$R/actions/runs/$1/pending_deployments" \
+    --jq '[.[] | select(.environment.name=="release") | .environment.id][0] // ""'
+}
+
+while read -r -u 3 wf pkg tag; do
   echo "== $tag"
-  if done_already "$tag"; then echo "  already released on this commit: skip"; skipped=$((skipped + 1)); continue; fi
+  if done_already "$tag" "$wf" "$pkg"; then echo "  already there: skip"; skipped=$((skipped + 1)); continue; fi
   run_one "$wf" "$pkg"
-  done_already "$tag" || { echo "✗ run finished but $tag has no release"; exit 1; }
+  done_already "$tag" "$wf" "$pkg" || stop "run finished but $tag has no release"
   released=$((released + 1))
-done <<< "$PLAN"
+done 3<<< "$PLAN"
 
 echo "== checks"
 fail=0
@@ -119,4 +186,7 @@ for u in $(cat recipes/qbox/recipe.yaml recipes/esx/recipe.yaml \
 done
 echo "  npm dist-tags: $(timeout 30 npm view @aeterna_game/fivem-devkit dist-tags --json 2>/dev/null | tr -d '\n ')"
 echo "  GitHub latest: $(timeout 30 gh api "repos/$R/releases/latest" --jq .tag_name 2>/dev/null || echo none)"
-[ "$fail" = 0 ] && echo "✅ all $TOTAL releases are on ${HEAD:0:12}" || { echo "✗ see the lines above"; exit 1; }
+# Releases made with GITHUB_TOKEN start no workflow, so the site would wait for the daily run.
+timeout 60 gh workflow run pages.yml --repo "$R" --ref main \
+  || echo "  ⚠ could not start the site build (pages.yml): the daily run will pick the releases up"
+[ "$fail" = 0 ] && echo "✅ all $TOTAL releases exist, the kit packages on ${HEAD:0:12}" || { echo "✗ see the lines above"; exit 1; }
