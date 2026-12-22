@@ -60,7 +60,7 @@ Each step has `id` (unique, `^[%w_%-]+$`, ≤ 32), `title` and optional `hint` (
 |---|---|---|---|
 | `arrive` | `time` | `seconds = 120` | The player has been on the path, online, for 2 minutes |
 | `phone` | `near` | `x`, `y`, `z`, `radius = 20` | The player is inside the radius at a check |
-| `checklist` | `command` | `command = 'aeterna_firsthour_open'` | The player opened the checklist with this package's own command or key (the uikit menu does not count) |
+| `checklist` | `command` | `command = 'aeterna_firsthour_open'` | The player opened the checklist with this package's own command, key or uikit menu entry |
 | `job_centre` | `near` | `x`, `y`, `z`, `radius = 20` | The player is inside the radius at a check |
 | `first_hour` | `time` | `seconds = 300` | The player has been on the path, online, for 5 minutes |
 

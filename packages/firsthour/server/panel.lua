@@ -279,6 +279,7 @@ AddEventHandler('aeterna_uikit:menu', function(src, data)
         return
     end
     M.open(target)
+    if FirsthourMain then FirsthourMain.checklistOpened(target) end
 end)
 
 -- uikit reports a button or a close. Only this resource's own open panel may act; a skip is confirmed by the client

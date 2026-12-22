@@ -65,15 +65,34 @@ local function entryValid(src, entry)
         return true
     end
     if type(AeternaCore.sessionValid) ~= 'function' or type(entry) ~= 'table' then
-        online[src] = nil
+        if online[src] == entry then online[src] = nil end
         return false
     end
     local ok, valid = pcall(AeternaCore.sessionValid, src, entry.session)
     if ok and valid == true then
         return true
     end
-    online[src] = nil
+    if online[src] == entry then online[src] = nil end
     return false
+end
+
+-- True while this entry's player still holds the server id; asked right before every payment.
+local function paying(src, entry)
+    return function()
+        return online[src] == entry and entryValid(src, entry)
+    end
+end
+
+-- A payment can end after its player has rejoined: carry the result over to the entry loaded in the meantime.
+local function saveReward(who, record)
+    FirsthourStore.save(who, record)
+    for _, other in pairs(online) do
+        if other.who == who and other.record ~= record then
+            other.record.rewarded, other.record.rewardRev = record.rewarded, record.rewardRev
+            other.record.owed, other.repaired = record.owed, false
+            FirsthourStore.save(who, other.record)
+        end
+    end
 end
 
 local function fwName()
@@ -237,8 +256,9 @@ end
 local function settle(src, entry, cfg, finished, at)
     local record = entry.record
     if finished then
-        local final = FirsthourReward.give(src, entry.who, record, nil, cfg.reward, FirsthourStore.save)
-        if not entryValid(src, entry) then
+        local stillThere = paying(src, entry)
+        local final = FirsthourReward.give(src, entry.who, record, nil, cfg.reward, saveReward, stillThere)
+        if not stillThere() then
             return false
         end
         TriggerEvent('aeterna_firsthour:finished', {
@@ -278,7 +298,7 @@ local function completeStep(src, entry, step, cfg)
     })
 
     if type(step) == 'table' and type(step.reward) == 'table' then
-        FirsthourReward.give(src, entry.who, record, step.id, step.reward, FirsthourStore.save)
+        FirsthourReward.give(src, entry.who, record, step.id, step.reward, saveReward, paying(src, entry))
     end
 
     local skipped = skipUnavailable(entry, cfg)
@@ -309,15 +329,16 @@ local function repairEntry(src, entry, cfg)
     if not entryValid(src, entry) then return false end
     if entry.repaired then return true end
     if not FirsthourReward.ready(src) then return true end
+    local stillThere = paying(src, entry)
     for i = 1, #cfg.steps do
         local step = cfg.steps[i]
         if type(step) == 'table' and type(step.reward) == 'table' then
-            FirsthourReward.repair(src, entry.who, entry.record, step.id, step.reward, FirsthourStore.save)
+            FirsthourReward.repair(src, entry.who, entry.record, step.id, step.reward, saveReward, stillThere)
         end
     end
-    FirsthourReward.repair(src, entry.who, entry.record, nil, cfg.reward, FirsthourStore.save)
+    FirsthourReward.repair(src, entry.who, entry.record, nil, cfg.reward, saveReward, stillThere)
     entry.repaired = true
-    return true
+    return stillThere()
 end
 
 -- One player's work, wrapped in pcall below so one player's error never stops the others.
@@ -359,7 +380,7 @@ local function checkPlayers()
     end
 end
 
-AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
+local function loadPlayer(src)
     src = tonumber(src)
     if not src then
         return
@@ -373,6 +394,10 @@ AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
     end
     local who = FirsthourStore.who(src)
     if not who then
+        return
+    end
+    local known = online[src]
+    if known and known.who == who and entryValid(src, known) then
         return
     end
     local at = now()
@@ -405,6 +430,26 @@ AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
     -- Repair happens from the periodic check loop, not here: at esx:playerLoaded the player's ox_inventory does not
     -- exist yet, so paying (or storing failed:framework for a late item) would be wrong.
     sendState(src)
+end
+
+AddEventHandler('aeterna_core:fw:playerLoaded', loadPlayer)
+
+-- A restart of this resource misses the load events of the players already online (next tick: store.lua is loaded).
+SetTimeout(0, function()
+    for _, id in ipairs(GetPlayers()) do
+        local src = tonumber(id)
+        local ok, player = pcall(function() return AeternaCore.fw.player(src) end)
+        if ok and player then loadPlayer(src) end
+    end
+end)
+
+AddEventHandler('onResourceStop', function(resource)
+    if resource ~= GetCurrentResourceName() then return end
+    for _, entry in pairs(online) do
+        if type(entry.record) == 'table' then
+            FirsthourStore.save(entry.who, entry.record)
+        end
+    end
 end)
 
 local function unload(src)
@@ -524,6 +569,20 @@ AddEventHandler('aeterna_firsthour:complete', function(src, stepId)
     completeFor(src, stepId, GetInvokingResource() or GetCurrentResourceName())
 end)
 
+-- The player's own command, key or menu entry opened the checklist: that is what a `command` step waits for.
+local function checklistOpened(src)
+    local entry, cfg = online[src], config()
+    if not cfg or not entry or type(entry.record) ~= 'table' or entry.record.state ~= 'active' then
+        return
+    end
+    local step = cfg.steps[entry.record.step]
+    if type(step) == 'table' and step.kind == 'command' then
+        completeStep(src, entry, step, cfg)
+    end
+end
+
+FirsthourMain = { checklistOpened = checklistOpened }
+
 RegisterNetEvent('aeterna_firsthour:sv:hello')
 AddEventHandler('aeterna_firsthour:sv:hello', function(payload)
     local src = source
@@ -538,15 +597,8 @@ AddEventHandler('aeterna_firsthour:sv:hello', function(payload)
     if type(payload) == 'table' and payload.open == true and FirsthourPanel then
         FirsthourPanel.open(src)
     end
-    -- Only the player's own command or key sends open = true: that is what a `command` step waits for.
-    local entry, cfg = online[src], config()
-    if type(payload) ~= 'table' or payload.open ~= true or not cfg or not entry
-        or type(entry.record) ~= 'table' or entry.record.state ~= 'active' then
-        return
-    end
-    local step = cfg.steps[entry.record.step]
-    if type(step) == 'table' and step.kind == 'command' then
-        completeStep(src, entry, step, cfg)
+    if type(payload) == 'table' and payload.open == true then
+        checklistOpened(src)
     end
 end)
 
