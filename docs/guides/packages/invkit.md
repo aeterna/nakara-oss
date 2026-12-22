@@ -50,6 +50,8 @@ Players get a personal stash; other scripts make items usable with a progress ba
 - จำไว้ถาวร รีสตาร์ตแล้วเหมือนเดิม และไม่มีคำสั่งย้ายสิทธิ์ · The choice is saved on the server and there is no command to move it.
 - จะให้ตัวละครไหนได้ของเดิม ให้ตัวนั้นเปิดตู้ก่อน · To choose, have the player open it first on the character that should keep the items.
 
+ถ้าปิดระบบหลายตัวละครภายหลัง ผู้เล่นจะกลับไปใช้ตู้เดิมของบัญชี ของในตู้ใหม่ของแต่ละตัวละครจะเปิดไม่ได้จนกว่าจะเปิดระบบกลับ · If you later turn multi-character off, the player gets the account's old stash again; items in the per-character stashes stay out of reach until you turn it back on.
+
 Qbox, ESX ตัวละครเดียว และ `scope = 'account'` ใช้ตู้เดิม · Qbox, single-character ESX and `account` scope keep their stash as before.
 
 ## เรียกใช้จากสคริปต์อื่น · Exports and events
@@ -90,9 +92,6 @@ exports.aeterna_invkit:openStash(src)
 
 **`Stashes are not available on this server` และ console มี `ox_inventory is not started; aeterna_invkit is inactive`**
 สาเหตุ: `ox_inventory` ไม่ทำงาน · Cause: it is not started. แก้: `ensure ox_inventory`
-
-**`registerUsable` คืน `false, 'no_inventory'`**
-สาเหตุ: ยังไม่มี `ox_inventory` ตอนเรียก · Cause: inventory not started yet. แก้: เริ่มก่อน หรือลงใหม่เมื่อมันเริ่ม · Start it first.
 
 **`Too far from a stash location`**
 สาเหตุ: ไม่ได้อยู่ในจุด หรือ `points` ว่าง · Cause: outside every point, or no points. แก้: ตั้ง `points` · Add points.

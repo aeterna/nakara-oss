@@ -114,6 +114,7 @@ FiveM on the original GTA V, next to **FiveM Enhanced**. This ADR writes "ESX" f
     - On ESX with `esx_multicharacter`, `aeterna_invkit` gave all characters of one account the same personal stash,
       because it refused the `:` in the identifier. Each character now gets its own. The stash that already exists stays
       with the first character that opens its personal stash afterwards; no item is moved or deleted.
+      A server that later turns multicharacter off, or runs standalone, opens that existing stash again (same account).
 
 ## Consequences
 
