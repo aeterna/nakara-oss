@@ -23,7 +23,7 @@ A modular phone shell with built-in utility apps, client KVP storage, and an app
   - **Contacts (รายชื่อผู้ติดต่อ):** Up to 100 contacts, name ≤ 40 chars, number ≤ 20 chars, stored in client KVP `aeterna_phonekit:contacts:v1`.
   - **Settings (การตั้งค่า):** Text size (Normal / Large), 24-hour clock toggle, and "Edit layout" trigger when `aeterna_layout` runs. Stored in client KVP `aeterna_phonekit:settings:v1`.
 - **App API for other resources (ระบบเชื่อมต่อแอปภายนอก):** Resources register app tiles and render server-owned UI screens using `aeterna_uikit` panel specs inside the phone frame without writing custom HTML.
-- **Opening Check (ระบบตรวจสอบสิทธิ์ก่อนเปิด):** When `Config.ask = true`, the server fires `aeterna_phonekit:asking` and allows other resources (e.g. item checks) to allow or deny opening within 1000 ms.
+- **Opening Check (ระบบตรวจสอบสิทธิ์ก่อนเปิด):** When `Config.ask = true`, the server fires `aeterna_phonekit:asking` and allows other resources (e.g. item checks) to allow or deny opening within 1000 ms. An answer that arrives after the player left is ignored.
 - **Optional `aeterna_layout` integration (รองรับการจัดวางผ่าน `aeterna_layout`):** Registers element `phone` (the held model's frame size, `scalable = true`, `hideable = false`) through local client events, allowing players to drag and scale the phone across the screen. 0.2: the element is re-added with the new size on a model switch, fold or unfold; without layout 0.2 phonekit keeps the frame inside the viewport itself and saves nothing.
 
 ### Device modes and battery (0.2) / โหมดอุปกรณ์และแบตเตอรี่

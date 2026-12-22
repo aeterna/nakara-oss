@@ -834,6 +834,36 @@ describe('aeterna_phonekit 0.2 server under the harness', function()
         assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1'))
         assert.is_nil(natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'))
     end)
+
+    it('reloads the phone when another character loads', function()
+        local api = boot()
+        api.setBattery(1, 50)
+        AeternaCore.fw.player = function() return { citizenid = 'CID2' } end
+        natives.fire('aeterna_core:fw:playerLoaded', 1)
+        assert.are.equal(100, api.battery(1))
+        assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1'))
+    end)
+
+    it('a late answer never opens the phone of a new player', function()
+        local api = bootItems()
+        local current = 's1'
+        AeternaCore.session = function() return current end
+        AeternaCore.sessionValid = function(_, s) return s == current end
+        local answer = { allow = true, devices = { { id = 'A', model = 'slab', battery = 80 } } }
+        -- dropped, and the server id reused: the check is gone
+        natives.fire_net('aeterna_phonekit:sv:open', 1)
+        rawset(_G, 'source', 1)
+        natives.fire('playerDropped')
+        rawset(_G, 'source', nil)
+        answerLast(answer)
+        assert.is_nil(api.device(1))
+        -- another session before the drop reached this resource
+        natives.fire_net('aeterna_phonekit:sv:open', 1)
+        current = 's2'
+        answerLast(answer)
+        assert.is_nil(api.device(1))
+        assert.are.equal(0, #natives.emitted('client', 'aeterna_phonekit:cl:open'))
+    end)
 end)
 
 describe('aeterna_phonekit 0.2 client under the harness', function()

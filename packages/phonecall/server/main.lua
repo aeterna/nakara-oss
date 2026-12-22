@@ -193,8 +193,19 @@ end
 -- Voice backend and calls
 --------------------------------------------------------------------------------
 
+local warnedNoEnv = false
+
+local function voiceKind()
+    if AeternaCore.env then return AeternaCore.env.voice() end
+    if not warnedNoEnv then
+        warnedNoEnv = true
+        logWarn('phonecall calls are off: update aeterna_core')
+    end
+    return 'none'
+end
+
 local backend = V.create({
-    gamename = GetConvar('gamename', ''),
+    voice = voiceKind,
     natives = {
         CreateVoiceChannel = CreateVoiceChannel,
         AddPlayerToVoiceChannel = AddPlayerToVoiceChannel,
@@ -202,7 +213,6 @@ local backend = V.create({
         SetPlayerMutedInVoiceChannel = SetPlayerMutedInVoiceChannel,
         DeleteVoiceChannel = DeleteVoiceChannel,
     },
-    resourceState = GetResourceState,
     setPlayerCall = function(src, channel) exports['pma-voice']:setPlayerCall(src, channel) end,
     channelBase = Cfg.call.channelBase,
     warn = logWarn,
@@ -810,7 +820,7 @@ AddEventHandler('playerDropped', function()
 end)
 
 AddEventHandler('onResourceStop', function(name)
-    if name == 'pma-voice' and backend.kind == 'pma' then
+    if name == 'pma-voice' and backend:name() ~= 'channels' then
         for _, call in ipairs(calls:all()) do endCall(call, 'voice_off') end
     elseif name == RES then
         for _, call in ipairs(calls:all()) do
@@ -1046,7 +1056,13 @@ AddEventHandler('aeterna_core:selftestStarted', function(runId, name, ctx)
     if not fromCore() then return end
     local pair = tracker:start(runId, name, ctx)
     if not pair then return end
+    local hasSession = type(AeternaCore.session) == 'function'
+    local sa = hasSession and AeternaCore.session(pair.a)
+    local sb = hasSession and AeternaCore.session(pair.b)
     SetTimeout(500, function()
+        if hasSession and not (AeternaCore.sessionValid(pair.a, sa) and AeternaCore.sessionValid(pair.b, sb)) then
+            return
+        end
         if tracker:active(runId, name) then selftestPair(runId, name, pair.a, pair.b) end
     end)
 end)
@@ -1062,7 +1078,7 @@ AddEventHandler('onResourceStop', function(name)
 end)
 
 local function registerSelftests()
-    local metas = T.metas(t, backend.kind)
+    local metas = T.metas(t, backend:name())
     for _, row in ipairs(T.ROWS) do
         local name, meta = row.name, metas[row.name]
         local ok, res, err = pcall(function() return exports.aeterna_core:addSelftest(name, meta) end)
@@ -1076,7 +1092,7 @@ end
 -- Start
 --------------------------------------------------------------------------------
 
-if backend.kind == 'channels' and not backend:available() then
+if AeternaCore.env and AeternaCore.env.edition() == 'enhanced' and not backend:available() then
     logWarn('phonecall voice-channel natives are missing on this server; calls are off', {})
 end
 registerTiles()
