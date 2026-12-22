@@ -27,6 +27,16 @@ test('a package with required tests not passed is not shown as a full pass', () 
   }
 });
 
+test('a package with checks not run is not green and shows the count', () => {
+  const notRun = [{ name: 'aeterna_core.a', state: 'GAP' }, { name: 'aeterna_core.b', state: 'SKIP' }];
+  for (const [lang, count, partial] of [['th', 'ไม่ได้รัน 2 ข้อ', 'บางส่วนยังไม่ทดสอบ'], ['en', '2 not run', 'partly untested']]) {
+    const skipped = table(lang, entry({ notRun, requiredPassed: ['aeterna_core.fw_player'] }));
+    assert.ok(skipped.includes('st-warn') && !skipped.includes('st-ok') && skipped.includes(`<span class="part">${count}</span>`) && !skipped.includes(partial), skipped);
+    const both = table(lang, entry({ notRun }));
+    assert.ok(both.includes(`<span class="part">${count}</span><br><span class="part">${partial}</span>`), both);
+  }
+});
+
 test('each page is in one language and lists tested versions from the evidence', () => {
   const [th, en] = [table('th', entry()), table('en', entry({ fail: 1, level: 'none' }))];
   assert.ok(!th.includes('Tested') && th.includes('ทดสอบจากคอนโซล') && th.includes('รออัปสตรีม'));
