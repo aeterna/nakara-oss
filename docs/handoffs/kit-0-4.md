@@ -33,7 +33,7 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
 None of this is started. The first two matter most to people who find the kit today.
 
 1. **Site.** `site/starter-kit/index.html` still presents 0.2.0 and the 0.3 pilot. Add 0.4 and the support table.
-2. **`pages` workflow.** Every daily run has failed since 2026-12-18: the schedule runs on `dev`, the default branch, and the
+2. **`pages` workflow.** Every daily run has failed since at least 2026-11-27: the schedule runs on `dev`, the default branch, and the
    `github-pages` environment accepts `main` only. The run on a release event starts the workflow again on `main`; the
    schedule needs the same. No `pages` run was seen on `main` after the releases of 2026-12-22, so check the release event too.
 3. **A real player** in each cell: `fw_player`, `fw_money_roundtrip`, `reward_give`, and a first-hour repayment.

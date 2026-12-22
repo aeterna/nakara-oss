@@ -15,7 +15,8 @@ on:
   # A published release changes the versions on the page without a commit.
   release:
     types: [published]
-  # A missed release event is caught by the next day's run.
+  # Releases made by our own workflows use GITHUB_TOKEN, and GitHub starts no workflow for those, so the daily run is
+  # what picks them up (tools/release-all.sh also starts this workflow when it is done).
   schedule:
     - cron: "41 3 * * *"
   workflow_dispatch:
@@ -28,11 +29,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # A release event runs on the tag, and the github-pages environment deploys from main only, so a published
-  # release starts this workflow again on main instead of deploying itself.
+  # A release event runs on the tag and the schedule runs on the default branch (dev), but the github-pages
+  # environment deploys from main only. Both start this workflow again on main instead of deploying themselves.
   redeploy:
     name: redeploy on main
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -46,7 +47,7 @@ jobs:
   # the same job that list can still be empty ("No artifacts named github-pages", 3 runs in a row on 2026-11-21).
   build:
     name: build
-    if: github.event_name != 'release'
+    if: github.event_name != 'release' && github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
