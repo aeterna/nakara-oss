@@ -6,7 +6,7 @@ follow it. A change to a released contract is a new major version of that packag
 
 | Spec | Package | Wave | Status |
 | --- | --- | --- | --- |
-| [aeterna_core](aeterna_core.md) | `packages/core` | W1 | released 0.1.0 · spec 0.2.0 · fw bridge draft 0.3.0 |
+| [aeterna_core](aeterna_core.md) | `packages/core` | W1 | released 0.1.0 · spec 0.2.0 · fw bridge draft 0.3.0 · env and session draft 0.4.0 |
 | [aeterna_uikit](aeterna_uikit.md) | `packages/uikit` | W1 | released 0.1.0 · spec 0.2.0 |
 | [aeterna_notify](aeterna_notify.md) | `packages/notify` | W2 | released 0.1.0 · spec 0.2.0 |
 | [aeterna_invkit](aeterna_invkit.md) | `packages/invkit` | W2 | released 0.1.0 · spec 0.2.0 |

@@ -10,3 +10,4 @@ Decisions for nakara-oss. Numbering starts here at 0001 and is separate from oth
 - [0006 — Starter Kit 0.3 (framework bridge, five new packages, pilot release)](0006-kit-0-3-framework-bridge-and-pilot.md) · accepted · 2026-12-05
 - [0007 — Nakara Guard (`aeterna_guard`)](0007-nakara-guard.md) · accepted · 2026-12-05
 - [0008 — Rongroi case notices in Nakara Tickets](0008-rongroi-case-notices-in-tickets.md) · accepted · 2026-12-10
+- [0009 — Starter Kit 0.4 (supported frameworks, FiveM editions, what "tested" means)](0009-supported-frameworks-editions-and-evidence.md) · proposed · 2026-12-22
