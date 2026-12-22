@@ -404,3 +404,51 @@ describe('aeterna_core fw esx adapter', function()
         assert.are.equal(250, fw.money.get(1, 'cash'))
     end)
 end)
+
+describe('aeterna_core esx adapter: whose player object is it', function()
+    local function setup(identifier, connected)
+        local player = fake_player(1)
+        player.identifier = identifier
+        local fw = load_fw({ esx = fake_esx({ player }) })
+        natives.stub('GetPlayerIdentifiers', function() return connected end)
+        return fw, player
+    end
+
+    it('does not hand out the previous player while ESX still saves them', function()
+        local fw, player = setup('char1:aaa', { 'license:bbb', 'discord:123', 'ip:10.0.0.1' })
+        assert.is_nil(fw.player(1))
+        assert.is_false(fw.ready(1))
+        assert.are.same({ false, 'no_player' }, { fw.money.add(1, 'cash', 5, 'test') })
+        assert.are.same({ false, 'no_player' }, { fw.item.add(1, 'water', 1) })
+        assert.are.equal(100, player.money.money)
+        assert.is_nil(player.inventory.water)
+    end)
+
+    it('accepts char1:<license> and license:<license> identifiers of the connected player', function()
+        local mine = { 'fivem:77', 'license2:fff', 'license:AbC', 'steam:110000a', 'ip:2001:db8::1' }
+        for _, identifier in ipairs({ 'char1:abc', 'license:abc', 'ABC', 'fff', 'steam:110000A',
+            'char2:110000a', '77', 'ip:2001:db8::1', 'char1:2001:db8::1' }) do
+            assert.is_not_nil((setup(identifier, mine)).player(1), identifier)
+        end
+        -- Nothing to compare: accepted as before.
+        assert.is_not_nil((setup('char1:abc', {})).player(1))
+        assert.is_not_nil((setup('char1:abc', nil)).player(1))
+        assert.is_not_nil((setup('', mine)).player(1))
+        assert.is_not_nil((setup(42, mine)).player(1))
+        -- A shared tail is not a match.
+        assert.is_nil((setup('char1:xabc', mine)).player(1))
+    end)
+
+    it('warns when item metadata is dropped without ox_inventory', function()
+        local fw, player = setup('char1:abc', { 'license:abc' })
+        local warns = {}
+        AeternaCore.log.warn = function(_, fields) warns[#warns + 1] = fields end
+        assert.is_true(fw.item.add(1, 'water', 1))
+        assert.are.equal(0, #warns)
+        assert.is_true(fw.item.add(1, 'water', 1, { quality = 1 }))
+        assert.is_true(fw.item.add(1, 'water', 1, { quality = 2 }))
+        assert.are.equal(1, #warns)
+        assert.are.equal('addInventoryItem.metadata', warns[1].call)
+        assert.are.equal(3, player.inventory.water)
+    end)
+end)

@@ -58,11 +58,31 @@ local function esx()
     return object
 end
 
+-- ESX keeps the old player object until its save finishes, while FiveM Enhanced already gave the server ID away.
+-- A connected identifier (without its prefix) must end xPlayer.identifier, alone or after a ':' (char1:, license:).
+-- When there is nothing to compare, the player is accepted.
+local function sameConnection(xPlayer, src)
+    local identifier = xPlayer.identifier
+    if type(identifier) ~= 'string' or identifier == '' or type(GetPlayerIdentifiers) ~= 'function' then return true end
+    local ok, list = pcall(GetPlayerIdentifiers, src)
+    if not ok or type(list) ~= 'table' then return true end
+    identifier = ':' .. identifier:lower()
+    local compared = false
+    for _, value in ipairs(list) do
+        local rest = type(value) == 'string' and value:match(':(.+)$')
+        if rest then
+            if identifier:sub(-#rest - 1) == ':' .. rest:lower() then return true end
+            compared = true
+        end
+    end
+    return not compared
+end
+
 local function playerOf(ESX, src)
     if not callable(ESX.GetPlayerFromId) then return nil, 'framework' end
     local ok, xPlayer = pcall(ESX.GetPlayerFromId, src)
     if not ok then return nil, fail('GetPlayerFromId', xPlayer) end
-    if type(xPlayer) ~= 'table' then return nil, 'no_player' end
+    if type(xPlayer) ~= 'table' or not sameConnection(xPlayer, src) then return nil, 'no_player' end
     return xPlayer
 end
 
@@ -268,6 +288,7 @@ function Adapter.itemAdd(src, name, count, metadata)
     local okAdd, added = pcall(xPlayer.addInventoryItem, name, count)
     if not okAdd then return false, fail('addInventoryItem', added) end
     if added == false then return false, 'framework' end
+    if metadata ~= nil then fail('addInventoryItem.metadata', 'metadata dropped: it needs ox_inventory') end
     return true
 end
 
