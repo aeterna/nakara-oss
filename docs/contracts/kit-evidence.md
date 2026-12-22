@@ -107,5 +107,8 @@ For each package and cell:
 **CI check.** It fails when a file breaks this contract, when `level` is not what the rule gives, or when a table on the
 site or in the kit README differs from what the files produce.
 
+The two site pages (`site/starter-kit/` in Thai, `site/en/starter-kit/` in English) get a shorter table from the same cell
+result: dates and builds go in one line below it, and test names and not-run counts stay in the kit README.
+
 **Never in the file:** a player's name or identifier, a server name, an IP address, a license key, a log line or a row's
 `detail` text. An outside server is recorded only as `"source": "outside"`.

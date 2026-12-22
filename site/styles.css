@@ -292,4 +292,6 @@ footer{margin-top:112px;border-top:1px solid var(--line);padding-block:28px 40px
 @media (max-width:880px){ .article{padding-block:48px 0} }
 .article h1,.lede,.prose p,.prose li,.prose td,.prose th,.prose h2,.prose h3,.callout{overflow-wrap:anywhere}
 .prose code{overflow-wrap:anywhere;word-break:break-word}
+.prose .kit-support th,.prose .kit-support td{overflow-wrap:normal;min-width:9em}
+.prose .kit-support code,.prose .kit-support .part{white-space:nowrap}
 
