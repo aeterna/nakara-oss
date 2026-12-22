@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.3.0-pilot.1 - 2026-12-22
+
+- `doctor --target enhanced [folder]`: checks what stops a FiveM Legacy server from moving to FiveM Enhanced (`docs/doctor.md`). Nothing changes in `doctor` without `--target`.
+
 ## 0.2.0 - 2026-12-18
 
 First stable release since 0.1.2. It holds everything in `0.2.0-pilot.1` below, plus what is listed here.

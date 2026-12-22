@@ -4,7 +4,9 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
 
 ## State
 
-- Versions are bumped for `0.4.0-pilot.1` (17 resources; the kit zip needs every package from one commit). Nothing is released.
+- **Released 2026-12-22**: 18 releases from `main` `1a373d79` (17 resources and `aeterna-starter-kit@0.4.0-pilot.1`), after PR #171
+  into `dev` and promotion PR #172. Commit, checksum and attestation were checked for all 18, and every recipe URL answers.
+- The owner reviewed the guides and changelogs before the promotion.
 - Tested from the console on real servers, commit `a6ac6fd`, 0 failures and 0 script errors in each:
 
 | Cell | Server | PASS | SKIP | GAP | MOCK |
@@ -26,11 +28,19 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
 - FXServer for FiveM Legacy quits when stdin is closed (`docker run -d -i`) and leaves the `gamename` convar unset.
 - The Legacy image `game-server-fxserver-legacy:38435` was built on the test host from the base of the Enhanced image.
 
-## Owner
+## Open work
 
-1. Review the guides in `docs/guides/packages/` (public text, no pictures yet) and the "Read before you update" part of
-   `kits/starter/CHANGELOG.md`.
-2. Promote `dev` to `main`, then `tools/release-all.sh`. Until the releases exist, the recipe URLs on `main` do not download.
+1. **Promote and release.** The site page for 0.4, the `pages` fix, `fivem-devkit` 0.3.0-pilot.1 and the new
+   `tools/release-all.sh` reach users when `dev` is promoted to `main`. The owner then runs
+   `bash tools/release-all.sh --only devkit`; a full run would stop, because the kit packages exist on an older commit.
+2. **Watch the first daily `pages` run** after this lands on `dev`: it should start a second run on `main` and end green.
+   Every daily run had failed since at least 2026-11-27, because the schedule runs on `dev` and the `github-pages` environment
+   accepts `main` only. Releases made by our own workflows start no `pages` run (GitHub ignores `GITHUB_TOKEN` events), so
+   `release-all.sh` starts one at the end.
+3. **A real player** in each cell: `fw_player`, `fw_money_roundtrip`, `reward_give`, and a first-hour repayment.
+4. **Guides** for `aeterna_guard` and `aeterna_thai`, and pictures for all of them. The owner reviews each picture.
+5. **`esx-gta5enhanced`**, when ESX runs on Lua 5.5. **Garage and the vehicle bridge** are planned for Kit 0.5 and wait for
+   the owner's word.
 
 ## Known limits
 
@@ -44,3 +54,5 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
 - Engineers: `aeterna-delegate` runs (trailers `Delegated-Run`), then, after every quota engine ran out, agent engineers the
   owner approved on 2026-12-22 (trailers `Exempt: Pik-approved agent engineer`). Review by another model in three parts; its
   findings are fixed in the commits after `a94e1e7`.
+- 2026-12-22, close: the release script stopped after 5 of 18 for a reason that was not found, and the second run finished the
+  rest. The local worktrees and branches of this work were backed up and removed.
