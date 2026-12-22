@@ -126,7 +126,10 @@ end
 -- it, and a nil answer, a raise or false means the inventory is not there yet).
 local function canReceive(src)
     if not oxStarted() then return true end
-    local ok, inv = pcall(function() return exports.ox_inventory:GetInventory(src) end)
+    -- ox_inventory keys inventories by number; callers may pass a numeric string.
+    local id = tonumber(src)
+    if not id then return false end
+    local ok, inv = pcall(function() return exports.ox_inventory:GetInventory(id) end)
     return ok and type(inv) == 'table'
 end
 

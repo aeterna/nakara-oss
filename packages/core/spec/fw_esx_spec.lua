@@ -362,6 +362,18 @@ describe('aeterna_core fw esx adapter', function()
         assert.is_true(fwNoOx.ready(1))
     end)
 
+    it('accepts a numeric string source with ox_inventory', function()
+        -- ox_inventory keys inventories by number, so the adapter must hand it a number.
+        local fw = load_fw({
+            esx = fake_esx({ [1] = fake_player(1) }),
+            started = { 'ox_inventory' },
+            ox = { GetInventory = function(src) return type(src) == 'number' and {} or nil end },
+        })
+        assert.is_true(fw.ready('1'))
+        assert.are.same({ true }, { fw.money.add('1', 'cash', 5) })
+        assert.is_false(fw.ready('abc')) -- not a number: not ready, no raise
+    end)
+
     it('does not touch cash while the ox inventory is missing', function()
         local player = fake_player(1)
         local esxCalls = 0

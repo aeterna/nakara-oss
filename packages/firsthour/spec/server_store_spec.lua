@@ -392,7 +392,7 @@ describe('aeterna_firsthour server storage', function()
 
         it('repairs a reward that failed on an old core after core is updated', function()
             local record = freshRecord()
-            _G.AeternaCore.fw.ready = function() return false end
+            _G.AeternaCore.fw.ready = function() error('no fw_ready export') end
             local moneyCalls = 0
             _G.AeternaCore.fw.money.add = function()
                 moneyCalls = moneyCalls + 1
@@ -414,6 +414,33 @@ describe('aeterna_firsthour server storage', function()
             assert.are.equal(2, moneyCalls)
             assert.are.equal(2, record.rewardRev.s1)
             assert.are.equal('given', record.rewarded.s1)
+        end)
+
+        it('never pays twice when a reward was given while the player was not ready', function()
+            local record = freshRecord()
+            local moneyCalls = 0
+            -- A fixed core that is not ready yet still reports readiness, so the reward keeps revision 2.
+            _G.AeternaCore.fw.ready = function() return false end
+            _G.AeternaCore.fw.money.add = function()
+                moneyCalls = moneyCalls + 1
+                return true
+            end
+            _G.AeternaCore.fw.item.add = function() return false, 'framework' end
+            local reward = {
+                money = { account = 'bank', amount = 500 },
+                items = { { name = 'water', count = 1 } },
+            }
+
+            local status = FirsthourReward.give(7, 'cid:ABC123', record, 's1', reward, function() end)
+            assert.are.equal('failed:framework', status)
+            assert.are.equal(2, record.rewardRev.s1)
+            assert.are.equal(1, moneyCalls)
+
+            -- The money was already paid; a later repair on the ready core must leave it alone.
+            _G.AeternaCore.fw.ready = function() return true end
+            assert.is_nil(FirsthourReward.repair(7, 'cid:ABC123', record, 's1', reward, function() end))
+            assert.are.equal(1, moneyCalls)
+            assert.are.equal('failed:framework', record.rewarded.s1)
         end)
 
         it('pays only the money part when it repairs and never the items', function()

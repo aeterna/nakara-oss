@@ -25,13 +25,18 @@ local function callable(value)
     return type(mt) == 'table' and mt.__call ~= nil
 end
 
--- True when the RUNNING core can receive money/items for this player right now: AeternaCore.fw.ready exists and
--- answers true. An old core has no fw_ready export, so the wrapper raises and this returns false.
-local function bridgeFixed(src)
+-- The RUNNING core can report readiness when AeternaCore.fw.ready is callable and the call does not raise, whatever
+-- it answers. An old core has no fw_ready export, so the wrapper raises. Returns reportable, ready.
+local function bridgeCall(src)
     local fw = type(AeternaCore) == 'table' and AeternaCore.fw or nil
-    if type(fw) ~= 'table' or not callable(fw.ready) then return false end
-    local ok, ready = pcall(fw.ready, src)
-    return ok and ready == true
+    if type(fw) ~= 'table' or not callable(fw.ready) then return false, false end
+    return pcall(fw.ready, src)
+end
+
+-- True when the RUNNING core is the fixed one, even when the player is not ready: the readiness call answers at
+-- all. A reward given on such a core marks revision 2, so a later repair never pays its money a second time.
+local function bridgeFixed(src)
+    return (bridgeCall(src))
 end
 
 local function hasReward(reward)
@@ -98,16 +103,17 @@ function M.give(src, who, record, id, reward, save)
     return status
 end
 
--- True when this player can be paid by the running core right now; a caller that has nothing to pay still needs
--- the answer to be true before it acts.
+-- True when this player can be paid by the running core right now: the core reports readiness and also answers
+-- true. A caller that has nothing to pay still needs this answer before it acts.
 function M.ready(src)
-    return bridgeFixed(src)
+    local ok, ready = bridgeCall(src)
+    return ok and ready == true
 end
 
 -- Repair a reward that failed only because the framework bridge was broken before the fix (§ Reward).
 -- Pays only the money part: items may already have been given with ox_inventory, so they are never re-given.
 function M.repair(src, who, record, id, reward, save)
-    if not bridgeFixed(src) then return nil end
+    if not M.ready(src) then return nil end
     if type(reward) ~= 'table' or type(reward.money) ~= 'table' then return nil end
     if not FirsthourProgress.beginRepair(record, id) then return nil end
     if type(save) == 'function' then save(who, record) end

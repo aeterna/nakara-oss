@@ -57,7 +57,8 @@ function Adapter.ready(src)
     local player = playerObject(src)
     if not player then return false end
     if not oxStarted() then return true end
-    local ok, inv = pcall(function() return exports.ox_inventory:GetInventory(src) end)
+    -- ox_inventory keys inventories by number; playerObject accepted the source only as a number.
+    local ok, inv = pcall(function() return exports.ox_inventory:GetInventory(tonumber(src)) end)
     return ok and type(inv) == 'table'
 end
 
