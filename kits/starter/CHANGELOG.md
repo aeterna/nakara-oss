@@ -3,6 +3,30 @@
 The kit as a whole. Each package keeps its own changelog in `packages/<name>/CHANGELOG.md`.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.0-pilot.1] - 2026-12-22
+
+Pilot pre-release. Supports ESX 1.16 and Qbox 1.24 (older ESX 1.3 to 1.15 and Qbox 1.23 are compatible), on FiveM
+Enhanced and FiveM Legacy; ESX on Enhanced waits for an ESX release that runs on Lua 5.5
+([ADR 0009](../../docs/adr/0009-supported-frameworks-editions-and-evidence.md)). Update every package together:
+`aeterna_phonecall` needs `aeterna_core` 0.4. Details are in each package's changelog.
+
+### Read before you update
+
+- **ESX with several characters:** each character now gets its own personal stash. The shared one stays with the first
+  character that opens its stash after the update (`aeterna_invkit`).
+- **Players stuck in the first-hour path** at "Open your checklist" can go on (`aeterna_firsthour`).
+
+### Added
+
+- A support table that is built from test reports, for each package, framework and FiveM edition
+  ([README.md](README.md#pilot)).
+- A guide for every package in [docs/guides/packages](../../docs/guides/packages/).
+- Hunger and thirst on ESX. Edition, voice and session helpers in `aeterna_core`.
+
+### Changed
+
+- The ESX recipe targets FiveM Legacy, and stops `esx_loadingscreen` because `aeterna_loading` is the loading screen.
+
 ## [0.3.0-pilot.1] - 2026-12-06
 
 Pilot pre-release (ADR 0006 decision 11). Versions: the twelve 0.2 packages are `0.3.0-pilot.1`, the five new

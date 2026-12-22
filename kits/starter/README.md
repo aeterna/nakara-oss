@@ -1,32 +1,32 @@
 # AETERNA Starter Kit
 
-ชุดพื้นฐาน 17 ตัว (0.3) สำหรับเปิดเซิร์ฟ FiveM ของตัวเอง ใช้แยกทีละตัวหรือลงทั้งชุดก็ได้ · Seventeen base resources (0.3) for running your own FiveM server. Use one or use them all.
+ชุดพื้นฐาน 17 ตัว (0.4) สำหรับเปิดเซิร์ฟ FiveM ของตัวเอง ใช้แยกทีละตัวหรือลงทั้งชุดก็ได้ · Seventeen base resources (0.4) for running your own FiveM server. Use one or use them all.
 
 | Resource | Version | ไทย | English |
 | --- | --- | --- | --- |
-| `aeterna_core` | 0.3.0-pilot.3 | ฐานร่วม: focus, ภาษา, เวลา, ที่เก็บข้อมูล, ทะเบียน self-test | Shared base: focus, locale, time, storage, self-test registry |
-| `aeterna_uikit` | 0.3.0-pilot.1 | panel, confirm, input, progress, skill check, เมนู | Panels, prompts, progress, skill check, menu |
-| `aeterna_notify` | 0.3.0-pilot.1 | toast, ประกาศ, ข้อความต้อนรับ | Toasts, announcements, message of the day |
-| `aeterna_layout` | 0.3.0-pilot.1 | ให้ผู้เล่นลากและย่อขยาย UI | Lets players move and scale the UI |
-| `aeterna_hudkit` | 0.3.0-pilot.1 | แถบสถานะ, รถ, ถนน, มินิแมป, ตัวบอกเสียงพูด (ถ้ามี `pma-voice`) | Status bars, vehicle, street, minimap, voice indicator (with `pma-voice`) |
-| `aeterna_phonekit` | 0.3.0-pilot.1 | โทรศัพท์และ API ให้เพิ่มแอป | Phone shell and an app API |
-| `aeterna_invkit` | 0.3.0-pilot.1 | stash ส่วนตัวและการใช้ไอเทมบน `ox_inventory` | Personal stash and item use on `ox_inventory` |
-| `aeterna_radial` | 0.3.0-pilot.1 | เมนูวงกลมที่ resource อื่นเพิ่มช่องได้ | A radial menu other resources add slots to |
-| `aeterna_loading` | 0.3.0-pilot.1 | หน้าโหลดที่บอกขั้นตอนโหลดจริง | A loading screen that shows the real loading stages |
-| `aeterna_testkit` | 0.3.0-pilot.1 | เมนูทดสอบในเกม รัน self-test ทุกตัวและเขียนรายงาน | In-game test menu that runs every self-test and writes a report |
-| `aeterna_phonecall` | 0.3.0-pilot.1 | เบอร์โทร ข้อความ และโทรด้วยเสียง (ใช้ `pma-voice` บน Legacy) | Phone numbers, SMS and voice calls (`pma-voice` on Legacy) |
-| `aeterna_camera` | 0.3.0-pilot.1 | แอปกล้องและแกลเลอรี (ถ่ายรูปเมื่อมี `screenshot-basic`) | Camera and gallery apps (photos need `screenshot-basic`) |
-| `aeterna_firsthour` | 0.1.0-pilot.2 | เส้นทางชั่วโมงแรกสำหรับผู้เล่นใหม่: ขั้นตอน คำใบ้ และรางวัลเล็ก ๆ | First-hour path for new players: steps, hints and a small reward |
-| `aeterna_thai` | 0.1.0-pilot.1 | ฟอนต์ไทยสำหรับหน้า NUI และตัวตัดคำไทย | Thai fonts for NUI pages and a Thai word breaker |
-| `aeterna_guard` | 0.2.0 | รูปแบบป้องกันฝั่งเซิร์ฟเวอร์ เริ่มที่ observe ([ไม่ใช่ระบบกันโกง](../../docs/guard-is-not-an-anticheat.md)) | Server-side protection patterns; starts in observe ([not an anticheat](../../docs/guard-is-not-an-anticheat.md)) |
-| `aeterna_gate` | 0.1.0-pilot.1 | ไวต์ลิสต์ด้วยใบสมัคร Discord (ต้องมี `nakara_tickets`) | Whitelist by Discord application (needs `nakara_tickets`) |
-| `aeterna_pulse` | 0.1.0-pilot.1 | สถิติการกลับมาเล่น ส่งให้ Tickets (ต้องมี `nakara_tickets`) | Play-session retention events sent to Tickets (needs `nakara_tickets`) |
+| `aeterna_core` | 0.4.0-pilot.1 | ฐานร่วม: focus, ภาษา, เวลา, ที่เก็บข้อมูล, ทะเบียน self-test | Shared base: focus, locale, time, storage, self-test registry |
+| `aeterna_uikit` | 0.4.0-pilot.1 | panel, confirm, input, progress, skill check, เมนู | Panels, prompts, progress, skill check, menu |
+| `aeterna_notify` | 0.4.0-pilot.1 | toast, ประกาศ, ข้อความต้อนรับ | Toasts, announcements, message of the day |
+| `aeterna_layout` | 0.4.0-pilot.1 | ให้ผู้เล่นลากและย่อขยาย UI | Lets players move and scale the UI |
+| `aeterna_hudkit` | 0.4.0-pilot.1 | แถบสถานะ, รถ, ถนน, มินิแมป, ตัวบอกเสียงพูด (ถ้ามี `pma-voice`) | Status bars, vehicle, street, minimap, voice indicator (with `pma-voice`) |
+| `aeterna_phonekit` | 0.4.0-pilot.1 | โทรศัพท์และ API ให้เพิ่มแอป | Phone shell and an app API |
+| `aeterna_invkit` | 0.4.0-pilot.1 | stash ส่วนตัวและการใช้ไอเทมบน `ox_inventory` | Personal stash and item use on `ox_inventory` |
+| `aeterna_radial` | 0.4.0-pilot.1 | เมนูวงกลมที่ resource อื่นเพิ่มช่องได้ | A radial menu other resources add slots to |
+| `aeterna_loading` | 0.4.0-pilot.1 | หน้าโหลดที่บอกขั้นตอนโหลดจริง | A loading screen that shows the real loading stages |
+| `aeterna_testkit` | 0.4.0-pilot.1 | เมนูทดสอบในเกม รัน self-test ทุกตัวและเขียนรายงาน | In-game test menu that runs every self-test and writes a report |
+| `aeterna_phonecall` | 0.4.0-pilot.1 | เบอร์โทร ข้อความ และโทรด้วยเสียง (ใช้ `pma-voice` บน Legacy) | Phone numbers, SMS and voice calls (`pma-voice` on Legacy) |
+| `aeterna_camera` | 0.4.0-pilot.1 | แอปกล้องและแกลเลอรี (ถ่ายรูปเมื่อมี `screenshot-basic`) | Camera and gallery apps (photos need `screenshot-basic`) |
+| `aeterna_firsthour` | 0.2.0-pilot.1 | เส้นทางชั่วโมงแรกสำหรับผู้เล่นใหม่: ขั้นตอน คำใบ้ และรางวัลเล็ก ๆ | First-hour path for new players: steps, hints and a small reward |
+| `aeterna_thai` | 0.1.0-pilot.2 | ฟอนต์ไทยสำหรับหน้า NUI และตัวตัดคำไทย | Thai fonts for NUI pages and a Thai word breaker |
+| `aeterna_guard` | 0.2.1 | รูปแบบป้องกันฝั่งเซิร์ฟเวอร์ เริ่มที่ observe ([ไม่ใช่ระบบกันโกง](../../docs/guard-is-not-an-anticheat.md)) | Server-side protection patterns; starts in observe ([not an anticheat](../../docs/guard-is-not-an-anticheat.md)) |
+| `aeterna_gate` | 0.1.0-pilot.2 | ไวต์ลิสต์ด้วยใบสมัคร Discord (ต้องมี `nakara_tickets`) | Whitelist by Discord application (needs `nakara_tickets`) |
+| `aeterna_pulse` | 0.1.0-pilot.2 | สถิติการกลับมาเล่น ส่งให้ Tickets (ต้องมี `nakara_tickets`) | Play-session retention events sent to Tickets (needs `nakara_tickets`) |
 
 ตัวเสริมที่ไม่บังคับ · Optional: `ox_inventory` (`aeterna_invkit`), `pma-voice` (`aeterna_phonecall`, ตัวบอกเสียงของ `aeterna_hudkit`), `screenshot-basic` (`aeterna_camera`), `nakara_tickets` (`aeterna_gate`, `aeterna_pulse`; pair it first). ถ้าไม่มี ฟีเจอร์ที่ต้องใช้จะบอกว่าใช้ไม่ได้ · Without them, the feature that needs them reports itself unavailable.
 
 ## Pilot
 
-0.3 ออกเป็น pilot (pre-release) โดยยังไม่ได้ทดสอบสดครบทุกแบบ ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) ข้อ 11) · 0.3 is released as a pilot (pre-release) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11).
+0.4 ออกเป็น pilot (pre-release) โดยยังไม่ได้ทดสอบสดครบทุกแบบ ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) ข้อ 11) · 0.4 is released as a pilot (pre-release) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11).
 
 - แจ้งปัญหาด้วยแบบฟอร์ม [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) · ช่องโหว่แจ้งผ่าน [SECURITY.md](../../SECURITY.md) เท่านั้น · Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; report a vulnerability only through [SECURITY.md](../../SECURITY.md).
 - ปัญหาที่ทำให้เซิร์ฟเปิดไม่ขึ้นหรือข้อมูลหาย แก้ในวันเดียวกัน ที่เหลือเข้า `pilot.N` ถัดไป · A report that stops a server from starting or loses data is fixed the same day; other breakage goes into the next `pilot.N`.
@@ -37,23 +37,23 @@
 <!-- kit-evidence:start -->
 | Resource | Qbox · Enhanced (`qbox-gta5enhanced`) | ESX · Enhanced (`esx-gta5enhanced`) | Qbox · Legacy (`qbox-gta5`) | ESX · Legacy (`esx-gta5`) |
 | --- | --- | --- | --- | --- |
-| `aeterna_core` 0.3.0-pilot.3 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_uikit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_notify` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_layout` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_hudkit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_phonekit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_invkit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_radial` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_phonecall` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_camera` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_loading` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_firsthour` 0.1.0-pilot.2 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_guard` 0.2.0 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_thai` 0.1.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_testkit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_gate` 0.1.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_pulse` 0.1.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_core` 0.4.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_uikit` 0.4.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_notify` 0.4.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_layout` 0.4.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_hudkit` 0.4.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_phonekit` 0.4.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_invkit` 0.4.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_radial` 0.4.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_phonecall` 0.4.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_camera` 0.4.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_loading` 0.4.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_firsthour` 0.2.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_guard` 0.2.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_thai` 0.1.0-pilot.2 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_testkit` 0.4.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_gate` 0.1.0-pilot.2 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_pulse` 0.1.0-pilot.2 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
 <!-- kit-evidence:end -->
 
 #### บันทึกการทดสอบ 2026-12-06 · 2026-12-06 record
@@ -94,17 +94,20 @@ Runs: Qbox F9 `r1-maum` and console `r1-le4g`, ESX console `r1-bg5n`, all on `de
 
 ## ติดตั้ง · Install
 
-1. ดาวน์โหลด `aeterna-starter-kit-0.3.0-pilot.1.zip` จาก [Releases](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.3.0-pilot.1) แล้วแตกลง `resources/` (ได้โฟลเดอร์ `resources/[aeterna_kit]/` ที่มี resource ทั้ง 17 ตัวกับ `resources.cfg`) · Download `aeterna-starter-kit-0.3.0-pilot.1.zip` from [Releases](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.3.0-pilot.1) and unpack it into `resources/` (you get `resources/[aeterna_kit]/` with all 17 resources plus `resources.cfg`). หรือโหลดทีละตัวจาก [Releases](https://github.com/aeterna/nakara-oss/releases?q=aeterna_) แล้วแตกลง `resources/[aeterna_kit]/` · Or download the packages one by one and unpack them into `resources/[aeterna_kit]/`.
+1. ดาวน์โหลด `aeterna-starter-kit-0.4.0-pilot.1.zip` จาก [Releases](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.4.0-pilot.1) แล้วแตกลง `resources/` (ได้โฟลเดอร์ `resources/[aeterna_kit]/` ที่มี resource ทั้ง 17 ตัวกับ `resources.cfg`) · Download `aeterna-starter-kit-0.4.0-pilot.1.zip` from [Releases](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.4.0-pilot.1) and unpack it into `resources/` (you get `resources/[aeterna_kit]/` with all 17 resources plus `resources.cfg`). หรือโหลดทีละตัวจาก [Releases](https://github.com/aeterna/nakara-oss/releases?q=aeterna_) แล้วแตกลง `resources/[aeterna_kit]/` · Or download the packages one by one and unpack them into `resources/[aeterna_kit]/`.
 2. คัดลอกเนื้อหา [`resources.cfg`](resources.cfg) ลง `server.cfg` ต่อจาก framework · Copy the contents of [`resources.cfg`](resources.cfg) into `server.cfg`, after your framework.
 3. รีสตาร์ตเซิร์ฟ เข้าเกมด้วยบัญชีที่มี ACE `aeterna.testkit.run` กด F9 แล้วเลือก Run all ทุกแถวควรผ่านหรือข้าม · Restart, join as an account with ACE `aeterna.testkit.run`, press F9 and choose Run all. Every row should pass or skip.
 
 ## เฟรมเวิร์ก · Framework support
 
-0.3 ทำงานได้ทั้งหลัง `qbx_core` และ `es_extended` (ESX Legacy 1.16.x) โดยเลือกผ่าน `AeternaCore.fw` (ADR 0006) · 0.3 works after either `qbx_core` or `es_extended` (ESX Legacy 1.16.x), picked through `AeternaCore.fw` (ADR 0006).
+| | FiveM Enhanced | FiveM Legacy |
+| --- | --- | --- |
+| Qbox (`qbx_core`) 1.24 ขึ้นไป · and later | รองรับ · Supported | รองรับ · Supported |
+| ESX (`es_extended`) 1.16 ขึ้นไป · and later | รอ ESX รุ่นที่รันบน Lua 5.5 ได้ · Waits for an ESX release that runs on Lua 5.5 | รองรับ · Supported |
 
-อัปเกรดจาก 0.2 · Upgrading from 0.2: เซิร์ฟเวอร์ Qbox ไม่ต้องแก้ config; แพ็กเกจที่ใช้ `AeternaCore.fw` ต้องมี `aeterna_core` 0.3 · A Qbox server needs no config change; packages that use `AeternaCore.fw` need `aeterna_core` 0.3 (ADR 0006 decision 12).
+Qbox 1.23 และ ESX 1.3 ถึง 1.15 ใช้ได้ แต่ตรวจกับซอร์สเท่านั้น · Qbox 1.23 and ESX 1.3 to 1.15 are compatible, checked against their source only. ไม่รองรับ QBCore · QBCore is not supported. ("รองรับ" คือสิ่งที่เราตั้งใจแก้ให้ใช้ได้ ส่วนอะไรทดสอบแล้วดูในตารางข้างบน · "Supported" is what we fix; what was tested is in the table above.)
 
-ESX Legacy 1.16.4 ต้องรันบน FXServer b177 เพราะ ESX 1.16.4 ใช้ไม่ได้บน Lua 5.5 (b180+) · ESX Legacy 1.16.4 needs FXServer b177, because it fails on Lua 5.5 (b180+).
+อัปเดตทุกแพ็กเกจพร้อมกัน และอ่านหัวข้อ "Read before you update" ใน [CHANGELOG](CHANGELOG.md) ก่อน · Update every package together, and read "Read before you update" in the [CHANGELOG](CHANGELOG.md) first.
 
 ## ปุ่มตั้งต้น · Default keys
 
@@ -113,5 +116,7 @@ F5 เมนู · M โทรศัพท์ · F3 เมนูวง (คี�
 ผู้เล่นเปลี่ยนปุ่มเองได้ที่ Settings → Key Bindings → FiveM เจ้าของเซิร์ฟเปลี่ยนหรือปิดค่าตั้งต้นด้วย `setr aeterna_keys` (ดู [`resources.cfg`](resources.cfg)) · Players rebind in Settings → Key Bindings → FiveM; owners change or turn the defaults off with `setr aeterna_keys` (see [`resources.cfg`](resources.cfg)).
 
 ธีมสำเร็จรูป · Theme presets: `setr aeterna_theme_preset asphalt|paper|night-market`
+
+คู่มือทีละแพ็กเกจ · One guide per package: [docs/guides/packages](../../docs/guides/packages/)
 
 คู่มือเต็ม: [ไทย](../../docs/guides/starter-kit.th.md) · Full guide: [English](../../docs/guides/starter-kit.en.md) · [CHANGELOG](CHANGELOG.md)

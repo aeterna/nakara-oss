@@ -1,17 +1,17 @@
-name: Pilot bug (Starter Kit 0.3)
-description: Something in a Starter Kit 0.3 pilot release (-pilot.N) does not work
+name: Pilot bug (Starter Kit)
+description: Something in a Starter Kit pilot release (-pilot.N) does not work
 title: "[pilot] "
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Starter Kit 0.3 is released as a pilot without a full live test (ADR 0006 decision 11).
+        Starter Kit is released as a pilot without a full live test (ADR 0006 decision 11).
         A report that stops a server from starting or loses data is fixed the same day; other breakage on a
         supported framework goes into the next `pilot.N`. **A vulnerability goes through SECURITY.md, never here.**
   - type: input
     id: package
-    attributes: { label: Package and version, placeholder: "aeterna_core 0.3.0-pilot.1" }
+    attributes: { label: Package and version, placeholder: "aeterna_core 0.4.0-pilot.1" }
     validations: { required: true }
   - type: dropdown
     id: impact

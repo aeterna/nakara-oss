@@ -200,7 +200,7 @@ for (const fw of FRAMEWORKS) {
     assert.doesNotMatch(recipe, /aeternaKitVersion:/);
     assert.doesNotMatch(recipe, /__AETERNA_KIT_VERSION__/);
     assert.doesNotMatch(recipe, /"action":\s*"replace_string"/);
-    assert.match(recipe, /0\.3\.0-pilot\.1/);
+    assert.match(recipe, /^version: 0\.4\.0-pilot\.1$/m);
     assert.doesNotMatch(readCfg(fw), /__AETERNA_KIT_VERSION__/);
   });
 
@@ -342,16 +342,16 @@ test('esx: server.cfg grants es_extended its console permissions and ensures [co
   assert.ok(esExt >= 0 && core > esExt, 'ensure [core] must come after ensure es_extended');
 });
 
-test('esx: states the FXServer b177 requirement for ESX 1.16.4', () => {
-  assert.match(readRecipe('esx'), /b177/);
+test('esx: states the FiveM Legacy 38435 requirement for ESX 1.16.4', () => {
+  assert.match(readRecipe('esx'), /FiveM Legacy 38435/);
   assert.match(readRecipe('esx'), /1\.16\.4/);
-  assert.match(readCfg('esx'), /b177/);
+  assert.match(readCfg('esx'), /FiveM Legacy \(build 38435\)/);
 });
 
-test('README: qbox requires b180, ESX stays on b177, and the P3 smoke is measured', () => {
+test('README: qbox requires b180, ESX on FiveM Legacy, and the P3 smoke is measured', () => {
   const readme = readFileSync(path.join(RECIPES, 'README.md'), 'utf8');
   assert.match(readme, /b180/);
-  assert.match(readme, /b177/);
+  assert.match(readme, /FiveM Legacy\*\*, build \*\*38435/);
   assert.match(readme, /esx_lib table\/shared\.lua:116/);
   assert.match(readme, /shared\/modules\/debug\.lua:21/);
   assert.match(readme, /server\/modules\/vehicle\/types\.lua:172/);

@@ -1,6 +1,6 @@
-# txAdmin recipes: Qbox and ESX with the AETERNA Starter Kit 0.3
+# txAdmin recipes: Qbox and ESX with the AETERNA Starter Kit 0.4
 
-Two txAdmin custom recipes that install a supported framework, the AETERNA Starter Kit 0.3 pilot and
+Two txAdmin custom recipes that install a supported framework, the AETERNA Starter Kit 0.4 pilot and
 `nakara_cargen_fix`, with every download pinned to a release tag or commit. Each recipe keeps its txAdmin `server.cfg`
 template next to `recipe.yaml`.
 
@@ -14,7 +14,8 @@ template next to `recipe.yaml`.
 - txAdmin with a MySQL/MariaDB database. The recipe runs `connect_database` and imports the framework SQL.
 - **Qbox recipe:** FXServer **b180** (Lua 5.5). The FiveM client refuses b177 servers as an outdated version since
   2026-12.
-- **ESX recipe:** FXServer **b177** until upstream ESX fixes Lua 5.5. ESX Legacy 1.16.4 still fails on b180 in
+- **ESX recipe:** FXServer for **FiveM Legacy**, build **38435**. Not FiveM Enhanced yet: the client refuses b177, and on
+  b180 (Lua 5.5) ESX Legacy 1.16.4 fails in
   `esx_lib table/shared.lua:116`, `shared/modules/debug.lua:21` and `server/modules/vehicle/types.lua:172`; the
   recipe waits for an upstream ESX release that runs on Lua 5.5 (b180).
 - **Qbox on b180:** `ox_inventory` release 2.48.2 still fails at `modules/bridge/qbx/server.lua:74` (assign to
@@ -30,7 +31,7 @@ template next to `recipe.yaml`.
 
 ## Measured
 
-The P3 smoke 2026-12-06 on b177 installed the ESX recipe, started every kit package and logged `[fatal] 0`.
+Kit 0.3: the P3 smoke 2026-12-06 on b177 installed the ESX recipe, started every kit package and logged `[fatal] 0`.
 P3 smoke 2026-12-06 on b180: every kit package started, [fatal] 0, testkit FAIL 0 (Qbox recipe).
 
 ## Install
@@ -59,8 +60,7 @@ The ESX recipe stops `esx_loadingscreen`: `aeterna_loading` is the one loading s
 ## Versions
 
 Every download in a `recipe.yaml` is pinned to its own release tag; release tags are `<resource>@<version>`. The
-0.3 packages are pinned at `0.3.0-pilot.1`, and packages new in 0.3 (`aeterna_firsthour`, `aeterna_thai`,
-`aeterna_guard`, `aeterna_gate`, `aeterna_pulse`) at `0.1.0-pilot.1`. The kit version is a comment at the top of each
+versions differ per package; both recipes pin the same ones. The kit version is a comment at the top of each
 `recipe.yaml`; bump that comment and every matching URL together. `cfx-server-data`, `qbx_idcard` and
 `MugShotBase64` have no release tags, so they are pinned to a commit. The `ox_inventory` bridge overwrites are pinned
 to the upstream commit that carries the Lua 5.5 fix.

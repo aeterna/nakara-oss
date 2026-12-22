@@ -4,6 +4,18 @@ All notable changes to `aeterna_testkit` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0-pilot.1] - 2026-12-22
+
+### Changed
+
+- Reports use `aeterna_testkit.report/2`: they say which FiveM edition and framework version ran, and whether the run was
+  complete.
+
+### Fixed
+
+- A new player with the same server ID gets no role, menu or invite from an old run.
+- `nui_callback_strict_mode` is on, as FiveM Enhanced expects for a resource with a page.
+
 ## [0.3.0-pilot.1] - 2026-12-06
 
 - Role-A eye cards now count down `Config.eye.watchSeconds` (Next or Enter sends early) and one review card takes a single Pass for every look at the end of the run, instead of one Pass per card.

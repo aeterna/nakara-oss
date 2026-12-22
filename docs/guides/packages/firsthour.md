@@ -49,8 +49,8 @@ New players follow ordered steps with on-screen hints and get a small reward at 
 | `command` | `command = 'aeterna_firsthour_open'` (ค่าเดียวที่ใช้ได้ · only value) |
 | `event` | `name` (สำเร็จเมื่อสคริปต์เรียก · completed by your script) |
 
-ขั้น `command` สำเร็จเมื่อผู้เล่นเปิดรายการด้วยคำสั่งหรือปุ่มของ resource นี้ การเปิดจากเมนู F5 ไม่นับ
-A `command` step completes when the player opens the checklist with this package's own command or key; the F5 menu does not count.
+ขั้น `command` สำเร็จเมื่อผู้เล่นเปิดรายการเอง ด้วยคำสั่ง ปุ่ม หรือเมนู F5
+A `command` step completes when the player opens the checklist: by command, key or the F5 menu.
 
 เซิร์ฟที่ไม่มี framework (standalone) จะข้ามขั้น `item` และ `job` โดยไม่มีรางวัลของขั้นนั้นและไม่มี event `stepDone`
 On a standalone server `item` and `job` steps are skipped, with no step reward and no `stepDone`.
@@ -91,8 +91,8 @@ end)
 ## ปัญหาที่พบบ่อย · Common problems
 
 **ขั้น `Open your checklist` ไม่ผ่าน · The checklist step does not complete.**
-สาเหตุ: เปิดจากเมนู F5 ซึ่งไม่นับ หรือกดถี่เกินไป (รับได้ 2 ครั้งต่อ 5 วินาที) · Cause: opened from the menu, or pressed too often.
-แก้: พิมพ์ `aeterna_firsthour_open` หรือใช้ปุ่มที่ตั้งไว้ · Run the command or press the bound key.
+สาเหตุ: กดถี่เกินไป (รับได้ 2 ครั้งต่อ 5 วินาที) หรือใช้รุ่นก่อน 0.2.0-pilot.1 ที่ขั้นนี้จบไม่ได้ · Cause: pressed too often, or a version before 0.2.0-pilot.1, where this step could not finish.
+แก้: รอสักครู่แล้วเปิดใหม่ หรืออัปเดต · Wait and open it again, or update.
 
 **ขั้น `item`/`job` ขึ้น `Not available on this server` มี `aeterna_firsthour: step is not available on this server` · A step is skipped.**
 สาเหตุ: ไม่มี framework จึงข้ามขั้นนั้น · Cause: there is no framework, so the step is passed over.

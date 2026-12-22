@@ -5,7 +5,7 @@ lua54 'yes'
 name 'aeterna_layout'
 author 'AETERNA'
 description 'Coordinate-based HUD layout editor and client persistence for the AETERNA Starter Kit.'
-version '0.3.0-pilot.1'
+version '0.4.0-pilot.1'
 repository 'https://github.com/aeterna/nakara-oss'
 
 dependencies {

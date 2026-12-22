@@ -6,7 +6,7 @@ nui_callback_strict_mode 'true'
 name 'aeterna_phonekit'
 author 'AETERNA'
 description 'Phone shell with built-in calculator, notes, contacts, settings, and an app API for other resources.'
-version '0.3.0-pilot.1'
+version '0.4.0-pilot.1'
 repository 'https://github.com/aeterna/nakara-oss'
 
 dependencies {
