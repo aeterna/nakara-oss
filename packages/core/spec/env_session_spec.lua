@@ -47,20 +47,32 @@ describe('aeterna_core env and session', function()
             assert.are.equal('gta5', exports.aeterna_core:env_gamename())
             assert.are.equal(0, #warns)
 
-            load_core({})
-            warns = capture_warns()
-            assert.are.equal('unknown', AeternaCore.env.edition())
-            assert.are.equal('unknown', exports.aeterna_core:env_edition())
-            assert.are.equal('', AeternaCore.env.gamename())
-            assert.are.equal('', exports.aeterna_core:env_gamename())
-            assert.are.equal(1, #warns)
-
             load_core({ convars = { gamename = 'rdr3' } })
             warns = capture_warns()
             assert.are.equal('unknown', AeternaCore.env.edition())
             assert.are.equal('unknown', AeternaCore.env.edition())
             assert.are.equal('rdr3', AeternaCore.env.gamename())
             assert.are.equal(1, #warns)
+        end)
+
+        it('an unset gamename is FiveM Legacy', function()
+            for _, convars in ipairs({ {}, { gamename = '' } }) do
+                load_core({ convars = convars })
+                local warns = capture_warns()
+                assert.are.equal('gta5', AeternaCore.env.gamename())
+                assert.are.equal('gta5', exports.aeterna_core:env_gamename())
+                assert.are.equal('legacy', AeternaCore.env.edition())
+                assert.are.equal('legacy', exports.aeterna_core:env_edition())
+                assert.are.equal(0, #warns)
+            end
+            -- A convar that cannot be read says nothing about the edition.
+            for _, read in ipairs({ function() error('no convar') end, function() return 5 end }) do
+                load_core({})
+                capture_warns() -- the real logger reads convars too
+                natives.stub('GetConvar', read)
+                assert.are.equal('', AeternaCore.env.gamename())
+                assert.are.equal('unknown', AeternaCore.env.edition())
+            end
         end)
 
         it('answers the voice capability for each edition, natives and pma-voice', function()
@@ -203,8 +215,8 @@ describe('aeterna_core env and session', function()
 
             assert.is_false(AeternaCore.sessionValid(1, 'wrong-session-id'))
             assert.is_false(exports.aeterna_core:session_valid(1, 'wrong-session-id'))
-            assert.are.equal('unknown', exports.aeterna_core:env_edition('extra'))
-            assert.are.equal('', exports.aeterna_core:env_gamename('extra'))
+            assert.are.equal('legacy', exports.aeterna_core:env_edition('extra'))
+            assert.are.equal('gta5', exports.aeterna_core:env_gamename('extra'))
             assert.are.equal('none', exports.aeterna_core:env_voice('extra'))
 
             -- Wrappers in import.lua work from another resource and are nil on client
@@ -213,8 +225,8 @@ describe('aeterna_core env and session', function()
             assert(loadfile(DIR .. '/import.lua'))()
             assert.are.equal(s1, AeternaCore.session(1))
             assert.is_true(AeternaCore.sessionValid(1, s1))
-            assert.are.equal('unknown', AeternaCore.env.edition())
-            assert.are.equal('', AeternaCore.env.gamename())
+            assert.are.equal('legacy', AeternaCore.env.edition())
+            assert.are.equal('gta5', AeternaCore.env.gamename())
             assert.are.equal('none', AeternaCore.env.voice())
 
             natives.reset({ resource = 'aeterna_other', side = 'client' })

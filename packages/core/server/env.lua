@@ -13,6 +13,8 @@ end
 local function readGamename()
     local ok, value = pcall(function() return GetConvar('gamename', '') end)
     if not ok or type(value) ~= 'string' then return '' end
+    -- FiveM Legacy leaves gamename unset (measured on FXServer 38435); Enhanced answers gta5enhanced.
+    if value == '' then return 'gta5' end
     return value
 end
 
