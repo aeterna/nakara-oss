@@ -146,7 +146,7 @@ fold screen and "no phone" toast look right is phonekit's own check; invkit cann
 
 - **Tested on / ทดสอบบน:** see the [support table](../../kits/starter/README.md#pilot); it is generated from test reports / ดูตารางรองรับ ซึ่งสร้างจากรายงานการทดสอบ
 - **Supported / รองรับ:** Standalone servers with `ox_inventory`, Qbox 1.23 and ESX Legacy 1.16 through `aeterna_core` 0.3's `AeternaCore.fw`, Thai and English locales via `setr aeterna_locale`.
-- **ESX characters / ตัวละคร ESX:** each has its own stash; the old per-licence stash stays with the first character that opens it (`stashId` is `nil` until then). ตัวละครแรกที่เปิดตู้ได้ตู้เดิม Without `ox_inventory`: no stash key, the player is told once, `registerUsable` returns `false, 'no_inventory'`.
+- **ESX characters / ตัวละคร ESX:** each has its own stash; the old per-licence stash stays with the first character that opens it (`stashId` is `nil` until then). ตัวละครแรกที่เปิดตู้ได้ตู้เดิม Without `ox_inventory`: no stash key, the player is told once, `registerUsable` still registers, and the item works once `ox_inventory` starts.
 - **Not supported / ไม่รองรับ:** Passing functions across exports in `registerUsable`, running stash/item features without `ox_inventory`, or server-side distance checks without OneSync.
 
 ## Capabilities

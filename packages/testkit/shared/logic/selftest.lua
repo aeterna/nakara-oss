@@ -95,6 +95,9 @@ end
 -- Markdown starts with the report header. Read-only: the test never writes a report file.
 function M.save(jsonText, mdText, decode)
     local ok, decoded = pcall(decode, jsonText)
+    if ok and type(decoded) == 'table' and decoded.schema == 'aeterna_testkit.report/1' then
+        return 'skip', M.REPORT_FILES.json .. ' is a report/1 from before the upgrade'
+    end
     if not ok or type(decoded) ~= 'table' or decoded.schema ~= 'aeterna_testkit.report/2' then
         return false, M.REPORT_FILES.json .. ': not a report'
     end

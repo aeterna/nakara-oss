@@ -112,6 +112,7 @@ function A.getPlayerIdentifiers(src)
         characterLoaded = not standalone and player ~= nil,
         citizenid = citizenid,
         license = license,
+        standalone = standalone,
     }
 end
 

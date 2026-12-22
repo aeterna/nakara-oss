@@ -8,6 +8,7 @@ Locales.th['invkit.use.busy'] = 'กำลังใช้งานไอเท�
 Locales.th['invkit.use.cancelled'] = 'ยกเลิกการใช้ไอเทมแล้ว'
 Locales.th['invkit.key.open'] = 'เปิดตู้เก็บของส่วนตัว'
 Locales.th['invkit.stash.unavailable'] = 'เซิร์ฟเวอร์นี้ยังใช้ตู้เก็บของไม่ได้'
+Locales.th['invkit.stash.locked'] = 'ยังเปิดตู้เก็บของไม่ได้ในตอนนี้'
 Locales.th['invkit.noox'] = 'ไม่ได้เปิดใช้งาน ox_inventory ระบบ aeterna_invkit จึงไม่ทำงาน'
 Locales.th['invkit.selftest.stash_open.expect'] = 'เทสต์จะพาไปที่จุดตู้เก็บของและออกห่าง แล้วพากลับที่เดิม'
 Locales.th['invkit.selftest.phone_two_items.expect'] = 'เทสต์จะให้ไอเทม {fold} และ {slab} สักครู่'

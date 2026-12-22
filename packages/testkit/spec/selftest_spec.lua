@@ -177,6 +177,11 @@ describe('aeterna_testkit self-tests', function()
             assert.are.same({ false, 'reports/latest.md: not a report' }, { S.save(json1, 'hello', decodeJson) })
         end)
 
+        it('save skips a report/1 file left from before the upgrade', function()
+            assert.are.same({ 'skip', 'reports/latest.json is a report/1 from before the upgrade' },
+                { S.save('{"schema":"aeterna_testkit.report/1"}', '# Starter Kit test report x', decodeJson) })
+        end)
+
         it('env checks the askEnv reply against the sv:env schema', function()
             local V = assert(loadfile(DIR .. '/../core/shared/logic/validate.lua'))().validate
             assert.are.same({ true, 'game build 3258 · 1920x1080' },
