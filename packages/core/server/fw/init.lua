@@ -124,7 +124,7 @@ local function moneyAllowed(src, account, delta, reason)
     return answer ~= false
 end
 
-AeternaCore.fw = { money = {}, item = {} }
+AeternaCore.fw = { rev = 2, money = {}, item = {} }
 
 function AeternaCore.fw.setMoneyCheck(fn)
     local caller = currentResource()

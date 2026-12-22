@@ -189,14 +189,14 @@ describe('aeterna_firsthour progress', function()
 
         it('marks every started reward with revision 2 and tolerates records without rewardRev', function()
             local record = P.create(100, steps({ 's1' }))
-            assert.is_true(P.beginReward(record, 's1'))
+            assert.is_true(P.beginReward(record, 's1', true))
             assert.are.equal(2, record.rewardRev['s1'])
-            assert.is_true(P.beginReward(record, nil))
+            assert.is_true(P.beginReward(record, nil, true))
             assert.are.equal(2, record.rewardRev[P.FINAL])
 
             local old = P.create(100, steps({ 's1' }))
             old.rewardRev = nil
-            assert.is_true(P.beginReward(old, 's1'))
+            assert.is_true(P.beginReward(old, 's1', true))
             assert.are.equal(2, old.rewardRev['s1'])
         end)
 
@@ -237,7 +237,7 @@ describe('aeterna_firsthour progress', function()
 
         it('does not repair a framework failure recorded after the fix', function()
             local record = P.create(100, steps({ 's1' }))
-            assert.is_true(P.beginReward(record, P.FINAL))
+            assert.is_true(P.beginReward(record, P.FINAL, true))
             assert.are.equal(2, record.rewardRev[P.FINAL])
             assert.are.equal('failed:framework', P.endReward(record, P.FINAL, false, 'framework'))
 

@@ -901,6 +901,7 @@ end
 -- Framework bridge (server only): thin wrappers over aeterna_core's exports, multi-value returns kept.
 if IsDuplicityVersion() then
     AeternaCore.fw = {
+        rev = 2, -- bridge revision: 2 = money and items work across exports; missing = older core
         name = function() return exports.aeterna_core:fw_name() end,
         player = function(src) return exports.aeterna_core:fw_player(src) end,
         money = {

@@ -688,6 +688,7 @@ restarts; one `warn` when it stops.
 | Call | Returns | Notes |
 | --- | --- | --- |
 | `AeternaCore.fw.name()` | `'qbx'` · `'esx'` · `'standalone'` | The adapter picked at start |
+| `AeternaCore.fw.rev` | `2` | Bridge revision on the server fw table: `2` = money and items work across exports; missing on an older core |
 | `AeternaCore.fw.player(src)` | `{ src, citizenid, name, job = { name, label, grade, gradeLabel, onDuty } }` or `nil` | `citizenid` = qbx `citizenid` or ESX `identifier`. `name` = character first and last name (qbx `charinfo`, ESX `getName()`). `grade` is always a number. `nil` when the player is not loaded |
 | `AeternaCore.fw.group(src)` | `string` or `nil` | Read only (0.4, for `aeterna_guard` bypass; `docs/specs/aeterna_guard.md` § 0.2). esx: `xPlayer.getGroup()`; qbx and standalone: `nil` (Qbox permissions are ACE principals). Never raises. Server export `fw_group(src)` |
 | `AeternaCore.fw.money.get(src, account)` | `number` or `nil` | `account` is `'cash'` or `'bank'`. ESX `money` = `cash`. `nil` for no player, a bad account, or standalone |

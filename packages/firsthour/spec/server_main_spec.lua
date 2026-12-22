@@ -64,6 +64,7 @@ local function setup(opts)
         end,
         yes = function(value) return value == true or value == 1 end,
         fw = {
+            rev = 2,
             name = function() return fwName end,
             player = function(src)
                 local ok, player = pcall(fwPlayer, src)

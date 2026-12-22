@@ -320,7 +320,8 @@ end
 -- Start a reward exactly once (§ Reward): stores 'giving' before the bridge call.
 -- Returns allowed, status, recovered. recovered is true when a stored 'giving' (a crash in between)
 -- or an unrecognised marker was turned into 'failed:unknown' so the server can log the one warning.
-function M.beginReward(record, id)
+-- Marks revision 2 only when the server bridge is fixed, so an old core's failure stays repairable.
+function M.beginReward(record, id, fixed)
     if type(record) ~= 'table' then
         return false, 'no_record', false
     end
@@ -339,8 +340,10 @@ function M.beginReward(record, id)
         record.rewarded[key] = 'failed:unknown'
         return false, 'failed:unknown', true
     end
-    record.rewardRev = type(record.rewardRev) == 'table' and record.rewardRev or {}
-    record.rewardRev[key] = 2
+    if fixed == true then
+        record.rewardRev = type(record.rewardRev) == 'table' and record.rewardRev or {}
+        record.rewardRev[key] = 2
+    end
     record.rewarded[key] = 'giving'
     return true, 'giving', false
 end

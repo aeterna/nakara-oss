@@ -157,6 +157,7 @@ describe('aeterna_firsthour server storage', function()
         -- server/store.lua and server/reward.lua read the real _G, so the stub must live there too.
         _G.AeternaCore = {
             fw = {
+                rev = 2,
                 player = player or function() return nil end,
                 money = { add = function() return true end },
                 item = { add = function() return true end },
@@ -362,6 +363,57 @@ describe('aeterna_firsthour server storage', function()
             assert.are.equal(0, saveCalls)
             assert.are.equal(0, bridgeCalls)
             assert.are.same({}, record.rewarded)
+        end)
+
+        it('does not touch a failed reward when aeterna_core has no bridge revision', function()
+            local record = freshRecord()
+            record.rewardRev = nil
+            record.rewarded.s1 = 'failed:framework'
+            local saveCalls, moneyCalls = 0, 0
+            local function save() saveCalls = saveCalls + 1 end
+            _G.AeternaCore.fw.money.add = function() moneyCalls = moneyCalls + 1 return true end
+            _G.AeternaCore.fw.rev = nil
+
+            assert.is_nil(FirsthourReward.repair(7, 'cid:ABC123', record, 's1',
+                { money = { account = 'cash', amount = 500 } }, save))
+            assert.are.equal(0, saveCalls)
+            assert.are.equal(0, moneyCalls)
+            assert.are.equal('failed:framework', record.rewarded.s1)
+            assert.is_nil(record.rewardRev)
+
+            _G.AeternaCore.fw.rev = 2
+            local status = FirsthourReward.repair(7, 'cid:ABC123', record, 's1',
+                { money = { account = 'cash', amount = 500 } }, save)
+            assert.are.equal('given', status)
+            assert.are.equal(1, moneyCalls)
+            assert.are.equal(2, record.rewardRev.s1)
+            assert.are.equal('given', record.rewarded.s1)
+        end)
+
+        it('repairs a reward that failed on an old core after core is updated', function()
+            local record = freshRecord()
+            _G.AeternaCore.fw.rev = nil
+            local moneyCalls = 0
+            _G.AeternaCore.fw.money.add = function()
+                moneyCalls = moneyCalls + 1
+                return false, 'framework'
+            end
+            local reward = { money = { account = 'cash', amount = 500 } }
+            local status = FirsthourReward.give(7, 'cid:ABC123', record, 's1', reward, function() end)
+            assert.are.equal('failed:framework', status)
+            assert.is_nil(record.rewardRev.s1)
+            assert.are.equal(1, moneyCalls)
+
+            _G.AeternaCore.fw.rev = 2
+            _G.AeternaCore.fw.money.add = function()
+                moneyCalls = moneyCalls + 1
+                return true
+            end
+            local repaired = FirsthourReward.repair(7, 'cid:ABC123', record, 's1', reward, function() end)
+            assert.are.equal('given', repaired)
+            assert.are.equal(2, moneyCalls)
+            assert.are.equal(2, record.rewardRev.s1)
+            assert.are.equal('given', record.rewarded.s1)
         end)
 
         it('pays only the money part when it repairs and never the items', function()

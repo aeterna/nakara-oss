@@ -66,6 +66,7 @@ local function setup(opts)
         can = function() return false end,
         yes = function(value) return value == true or value == 1 end,
         fw = {
+            rev = 2,
             name = function() return 'qbx' end,
             player = function(src)
                 return { citizenid = 'c' .. tostring(src), job = { name = 'unemployed' } }
