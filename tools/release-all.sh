@@ -100,15 +100,19 @@ release_exists() { # $1 tag → 0 exists, 1 GitHub says "release not found"; any
   stop "cannot tell whether release $1 exists (${err:-timed out})"
 }
 
+UNRELEASED="" # the warnings again, for the final lines
 warn_unreleased() { # $1 tag, $2 its commit, then the paths that release ships
-  local tag=$1 c=$2 rc=0; shift 2
+  local tag=$1 c=$2 rc=0 line=""; shift 2
   git cat-file -e "$c^{commit}" 2>/dev/null || timeout 60 git fetch -q origin "refs/tags/$tag" || true
   git diff --quiet "$c" HEAD -- "$@" || rc=$?
   case "$rc" in
     0) ;;
-    1) echo "  ⚠ $tag: $* changed since that release. The change is NOT released and needs a version bump." ;;
-    *) echo "  ⚠ $tag: cannot compare $* with ${c:0:12}, so unreleased changes are not ruled out." ;;
+    1) line="  ⚠ $tag: $* changed since that release. The change is NOT released and needs a version bump." ;;
+    *) line="  ⚠ $tag: cannot compare $* with ${c:0:12}, so unreleased changes are not ruled out." ;;
   esac
+  [ -n "$line" ] || return 0
+  echo "$line"
+  case "$UNRELEASED" in *"$line"*) ;; *) UNRELEASED+="$line"$'\n' ;; esac
 }
 
 done_already() { # $1 tag, $2 workflow, $3 package → 0 when there is nothing to release, 1 when it does not exist
@@ -128,14 +132,19 @@ while read -r wf pkg tag; do
   case "$wf $pkg" in "release.yml devkit"|"tickets-release.yml -") done_already "$tag" "$wf" "$pkg" || true ;; esac
 done <<< "$PLAN"
 [ "$DRY" = 1 ] && { echo "dry run: nothing released"; exit 0; }
-read -r -p "Release these $TOTAL from ${HEAD:0:12}? [y/N] " ok; [ "$ok" = y ] || exit 1
+read -r -p "Release these $TOTAL from ${HEAD:0:12}? [y/N] " ok || ok=""
+case "$ok" in y|Y) ;; *) echo "nothing released"; exit 1 ;; esac
 
 released=0; skipped=0
 summary() { echo "== summary: $released released · $skipped already there · $((TOTAL - released - skipped)) not done (of $TOTAL)"; }
 trap 'rc=$?; summary; [ "$rc" = 0 ] || echo "stopped with exit $rc"' EXIT
 
 run_one() { # $1 workflow, $2 package input or "-"
-  local wf=$1 pkg=$2 before id="" st env deadline now n left
+  local wf=$1 pkg=$2 before id="" st env deadline now n left open sha
+  # A run left over from an earlier attempt could still publish: a second one must not be started beside it.
+  open=$(retry "listing unfinished runs of $wf" timeout 30 gh run list --repo "$R" --workflow "$wf" --branch main --limit 100 \
+    --json databaseId,status,url --jq '[.[] | select(.status != "completed")][0] | select(. != null) | "\(.databaseId) \(.url)"') || exit 1
+  [ -z "$open" ] || stop "run ${open%% *} of $wf is unfinished (${open#* }). Wait for it to end or cancel it first"
   before=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   # Not retried: a dispatch that looked failed may still have started a run.
   local args=(--repo "$R" --ref main)
@@ -157,6 +166,9 @@ run_one() { # $1 workflow, $2 package input or "-"
     env=$(release_gate "$id" || true)
     [ -n "$env" ] && break; nap 10
   done
+  # The dispatch takes whatever main is at that moment, so check the run's own commit before approving it.
+  sha=$(retry "reading the commit of run $id" timeout 30 gh run view "$id" --repo "$R" --json headSha --jq .headSha) || exit 1
+  [ "$sha" = "$HEAD" ] || { echo "✗ run $id is on '${sha:0:12}', not ${HEAD:0:12}: not approved. If main moved, cancel it: gh run cancel $id --repo $R"; exit 1; }
   for n in 1 2 3; do
     timeout 30 gh api -X POST "repos/$R/actions/runs/$id/pending_deployments" -F "environment_ids[]=$env" \
       -f state=approved -f comment="release-all.sh from ${HEAD:0:12}" >/dev/null && break
@@ -175,7 +187,7 @@ run_one() { # $1 workflow, $2 package input or "-"
     esac
     [ "$n" -lt 3 ] && [ "$(date +%s)" -lt "$deadline" ] \
       || stop "watching run $id failed or timed out (wait until it has finished: gh run view $id --repo $R)"
-    n=$((n + 1)); nap 5
+    n=$((n + 1)); nap 60 # long enough for a short network drop to pass
   done
   now=$(retry "checking that main has not moved" timeout 30 gh api "repos/$R/commits/main" --jq .sha) || exit 1
   [ "$now" = "$HEAD" ] || { echo "✗ main moved to ${now:0:12} during the releases: stop, the kit zip needs one commit"; exit 1; }
@@ -205,4 +217,10 @@ echo "  GitHub latest: $(timeout 30 gh api "repos/$R/releases/latest" --jq .tag_
 # Releases made with GITHUB_TOKEN start no workflow, so the site would wait for the daily run.
 timeout 60 gh workflow run pages.yml --repo "$R" --ref main \
   || echo "  ⚠ could not start the site build (pages.yml): the daily run will pick the releases up"
-[ "$fail" = 0 ] && echo "✅ all $TOTAL releases exist, the kit packages on ${HEAD:0:12}" || { echo "✗ see the lines above"; exit 1; }
+printf '%s' "$UNRELEASED"
+[ "$fail" = 0 ] || { echo "✗ see the lines above"; exit 1; }
+if [ -n "$UNRELEASED" ]; then
+  echo "⚠ the $TOTAL planned tags exist, but NOT everything at ${HEAD:0:12} is released (see the warnings above)"
+else
+  echo "✅ all $TOTAL releases exist, the kit packages on ${HEAD:0:12}"
+fi

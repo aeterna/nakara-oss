@@ -34,8 +34,8 @@ if (failing || (s.failCommitAfterApprove && call === 'commit' && s.log.length)) 
 if (call === 'release view') done('', s.releases[a[2]] ? 0 : 1, s.releases[a[2]] ? '' : 'release not found\\n');
 if (call === 'commit') { const ref = decodeURIComponent(url.split('/commits/')[1]); done(ref === 'main' ? s.head : s.releases[ref] || ''); }
 if (call === 'pending') done(s.gate ? '7' : '');
-if (call === 'run list') done('1');
-if (call === 'run view') done('in_progress ');
+if (call === 'run list') done(a.includes('--created') ? '1' : s.unfinished || '');
+if (call === 'run view') done(a.includes('headSha') ? s.runSha ?? s.head : 'in_progress ');
 if (call === 'run watch') fs.readFileSync(0); // a command in the loop that reads stdin must not eat the plan
 done('');
 `;
@@ -72,7 +72,7 @@ export const fxVersion = () => ({ version: '1.0.0' });\n`);
   const state = { head: git('rev-parse', 'HEAD'), releases: {}, fail: {}, log: [], tags: TAGS };
   const run = (patch = {}, ...args) => {
     put('state.json', JSON.stringify(Object.assign(state, patch)));
-    const r = spawnSync('/bin/bash', ['tools/release-all.sh', ...args], { cwd: repo, input: 'y\n', encoding: 'utf8', timeout: 60_000,
+    const r = spawnSync('/bin/bash', ['tools/release-all.sh', ...args], { cwd: repo, input: state.input ?? 'y\n', encoding: 'utf8', timeout: 60_000,
       env: { ...process.env, PATH: `${path.join(dir, 'bin')}${path.delimiter}${process.env.PATH}`, STATE: path.join(dir, 'state.json'), RELEASE_SLEEP: '0' } });
     return { code: r.status, out: r.stdout + r.stderr, log: JSON.parse(readFileSync(path.join(dir, 'state.json'), 'utf8')).log };
   };
@@ -188,4 +188,44 @@ test('an unknown --only name or a missing value exits 2', (t) => {
     assert.match(r.out, /usage:/);
   }
   assert.deepEqual(unknown.log, []);
+});
+
+test('an unfinished run, or an unreadable run list, means nothing is dispatched', (t) => {
+  const r = setup(t).run({ unfinished: '9 https://example.test/runs/9' });
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /run 9 .*https:\/\/example\.test\/runs\/9.*cancel/);
+  assert.deepEqual(r.log, []);
+  const blind = setup(t).run({ fail: { 'run list': 99 } });
+  assert.match(blind.out, /listing unfinished runs.*run the same command again/);
+  assert.deepEqual(blind.log, []);
+});
+
+test('a run for another commit, or an unreadable one, is never approved', (t) => {
+  for (const runSha of ['0'.repeat(40), '']) {
+    const r = setup(t).run({ runSha });
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /not approved.*main moved.*cancel/);
+    assert.deepEqual(r.log, ['run core']);
+  }
+});
+
+test('no answer at the prompt says that nothing was released', (t) => {
+  const { run } = setup(t);
+  for (const input of ['', 'n\n']) {
+    const r = run({ input });
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /nothing released/);
+    assert.deepEqual(r.log, []);
+  }
+  assert.equal(run({ input: 'Y\n' }).code, 0);
+});
+
+test('an unreleased change is repeated by the final line, without claiming all is released', (t) => {
+  const { run, old } = setup(t, { changed: 'packages/devkit/x.js' });
+  const r = run({ releases: { [TAGS.devkit]: old } });
+  assert.equal(r.code, 0, r.out);
+  const end = r.out.slice(r.out.indexOf('== checks'));
+  assert.equal(end.match(/NOT released and needs/g)?.length, 1, r.out);
+  assert.match(end, /NOT everything/);
+  assert.doesNotMatch(end, /✅/);
 });

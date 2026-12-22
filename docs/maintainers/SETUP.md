@@ -86,3 +86,5 @@ or `main` moves, has a deadline on every wait, and ends with a summary of how ma
 `devkit` and `nakara-tickets` (not in the kit zip) are skipped when released from another commit, with a warning if
 their files changed since (bump the version to release them). It then starts the `pages` workflow.
 `--only <package>` (e.g. `devkit`, `tickets`, `starter-kit`) releases just that one line of the plan.
+It never starts a run while an earlier run of the same workflow is unfinished (wait for it or cancel it first), and it
+approves only a run whose commit is the one checked out.
