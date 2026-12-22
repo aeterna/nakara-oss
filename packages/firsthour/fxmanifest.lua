@@ -29,6 +29,7 @@ client_scripts {
 }
 
 ui_page 'html/index.html'
+nui_callback_strict_mode 'true'
 
 files {
     'html/index.html',
