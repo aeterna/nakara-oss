@@ -34,6 +34,7 @@ server_scripts {
     'server/main.lua',
     'server/env.lua',
     'server/session.lua',
+    'server/fw/selftest.lua',
 }
 
 files {

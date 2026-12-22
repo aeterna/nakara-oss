@@ -11,7 +11,6 @@ local function warn(msg, fields)
 end
 
 local function readGamename()
-    if type(GetConvar) ~= 'function' then return '' end
     local ok, value = pcall(function() return GetConvar('gamename', '') end)
     if not ok or type(value) ~= 'string' then return '' end
     return value
@@ -34,11 +33,12 @@ end
 
 AeternaCore.env = {}
 
-function AeternaCore.env.gamename()
+local function gamename()
     return readGamename()
 end
+AeternaCore.env.gamename = gamename
 
-function AeternaCore.env.edition()
+local function edition()
     local raw = readGamename()
     if raw == 'gta5enhanced' then return 'enhanced' end
     if raw == 'gta5' then return 'legacy' end
@@ -48,25 +48,27 @@ function AeternaCore.env.edition()
     end
     return 'unknown'
 end
+AeternaCore.env.edition = edition
 
-function AeternaCore.env.voice()
-    if AeternaCore.env.edition() == 'enhanced' then
+local function voice()
+    if edition() == 'enhanced' then
         return hasVoiceChannels() and 'channels' or 'none'
     end
     return resourceStarted('pma-voice') and 'pma' or 'none'
 end
+AeternaCore.env.voice = voice
 
 exports('env_edition', function()
-    local ok, value = pcall(AeternaCore.env.edition)
+    local ok, value = pcall(edition)
     return (ok and type(value) == 'string') and value or 'unknown'
 end)
 
 exports('env_gamename', function()
-    local ok, value = pcall(AeternaCore.env.gamename)
+    local ok, value = pcall(gamename)
     return (ok and type(value) == 'string') and value or ''
 end)
 
 exports('env_voice', function()
-    local ok, value = pcall(AeternaCore.env.voice)
+    local ok, value = pcall(voice)
     return (ok and type(value) == 'string') and value or 'none'
 end)

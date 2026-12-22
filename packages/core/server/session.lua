@@ -15,8 +15,6 @@ local function randomPart()
     return table.concat(chars)
 end
 
-local bootPrefix = 's' .. randomPart()
-
 local function encodeBase36(n)
     local out, v = '', n
     repeat
@@ -26,6 +24,9 @@ local function encodeBase36(n)
     until v == 0
     return out
 end
+
+-- Clock and uptime keep two starts apart even when the random seed repeats.
+local bootPrefix = 's' .. encodeBase36(os.time()) .. '.' .. encodeBase36(GetGameTimer()) .. '.' .. randomPart()
 
 local function normalizeSrc(src)
     if type(src) ~= 'number' and type(src) ~= 'string' then return nil end
@@ -41,7 +42,7 @@ local function isConnected(id)
     return ok and type(name) == 'string' and name ~= ''
 end
 
-function AeternaCore.session(src)
+local function session(src)
     local id = normalizeSrc(src)
     if not id or not isConnected(id) then
         if id then sessions[id] = nil end
@@ -53,8 +54,9 @@ function AeternaCore.session(src)
     end
     return sessions[id]
 end
+AeternaCore.session = session
 
-function AeternaCore.sessionValid(src, sessionId)
+local function sessionValid(src, sessionId)
     if type(sessionId) ~= 'string' or sessionId == '' then return false end
     local id = normalizeSrc(src)
     if not id or not isConnected(id) then
@@ -63,6 +65,7 @@ function AeternaCore.sessionValid(src, sessionId)
     end
     return sessions[id] ~= nil and sessions[id] == sessionId
 end
+AeternaCore.sessionValid = sessionValid
 
 AddEventHandler('playerDropped', function()
     local id = normalizeSrc(source)
@@ -70,11 +73,11 @@ AddEventHandler('playerDropped', function()
 end)
 
 exports('session', function(src)
-    local ok, value = pcall(AeternaCore.session, src)
+    local ok, value = pcall(session, src)
     return (ok and type(value) == 'string') and value or nil
 end)
 
 exports('session_valid', function(src, sessionId)
-    local ok, value = pcall(AeternaCore.sessionValid, src, sessionId)
+    local ok, value = pcall(sessionValid, src, sessionId)
     return ok and value == true
 end)

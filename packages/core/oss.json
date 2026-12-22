@@ -14,7 +14,7 @@
     },
     "netEvents": {
       "server": ["aeterna_core:sv:selftestResult", "aeterna_core:sv:eyeAnswer", "aeterna_core:sv:eyeReview"],
-      "client": ["aeterna_core:cl:selftest", "aeterna_core:cl:selftestEnd", "aeterna_core:cl:eyeReview"]
+      "client": ["aeterna_core:cl:selftest", "aeterna_core:cl:selftestEnd", "aeterna_core:cl:eyeReview", "aeterna_core:cl:selftestServer"]
     },
     "nui": true,
     "db": {

@@ -141,6 +141,19 @@ describe('aeterna_core env and session', function()
             assert.is_false(AeternaCore.sessionValid(1, s1))
         end)
 
+        it('gives a new id after a restart even when the random seed repeats', function()
+            local random = math.random
+            math.random = function(low) return low end
+            load_core({ players = { [1] = 'Alice' } })
+            local s1 = AeternaCore.session(1)
+            load_core({ players = { [1] = 'Alice' } })
+            natives.set_time(natives.now() + 1000)
+            resource.load_resource(DIR, 'server')
+            local s2 = AeternaCore.session(1)
+            math.random = random
+            assert.are_not.equal(s1, s2)
+        end)
+
         it('never raises for a bad source or session', function()
             load_core({ players = { [1] = 'Alice' } })
             local s1 = AeternaCore.session(1)

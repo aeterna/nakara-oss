@@ -18,6 +18,11 @@ local function load_server(convars)
     natives.spy('RegisterCommand', function(name, fn) commands[name] = fn end)
     rawset(_G, 'AeternaCore', nil)
     resource.load_resource(DIR, 'server')
+    -- The built-in fw ped rows would wait for a client report ahead of the rows under test: park them as SKIP.
+    natives.stub('GetResourceState', function() return 'missing' end)
+    for _, name in ipairs({ 'fw_player', 'fw_money_roundtrip' }) do
+        exports.aeterna_core:addSelftest(name, { kind = 'ped', destructive = true, skipWhen = { resources = { 'absent' } } })
+    end
     local warns = {}
     AeternaCore.log.warn = function(msg, fields) warns[#warns + 1] = { msg = msg, fields = fields } end
     return warns
