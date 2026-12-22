@@ -86,6 +86,13 @@ local function playerOf(ESX, src)
     return xPlayer
 end
 
+-- The connected player's ESX object. Items check it even with ox_inventory (the ox inventory is not needed).
+local function currentPlayer(src)
+    local ESX, ferr = esx()
+    if not ESX then return nil, ferr end
+    return playerOf(ESX, src)
+end
+
 local function nameOf(xPlayer, src)
     if callable(xPlayer.getName) then
         local ok, value = pcall(xPlayer.getName)
@@ -243,17 +250,15 @@ end
 
 function Adapter.itemCount(src, name)
     if not validItem(name) then return 0, 'bad_item' end
+    local xPlayer, perr = currentPlayer(src)
+    if not xPlayer then
+        if perr == 'no_player' then return 0 end
+        return 0, perr
+    end
     if oxStarted() then
         local count, err = oxCount(src, name)
         if count == nil then return 0, err end
         return count
-    end
-    local ESX, ferr = esx()
-    if not ESX then return 0, ferr end
-    local xPlayer, perr = playerOf(ESX, src)
-    if not xPlayer then
-        if perr == 'no_player' then return 0 end
-        return 0, perr
     end
     if not callable(xPlayer.getInventoryItem) then return 0, 'framework' end
     local ok, item = pcall(xPlayer.getInventoryItem, name)
@@ -265,6 +270,8 @@ end
 function Adapter.itemAdd(src, name, count, metadata)
     if not validItem(name) then return false, 'bad_item' end
     if not validAmount(count, MAX_ITEMS) then return false, 'bad_amount' end
+    local xPlayer, perr = currentPlayer(src)
+    if not xPlayer then return false, perr end
     if oxStarted() then
         local okCan, can = pcall(function() return exports.ox_inventory:CanCarryItem(src, name, count) end) -- verify in live test
         if not okCan then return false, fail('ox.CanCarryItem', can) end
@@ -274,10 +281,6 @@ function Adapter.itemAdd(src, name, count, metadata)
         if added == false then return false, 'framework' end
         return true
     end
-    local ESX, ferr = esx()
-    if not ESX then return false, ferr end
-    local xPlayer, perr = playerOf(ESX, src)
-    if not xPlayer then return false, perr end
     -- The ESX inventory has no metadata: metadata is ox_inventory only (spec 0.3).
     if callable(xPlayer.canCarryItem) then
         local okCan, can = pcall(xPlayer.canCarryItem, name, count)
@@ -295,6 +298,8 @@ end
 function Adapter.itemRemove(src, name, count)
     if not validItem(name) then return false, 'bad_item' end
     if not validAmount(count, MAX_ITEMS) then return false, 'bad_amount' end
+    local xPlayer, perr = currentPlayer(src)
+    if not xPlayer then return false, perr end
     if oxStarted() then
         local have, herr = oxCount(src, name)
         if have == nil then return false, herr end
@@ -304,10 +309,6 @@ function Adapter.itemRemove(src, name, count)
         if removed == false then return false, 'framework' end
         return true
     end
-    local ESX, ferr = esx()
-    if not ESX then return false, ferr end
-    local xPlayer, perr = playerOf(ESX, src)
-    if not xPlayer then return false, perr end
     if not callable(xPlayer.getInventoryItem) then return false, 'framework' end
     local okGet, item = pcall(xPlayer.getInventoryItem, name)
     if not okGet then return false, fail('getInventoryItem', item) end

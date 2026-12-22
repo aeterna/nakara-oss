@@ -4,6 +4,7 @@ AeternaCore = AeternaCore or {}
 
 local ID_CHARS = '0123456789abcdefghijklmnopqrstuvwxyz'
 local sessions = {}
+local leaving = {} -- id of a dropping player, per server ID, until the tick ends or the next one joins
 local seq = 0
 
 local function randomPart()
@@ -42,16 +43,19 @@ local function isConnected(id)
     return ok and type(name) == 'string' and name ~= ''
 end
 
+local function newId()
+    seq = seq + 1
+    return bootPrefix .. '-' .. encodeBase36(seq)
+end
+
 local function session(src)
     local id = normalizeSrc(src)
+    if id and leaving[id] then return leaving[id] end
     if not id or not isConnected(id) then
         if id then sessions[id] = nil end
         return nil
     end
-    if sessions[id] == nil then
-        seq = seq + 1
-        sessions[id] = bootPrefix .. '-' .. encodeBase36(seq)
-    end
+    if sessions[id] == nil then sessions[id] = newId() end
     return sessions[id]
 end
 AeternaCore.session = session
@@ -69,7 +73,19 @@ AeternaCore.sessionValid = sessionValid
 
 AddEventHandler('playerDropped', function()
     local id = normalizeSrc(source)
-    if id then sessions[id] = nil end
+    if not id then return end
+    -- GetPlayerName still answers here, so a later handler's session(src) must not open a new id that the next
+    -- player would inherit. It gets the leaving player's own id, which sessionValid never accepts again.
+    local old = sessions[id] or newId()
+    leaving[id], sessions[id] = old, nil
+    SetTimeout(0, function()
+        if leaving[id] == old then leaving[id] = nil end
+    end)
+end)
+
+AddEventHandler('playerJoining', function()
+    local id = normalizeSrc(source)
+    if id then leaving[id] = nil end
 end)
 
 exports('session', function(src)

@@ -196,7 +196,7 @@ describe('aeterna_core fw esx adapter', function()
 
     it('uses ox_inventory when started for count, add, full and remove', function()
         local items = {}
-        local fw = load_fw({ started = { 'ox_inventory' }, ox = fake_ox(items) })
+        local fw = load_fw({ esx = fake_esx({ fake_player(1) }), started = { 'ox_inventory' }, ox = fake_ox(items) })
         assert.are.equal(0, fw.item.count(1, 'water'))
         assert.are.same({ true }, { fw.item.add(1, 'water', 2, { quality = 100 }) })
         assert.are.equal(2, fw.item.count(1, 'water'))
@@ -437,6 +437,19 @@ describe('aeterna_core esx adapter: whose player object is it', function()
         assert.is_not_nil((setup(42, mine)).player(1))
         -- A shared tail is not a match.
         assert.is_nil((setup('char1:xabc', mine)).player(1))
+    end)
+
+    it('does not reach ox_inventory for the previous player', function()
+        local player, touched = fake_player(1), 0
+        player.identifier = 'char1:aaa'
+        local function touch() touched = touched + 1 return 5 end
+        local fw = load_fw({ esx = fake_esx({ player }), started = { 'ox_inventory' },
+            ox = { Search = touch, CanCarryItem = touch, AddItem = touch, RemoveItem = touch } })
+        natives.stub('GetPlayerIdentifiers', function() return { 'license:bbb' } end)
+        assert.are.equal(0, fw.item.count(1, 'water'))
+        assert.are.same({ false, 'no_player' }, { fw.item.add(1, 'water', 1) })
+        assert.are.same({ false, 'no_player' }, { fw.item.remove(1, 'water', 1) })
+        assert.are.equal(0, touched)
     end)
 
     it('warns when item metadata is dropped without ox_inventory', function()

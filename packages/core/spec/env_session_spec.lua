@@ -108,20 +108,45 @@ describe('aeterna_core env and session', function()
             assert.is_true(AeternaCore.sessionValid(1, s1))
             assert.is_true(exports.aeterna_core:session_valid(1, s1))
 
-            natives.remove_player(1)
+            -- FiveM still names the player while playerDropped runs, and later handlers may ask.
+            local during, duringValid
+            AddEventHandler('playerDropped', function()
+                during, duringValid = AeternaCore.session(1), AeternaCore.sessionValid(1, s1)
+            end)
             rawset(_G, 'source', 1)
             natives.fire('playerDropped', 'quit')
-            rawset(_G, 'source', nil)
+            assert.are.equal(s1, during)
+            assert.is_false(duringValid)
             assert.is_false(AeternaCore.sessionValid(1, s1))
-            assert.is_nil(AeternaCore.session(1))
-
+            -- The next player takes the ID in the same tick.
+            natives.remove_player(1)
             natives.add_player(1, 'Bob')
+            natives.fire('playerJoining', '65535')
+            rawset(_G, 'source', nil)
             assert.is_false(AeternaCore.sessionValid(1, s1))
             local s2 = AeternaCore.session(1)
             assert.is_string(s2)
             assert.are_not.equal(s1, s2)
             assert.is_false(AeternaCore.sessionValid(1, s1))
             assert.is_true(AeternaCore.sessionValid(1, s2))
+        end)
+
+        it('never hands the next player an id read during a drop', function()
+            load_core({ players = { [1] = 'Alice' } })
+            local during
+            AddEventHandler('playerDropped', function() during = AeternaCore.session(1) end)
+            rawset(_G, 'source', 1)
+            natives.fire('playerDropped', 'quit') -- Alice never had a session before
+            rawset(_G, 'source', nil)
+            assert.is_false(AeternaCore.sessionValid(1, during))
+            -- No playerJoining seen: the ID opens again on the next tick.
+            natives.advance(0)
+            natives.remove_player(1)
+            natives.add_player(1, 'Bob')
+            local s2 = AeternaCore.session(1)
+            assert.is_string(s2)
+            assert.are_not.equal(during, s2)
+            assert.is_false(AeternaCore.sessionValid(1, during))
         end)
 
         it('forgets every session when core restarts', function()
