@@ -1,5 +1,7 @@
 # Starter Kit 0.3 handoff (pilot)
 
+> Kit 0.4.0-pilot.1 was released on 2026-12-22 and is the current pilot: [kit-0-4.md](kit-0-4.md).
+
 Status 2026-12-06: **closed through P4.** Starter Kit 0.3 is released as 20 pilot pre-releases from `main` `b2fbd613` (promotion PR #125); P5 (pilot bug loop) is open and waits for reports. Written by
 Claude Code - Claude Opus 5.5 (Orchestrator). Plan and live status table: the owner's plan doc "Nakara OSS — next"
 (sections "ตรวจแผน" and "Pilot release"). ADRs: [0006](../adr/0006-kit-0-3-framework-bridge-and-pilot.md),

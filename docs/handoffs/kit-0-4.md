@@ -4,7 +4,9 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
 
 ## State
 
-- Versions are bumped for `0.4.0-pilot.1` (17 resources; the kit zip needs every package from one commit). Nothing is released.
+- **Released 2026-12-22**: 18 releases from `main` `1a373d79` (17 resources and `aeterna-starter-kit@0.4.0-pilot.1`), after PR #171
+  into `dev` and promotion PR #172. Commit, checksum and attestation were checked for all 18, and every recipe URL answers.
+- The owner reviewed the guides and changelogs before the promotion.
 - Tested from the console on real servers, commit `a6ac6fd`, 0 failures and 0 script errors in each:
 
 | Cell | Server | PASS | SKIP | GAP | MOCK |
@@ -26,11 +28,21 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
 - FXServer for FiveM Legacy quits when stdin is closed (`docker run -d -i`) and leaves the `gamename` convar unset.
 - The Legacy image `game-server-fxserver-legacy:38435` was built on the test host from the base of the Enhanced image.
 
-## Owner
+## Open work
 
-1. Review the guides in `docs/guides/packages/` (public text, no pictures yet) and the "Read before you update" part of
-   `kits/starter/CHANGELOG.md`.
-2. Promote `dev` to `main`, then `tools/release-all.sh`. Until the releases exist, the recipe URLs on `main` do not download.
+None of this is started. The first two matter most to people who find the kit today.
+
+1. **Site.** `site/starter-kit/index.html` still presents 0.2.0 and the 0.3 pilot. Add 0.4 and the support table.
+2. **`pages` workflow.** Every daily run has failed since 2026-12-18: the schedule runs on `dev`, the default branch, and the
+   `github-pages` environment accepts `main` only. The run on a release event starts the workflow again on `main`; the
+   schedule needs the same. No `pages` run was seen on `main` after the releases of 2026-12-22, so check the release event too.
+3. **A real player** in each cell: `fw_player`, `fw_money_roundtrip`, `reward_give`, and a first-hour repayment.
+4. **Devkit release.** `doctor --target enhanced` is on `main`, but `package.json` still says 0.2.0, which npm already has.
+5. **`tools/release-all.sh`** stops at a version that was released from an older commit. This time the owner ran a copy without
+   `fivem-devkit@0.2.0` and `nakara-tickets@0.2.0-pilot.2`. It should skip such versions when they are not in the kit zip.
+6. **Pictures** for the guides in `docs/guides/packages/`. The owner reviews each one.
+7. **`esx-gta5enhanced`**, when ESX runs on Lua 5.5. **Garage and the vehicle bridge** are planned for Kit 0.5 and wait for
+   the owner's word.
 
 ## Known limits
 
@@ -44,3 +56,5 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
 - Engineers: `aeterna-delegate` runs (trailers `Delegated-Run`), then, after every quota engine ran out, agent engineers the
   owner approved on 2026-12-22 (trailers `Exempt: Pik-approved agent engineer`). Review by another model in three parts; its
   findings are fixed in the commits after `a94e1e7`.
+- 2026-12-22, close: the release script stopped after 5 of 18 for a reason that was not found, and the second run finished the
+  rest. The local worktrees and branches of this work were backed up and removed.
