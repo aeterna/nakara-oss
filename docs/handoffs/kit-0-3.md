@@ -234,3 +234,10 @@ until the P0 pull request merges.
   for the owner's approval of the `release` environment. Agent: Claude Code - Claude Opus 5.5.
 - 2026-12-18: the devkit part of P5 is done: `fivem-devkit@0.2.0` released from `main` `8d8ce0c` (run 50227424314), npm
   `latest` = 0.2.0. The kit part of P5 is unchanged. Agent: Claude Code - Claude Opus 5.5.
+- 2026-12-22 — Framework bridge fix (PR #167, squash `f0403e77`; the owner said merge): `AeternaCore.fw` could not change
+  money on a real ESX or Qbox server and found no player on ESX. F9 "FAIL 0" never covered it (`reward_give` was skipped,
+  `money_caps` ran on a mock). Checked on FXServer b180 with stub frameworks and simulated players; FXServer Legacy, a real
+  player and the first-hour repayment on a live server are not tested. Prepared `aeterna_core` 0.3.0-pilot.3 and
+  `aeterna_firsthour` 0.1.0-pilot.2; both recipes point to them. Owner: merge, promote `dev` to `main`, then approve
+  `release` for `core`, then `firsthour`. Open: the kit zip 0.3.0-pilot.1 still holds the old two packages.
+  Agent: Claude Code - Claude Opus 5.6.
