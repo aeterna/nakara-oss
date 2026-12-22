@@ -8,6 +8,7 @@ Play-session events for retention numbers in the AETERNA Starter Kit 0.3 ([spec]
 
 - **Records sessions, not profiles.** `join`, `leave`, first-hour steps, Gate approvals and Guard counts are small events. There are no per-player profiles, leaderboards or cohort exports in 0.1.
 - **No raw identifiers leave the server.** Each event carries a SHA-256 hash of the license identifier, salted per server. The salt stays on the game server.
+- **Queue state.** `exports.aeterna_pulse:queued()` and `exports.aeterna_pulse:lastSend()` (server) return how many events wait and what happened to the last batch.
 - **Sends through Tickets.** Batches go out with `exports.nakara_tickets:sendEvents('pulse', batch)`; Pulse has no HTTP, no database tables and no client scripts of its own.
 - **Off by default.** Nothing is recorded or sent until the owner pairs Tickets and sets `aeterna_pulse_enabled true`.
 
@@ -20,7 +21,7 @@ ensure aeterna_pulse
 set aeterna_pulse_enabled true
 ```
 
-Keep `aeterna_pulse` in `nakara_tickets`' `config.json` `sendEvents` allowlist (the default). `aeterna_firsthour`, `aeterna_gate` and `aeterna_guard` are optional: Pulse listens only to their server-local events and works with any of them absent.
+Keep `aeterna_pulse` in `nakara_tickets`' `config.json` `eventsAllowlist` (the default). `aeterna_firsthour`, `aeterna_gate` and `aeterna_guard` are optional: Pulse listens only to their server-local events and works with any of them absent.
 
 ## Configuration
 
@@ -30,7 +31,7 @@ The enabled switch is a server convar: `aeterna_pulse_enabled` (`false` by defau
 
 | Key | Default | Meaning |
 |---|---|---|
-| `Config.flushSeconds` | `60` | Send a batch at least this often while events are waiting (`15–600`) |
+| `Config.flushSeconds` | `60` | Send a batch at least this often while events are waiting, in seconds (at most `600`) |
 | `Config.batchMax` | `200` | Events per batch (the bridge's limit, ADR 0006 decision 7) |
 | `Config.batchBytes` | `60000` | A batch is cut before its JSON passes this size (bridge limit 64 KB) |
 | `Config.queueMax` | `2000` | Events kept in memory while Tickets is unreachable; the oldest leave first, with one `warn` per flush |

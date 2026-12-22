@@ -16,7 +16,7 @@ One button that tests a whole Starter Kit install: a menu that runs every self-t
 - **Watch card and review card (การ์ดเฝ้าดูและการ์ดตรวจทาน):** a role-A card counts down `Config.eye.watchSeconds` and moves on by itself unless the presser chooses Doesn't match or Skip (Next or Enter sends early). At the end of the run one centred review card lists every look, each row starting as Pass and cycling Pass · Doesn't match · Skip; one **Pass** accepts them all, and ESC leaves them to GAP.
 - **Player B (ผู้เล่น B):** type a server id in the invite panel the server opens; that player sees a confirm with no names on either side, and can leave the role at any time with the key mapping `+aeterna_testkit_leave` or by disconnecting. Without B, every two-player test is GAP `needs player B`.
 - **Report (รายงาน):** JSON (`aeterna_testkit.report/2`, [schema](schema/report-2.schema.json)) and Markdown, printed to the server console and saved to `reports/latest.json` and `reports/latest.md` (each run overwrites both). The name to attach it under is `kit-<core version>-<runId>.md`.
-- **Deliberate limits (ขอบเขตที่จำกัดไว้):** no run history beyond the last report, no upload, no scheduled runs, no single eye test from chat. It registers no self-tests of its own in 0.1.0.
+- **Deliberate limits (ขอบเขตที่จำกัดไว้):** no run history beyond the last report, no upload, no scheduled runs, no single eye test from chat.
 
 ## Install / การติดตั้ง
 
