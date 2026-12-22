@@ -79,8 +79,8 @@ end)
 ## ปัญหาที่พบบ่อย · Common problems
 
 **อนุมัติรหัสแล้วได้ `That identifier is not valid.` · Approving a link code fails.**
-สาเหตุ: รหัสหมดอายุ หรือพิมพ์พร้อมขีด หน้าจอแสดง `XXXX-XXXX` แต่คำสั่งต้องไม่มีขีด
-Cause: the code expired, or it was typed with the dash. แก้: `aeterna_gate_approve link:XXXXXXXX`
+สาเหตุ: รหัสหมดอายุ หรือพิมพ์ผิด (พิมพ์แบบมีขีดหรือไม่มีขีดก็ได้) · Cause: the code expired or was mistyped; with or without the dash both work.
+แก้: ให้ผู้เล่นต่อใหม่เพื่อดูรหัส แล้วพิมพ์ `aeterna_gate_approve link:XXXX-XXXX` · Have the player reconnect to see the code, then approve it.
 
 **`That identifier is not valid.` กับ identifier ที่ถูกต้อง · A valid identifier is refused.**
 สาเหตุ: อาจถึง `Config.maxApproved` แล้ว · Cause: the approved list may be full.

@@ -133,7 +133,7 @@ A countdown banner shows the time left as `mm:ss`, counted down on each client f
 
 ## Support scope / ขอบเขตการรองรับ
 
-- **Tested on / ทดสอบบน:** FXServer Enhanced & Legacy (cerulean, Lua 5.4), standalone with `aeterna_core`, and alongside the supported frameworks and `ox_lib` 3.x through `aeterna_core`'s framework bridge.
+- **Tested on / ทดสอบบน:** see the [support table](../../kits/starter/README.md#pilot); it is generated from test reports / ดูตารางรองรับ ซึ่งสร้างจากรายงานการทดสอบ
 - **Supported / รองรับ:** Standalone FiveM servers and Qbox/ESX servers running `aeterna_core` 0.3 or newer, optional draggable positioning with `aeterna_layout`, custom CSS theme overrides via `setr aeterna_theme`, and Thai/English locales.
 - **Not supported / ไม่รองรับ:** Broadcasting toasts with `notify(-1, ...)` (use `announce`), rendering raw HTML in notifications or MOTD lines, or running without `aeterna_core`.
 

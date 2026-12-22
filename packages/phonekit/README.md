@@ -154,7 +154,7 @@ What this resource is allowed to do to your server, from [`oss.json`](oss.json):
 
 ## Support scope / ขอบเขตการรองรับ
 
-- **Tested on / ทดสอบบน:** FXServer Enhanced & Legacy (cerulean, Lua 5.4), standalone with `aeterna_core`, `aeterna_uikit`, and `aeterna_notify`; the framework cases run against `AeternaCore.fw` fakes.
+- **Tested on / ทดสอบบน:** see the [support table](../../kits/starter/README.md#pilot); it is generated from test reports / ดูตารางรองรับ ซึ่งสร้างจากรายงานการทดสอบ
 - **Supported / รองรับ:** Standalone FiveM servers, Qbox 1.23 and ESX Legacy 1.16 through `aeterna_core` 0.3's `AeternaCore.fw`, optional draggable/scalable positioning with `aeterna_layout`, client KVP persistence, custom CSS theme overrides via `setr aeterna_theme`, and Thai/English locales.
 - **Not supported / ไม่รองรับ:** Voice or call streaming, server-side SMS databases, or execution without `aeterna_core`.
 
