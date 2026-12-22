@@ -50,22 +50,9 @@ local function playerObject(src)
 end
 
 local function readMoney(player, account)
-    local functions = type(player.Functions) == 'table' and player.Functions or nil
-    if functions and type(functions.GetMoney) == 'function' then
-        -- verify in live test: qbx Functions.GetMoney returns the account balance.
-        local ok, value = pcall(functions.GetMoney, account)
-        if ok then return tonumber(value) end
-        return nil
-    end
     local data = type(player.PlayerData) == 'table' and player.PlayerData or nil
     local money = data and data.money
     if type(money) == 'table' then return tonumber(money[account]) end
-    return nil
-end
-
-local function moneyFunction(player, name)
-    local functions = type(player.Functions) == 'table' and player.Functions or nil
-    if functions and type(functions[name]) == 'function' then return functions[name] end
     return nil
 end
 
@@ -118,11 +105,9 @@ function Adapter.moneyAdd(src, account, amount, reason)
     if not validMoneyAmount(amount) then return false, 'bad_amount' end
     local player, err = playerObject(src)
     if not player then return false, err or 'no_player' end
-    local add = moneyFunction(player, 'AddMoney')
-    if not add then return false, 'framework' end
-    -- verify in live test: qbx Functions.AddMoney returns true on success (and nothing on failure).
-    local ok, result = pcall(add, account, amount, reason)
-    if not ok or result == false then
+    local id = tonumber(src)
+    local ok, result = pcall(function() return exports.qbx_core:AddMoney(id, account, amount, reason) end)
+    if not ok or result ~= true then
         if not ok then warn('qbx_core AddMoney failed', { src = tostring(src), err = tostring(result) }) end
         return false, 'framework'
     end
@@ -137,11 +122,9 @@ function Adapter.moneyRemove(src, account, amount, reason)
     local balance = readMoney(player, account)
     if balance == nil then return false, 'framework' end
     if balance < amount then return false, 'insufficient' end
-    local remove = moneyFunction(player, 'RemoveMoney')
-    if not remove then return false, 'framework' end
-    -- verify in live test: qbx Functions.RemoveMoney returns true on success (and nothing on failure).
-    local ok, result = pcall(remove, account, amount, reason)
-    if not ok or result == false then
+    local id = tonumber(src)
+    local ok, result = pcall(function() return exports.qbx_core:RemoveMoney(id, account, amount, reason) end)
+    if not ok or result ~= true then
         if not ok then warn('qbx_core RemoveMoney failed', { src = tostring(src), err = tostring(result) }) end
         return false, 'framework'
     end
