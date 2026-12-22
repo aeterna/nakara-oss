@@ -134,9 +134,24 @@ local META = {
     done = 'firsthour.step.done',
     current = 'firsthour.step.current',
     later = 'firsthour.step.later',
+    unavailable = 'firsthour.step.unavailable',
 }
 
+local function fwName()
+    local fw = type(AeternaCore) == 'table' and AeternaCore.fw or nil
+    if type(fw) == 'table' and type(fw.name) == 'function' then
+        local ok, name = pcall(fw.name)
+        if ok and type(name) == 'string' then
+            return name
+        end
+    end
+    return 'standalone'
+end
+
 local function stepState(record, step, index)
+    if FirsthourLogic.stepUnavailable(step.kind, fwName()) then
+        return 'unavailable'
+    end
     if type(record.done) == 'table' then
         for i = 1, #record.done do
             if record.done[i] == step.id then

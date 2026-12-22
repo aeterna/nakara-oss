@@ -136,6 +136,15 @@ local function eventStep(id)
     }
 end
 
+local function commandStep(id)
+    return {
+        id = id,
+        title = 'firsthour.sample.checklist.title',
+        kind = 'command',
+        args = { command = 'aeterna_firsthour_open' },
+    }
+end
+
 local function lastClient(name)
     local entries = natives.emitted('client', name)
     return entries[#entries]
@@ -310,11 +319,127 @@ describe('aeterna_firsthour server main', function()
                 natives.advance(5000)
                 natives.advance(5000)
 
-                assert.are.equal(1, FirsthourStore.load(who(1)).step)
+                assert.are.equal('done', FirsthourStore.load(who(1)).state)
                 assert.are.equal(1, #h.logs.warn)
                 assert.are.equal(kind, h.logs.warn[1].fields.kind)
             end)
         end
+
+        it('opening the checklist completes the command step', function()
+            local h = setup({ now = 1000 * 1000 })
+            local shown = {}
+            natives.stub_export('aeterna_uikit', 'open', function(_, spec)
+                shown[#shown + 1] = spec.blocks[1].items[1].meta
+                return 'p' .. #shown
+            end)
+            Config.existingGraceHours = 0
+            Config.steps = { commandStep('look'), timeStep('after', 100) }
+            natives.set_kvp(FirsthourStore.INSTALLED, '0')
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+
+            natives.fire_net('aeterna_firsthour:sv:hello', 1, { open = true })
+
+            assert.are.equal(2, FirsthourStore.load(who(1)).step)
+            assert.are.equal('look', lastLocal('aeterna_firsthour:stepDone').args[1].step)
+            assert.are.equal('Done', shown[#shown])
+        end)
+
+        it('an automatic hello does not complete the command step', function()
+            setup({ now = 1000 * 1000 })
+            Config.existingGraceHours = 0
+            Config.steps = { commandStep('look'), timeStep('after', 100) }
+            natives.set_kvp(FirsthourStore.INSTALLED, '0')
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+
+            natives.fire_net('aeterna_firsthour:sv:hello', 1)
+            natives.fire_net('aeterna_firsthour:sv:hello', 1, { open = false })
+            natives.advance(5000)
+
+            assert.are.equal(1, FirsthourStore.load(who(1)).step)
+        end)
+
+        it('the shipped sample path can be finished and pays the reward once', function()
+            local h = setup({ now = 1000 * 1000 })
+            local paid = {}
+            h.core.fw.money.add = function(_, _, amount)
+                paid[#paid + 1] = amount
+                return true
+            end
+            Config.existingGraceHours = 0
+            natives.set_kvp(FirsthourStore.INSTALLED, '0')
+            natives.add_ped(1, { coords = vector3(0.0, 0.0, 0.0) })
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+
+            for i = 1, #Config.steps do
+                local step = Config.steps[i]
+                assert.are.equal(i, FirsthourStore.load(who(1)).step)
+                if step.kind == 'near' then
+                    natives.set_entity_coords(1, vector3(step.args.x, step.args.y, step.args.z))
+                    natives.advance(5000)
+                elseif step.kind == 'command' then
+                    natives.fire_net('aeterna_firsthour:sv:hello', 1, { open = true })
+                else
+                    for _ = 1, step.args.seconds / 5 do natives.advance(5000) end
+                end
+            end
+            natives.advance(5000)
+
+            assert.are.equal('done', FirsthourStore.load(who(1)).state)
+            assert.are.same({ 500 }, paid)
+        end)
+
+        it('a standalone server skips item and job steps and goes on', function()
+            local h = setup({ now = 1000 * 1000, fwName = 'standalone' })
+            local metas
+            natives.stub_export('aeterna_uikit', 'open', function(_, spec)
+                metas = spec.blocks[1].items
+                return 'p1'
+            end)
+            local paid = {}
+            h.core.fw.money.add = function(_, _, amount)
+                paid[#paid + 1] = amount
+                return false, 'unsupported'
+            end
+            local money = { money = { account = 'cash', amount = 50 } }
+            Config.existingGraceHours = 0
+            Config.steps = {
+                timeStep('one', 10),
+                { id = 'water', title = 'firsthour.sample.arrive.title', kind = 'item',
+                    args = { name = 'water', count = 1 }, reward = money },
+                { id = 'cop', title = 'firsthour.sample.arrive.title', kind = 'job',
+                    args = { names = { 'police' } }, reward = money },
+                timeStep('two', 100),
+            }
+            natives.set_kvp(FirsthourStore.INSTALLED, '0')
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+
+            natives.advance(5000)
+            natives.advance(5000)
+            natives.fire_net('aeterna_firsthour:sv:hello', 1, { open = true })
+
+            local record = FirsthourStore.load(who(1))
+            assert.are.equal('active', record.state)
+            assert.are.equal(4, record.step)
+            assert.are.same({}, paid)
+            assert.are.equal(1, #natives.emitted('local', 'aeterna_firsthour:stepDone'))
+            assert.are.equal(2, #h.logs.warn)
+            assert.are.equal('Not available on this server', metas[2].meta)
+            assert.are.equal('Not available on this server', metas[3].meta)
+        end)
+
+        it('logs one warn at start for a locale key missing in both languages', function()
+            local h = setup({ now = 1000 * 1000 })
+            local step = timeStep('wait', 100, 'no.such.title')
+            step.hint = 'no.such.hint'
+            Config.steps = { step }
+
+            natives.advance(5000)
+            natives.advance(5000)
+
+            assert.are.equal(2, #h.logs.warn)
+            assert.are.equal('no.such.title', h.logs.warn[1].fields.key)
+            assert.are.equal('no.such.hint', h.logs.warn[2].fields.key)
+        end)
     end)
 
     describe('complete (§ Exports (server), § Step kinds)', function()

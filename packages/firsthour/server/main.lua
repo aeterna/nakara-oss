@@ -6,7 +6,6 @@
 -- file runs. They are only touched inside the functions and handlers below, never at file top level.
 
 local online = {}
-local warnedUnavailable = {}
 local prepared = nil
 
 -- The install-time bridge and framework access all come through AeternaCore; these helpers tolerate a core
@@ -77,6 +76,39 @@ local function entryValid(src, entry)
     return false
 end
 
+local function fwName()
+    if type(AeternaCore) ~= 'table' or type(AeternaCore.fw) ~= 'table'
+        or type(AeternaCore.fw.name) ~= 'function' then
+        return 'standalone'
+    end
+    local ok, name = pcall(AeternaCore.fw.name)
+    if ok and type(name) == 'string' then
+        return name
+    end
+    return 'standalone'
+end
+
+local function missingText(key)
+    return type(key) == 'string' and key ~= ''
+        and not (Locales and ((Locales.en and Locales.en[key]) or (Locales.th and Locales.th[key])))
+end
+
+-- One warn per step at start: a step this server cannot run, or a title or hint with no text (§ Steps).
+local function warnSteps(steps)
+    local framework = fwName()
+    for i = 1, #steps do
+        local step = steps[i]
+        if FirsthourLogic.stepUnavailable(step.kind, framework) then
+            log('warn', 'aeterna_firsthour: step is not available on this server', { step = step.id, kind = step.kind })
+        end
+        for _, key in ipairs({ step.title, step.hint }) do
+            if missingText(key) then
+                log('warn', 'aeterna_firsthour: locale key is missing', { step = step.id, key = key })
+            end
+        end
+    end
+end
+
 -- Validate Config once (§ Steps): a bad step logs one error with its path and the path does not start.
 local function config()
     if prepared ~= nil then
@@ -101,19 +133,8 @@ local function config()
         allowSkip = source.allowSkip ~= false,
         checkSeconds = checkSeconds(),
     }
+    warnSteps(prepared.steps)
     return prepared
-end
-
-local function fwName()
-    if type(AeternaCore) ~= 'table' or type(AeternaCore.fw) ~= 'table'
-        or type(AeternaCore.fw.name) ~= 'function' then
-        return 'standalone'
-    end
-    local ok, name = pcall(AeternaCore.fw.name)
-    if ok and type(name) == 'string' then
-        return name
-    end
-    return 'standalone'
 end
 
 local function itemCount(src, name)
@@ -189,6 +210,53 @@ local function rewardOutcome(status)
     return 'none'
 end
 
+-- Pass over current steps this server cannot run: no step reward and no stepDone (§ Step kinds).
+-- Returns the last advance info, or nil when nothing was skipped.
+local function skipUnavailable(entry, cfg)
+    local last
+    local framework = fwName()
+    while entry.record.state == 'active' do
+        local step = cfg.steps[entry.record.step]
+        if type(step) ~= 'table' or not FirsthourLogic.stepUnavailable(step.kind, framework) then
+            break
+        end
+        local record, info = FirsthourProgress.advance(entry.record, cfg.steps, now())
+        if not record then
+            break
+        end
+        entry.record = record
+        last = info
+    end
+    if last then
+        FirsthourStore.save(entry.who, entry.record)
+    end
+    return last
+end
+
+-- After the record moved: pay and announce a finished path, or send the new state.
+local function settle(src, entry, cfg, finished, at)
+    local record = entry.record
+    if finished then
+        local final = FirsthourReward.give(src, entry.who, record, nil, cfg.reward, FirsthourStore.save)
+        if not entryValid(src, entry) then
+            return false
+        end
+        TriggerEvent('aeterna_firsthour:finished', {
+            src = src,
+            at = at,
+            seconds = tonumber(record.played) or 0,
+        })
+        TriggerClientEvent('aeterna_firsthour:cl:done', src, {
+            finished = true,
+            reward = rewardOutcome(final),
+        })
+    else
+        sendState(src)
+    end
+    if FirsthourPanel then FirsthourPanel.refresh(src) end
+    return true
+end
+
 -- Complete the current step in order, announce it, pay its reward and finish the path when it was the last step.
 local function completeStep(src, entry, step, cfg)
     if not entryValid(src, entry) then
@@ -213,36 +281,8 @@ local function completeStep(src, entry, step, cfg)
         FirsthourReward.give(src, entry.who, record, step.id, step.reward, FirsthourStore.save)
     end
 
-    if info.finished then
-        local final = FirsthourReward.give(src, entry.who, record, nil, cfg.reward, FirsthourStore.save)
-        if not entryValid(src, entry) then
-            return false
-        end
-        TriggerEvent('aeterna_firsthour:finished', {
-            src = src,
-            at = at,
-            seconds = tonumber(record.played) or 0,
-        })
-        TriggerClientEvent('aeterna_firsthour:cl:done', src, {
-            finished = true,
-            reward = rewardOutcome(final),
-        })
-    else
-        sendState(src)
-    end
-    if FirsthourPanel then FirsthourPanel.refresh(src) end
-    return true
-end
-
-local function unavailable(kind, step)
-    if not FirsthourLogic.stepUnavailable(kind, fwName()) then
-        return false
-    end
-    if not warnedUnavailable[step.id] then
-        warnedUnavailable[step.id] = true
-        log('warn', 'aeterna_firsthour: step is not available on this server', { step = step.id, kind = kind })
-    end
-    return true
+    local skipped = skipUnavailable(entry, cfg)
+    return settle(src, entry, cfg, (skipped or info).finished, at)
 end
 
 -- Only the current step is checked, and only for the four server-measured kinds (§ Step kinds).
@@ -255,14 +295,8 @@ local function stepDone(src, step, record)
         local target = vector3(args.x, args.y, args.z)
         return FirsthourLogic.evaluate('near', args, { distance = #(coords - target) })
     elseif step.kind == 'item' then
-        if unavailable('item', step) then
-            return false
-        end
         return FirsthourLogic.evaluate('item', args, { itemCount = itemCount(src, args.name) })
     elseif step.kind == 'job' then
-        if unavailable('job', step) then
-            return false
-        end
         return FirsthourLogic.evaluate('job', args, { jobName = playerJob(src) })
     end
     return false
@@ -290,6 +324,11 @@ end
 local function checkEntry(src, entry, cfg)
     if not repairEntry(src, entry, cfg) then return end
     if type(entry.record) ~= 'table' or entry.record.state ~= 'active' then
+        return
+    end
+    local skipped = skipUnavailable(entry, cfg)
+    if skipped then
+        settle(src, entry, cfg, skipped.finished, skipped.at)
         return
     end
     FirsthourProgress.addPlayed(entry.record, cfg.checkSeconds)
@@ -498,6 +537,16 @@ AddEventHandler('aeterna_firsthour:sv:hello', function(payload)
     sendState(src)
     if type(payload) == 'table' and payload.open == true and FirsthourPanel then
         FirsthourPanel.open(src)
+    end
+    -- Only the player's own command or key sends open = true: that is what a `command` step waits for.
+    local entry, cfg = online[src], config()
+    if type(payload) ~= 'table' or payload.open ~= true or not cfg or not entry
+        or type(entry.record) ~= 'table' or entry.record.state ~= 'active' then
+        return
+    end
+    local step = cfg.steps[entry.record.step]
+    if type(step) == 'table' and step.kind == 'command' then
+        completeStep(src, entry, step, cfg)
     end
 end)
 
