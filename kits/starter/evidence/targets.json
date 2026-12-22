@@ -1,0 +1,13 @@
+{
+  "schema": "aeterna.kit-targets/1",
+  "cells": {
+    "qbox-gta5enhanced": { "framework": { "name": "qbx_core", "version": "1.24.1" }, "fxserver": "180" },
+    "esx-gta5enhanced": { "waits": "an ESX release that runs on Lua 5.5" },
+    "qbox-gta5": { "framework": { "name": "qbx_core", "version": "1.24.1" }, "fxserver": "38435" },
+    "esx-gta5": { "framework": { "name": "es_extended", "version": "1.16.4" }, "fxserver": "38435" }
+  },
+  "required": {
+    "aeterna_core": ["aeterna_core.fw_player", "aeterna_core.fw_money_roundtrip"],
+    "aeterna_firsthour": ["aeterna_firsthour.reward_give"]
+  }
+}

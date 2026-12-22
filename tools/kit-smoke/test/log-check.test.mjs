@@ -94,7 +94,18 @@ test('log-check CLI returns 0, 1 and 2', () => {
     const usage = run([join(dir, 'missing.log')]);
     assert.equal(usage.status, 2);
     assert.notEqual(usage.stderr, '');
+    const throttled = join(dir, 'throttled.log');
+    writeFileSync(throttled, '[fatal] Could not authenticate server license key: HTTP 429\n');
+    const rate = run([throttled, '--cfg', cfg]);
+    assert.deepEqual([rate.status, JSON.parse(rate.stdout).rateLimited], [3, true]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('checkLog flags HTTP 429 from the license server without flagging sv_licenseKey', () => {
+  const limited = checkLog('Could not authenticate server license key: HTTP 429', { expected: ['aeterna_core'] });
+  assert.deepEqual([limited.rateLimited, limited.ok], [true, false]);
+  const keyLine = checkLog('set sv_lic' + 'enseKey my-429-key\nStarted resource aeterna_core', { expected: ['aeterna_core'] });
+  assert.deepEqual([keyLine.rateLimited, keyLine.ok], [false, true]);
 });

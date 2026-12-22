@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const SECRET_PATTERNS = [/license\s?key/i, /mysql:\/\//i, /(?:rcon_)?password/i];
+const LICENSE_429_PATTERN = /(?:HTTP(?:\s+(?:error|status|code))?\s*:?\s*429\b|\b429\s+Too\s+Many\s+Requests\b|(?:license(?:\s+server)?|keymaster|authenticate)[^=\n]*\b429\b)/i;
 
 /** Remove ANSI CSI colour codes so console text can be matched as plain text. */
 export function stripAnsi(line) {
@@ -29,10 +30,13 @@ export function expectedFromCfg(cfgText) {
 export function checkLog(text, { expected = [] } = {}) {
   let fatal = 0;
   let scriptErrors = 0;
+  let rateLimited = false;
   const started = [];
   const couldntStart = [];
   for (const raw of text.split(/\r?\n/)) {
-    const line = redact(stripAnsi(raw));
+    const plain = stripAnsi(raw);
+    if (!/sv_licenseKey/i.test(plain) && LICENSE_429_PATTERN.test(plain)) rateLimited = true;
+    const line = redact(plain);
     if (line === null) continue;
     if (/\[fatal\]/i.test(line)) fatal += 1;
     if (/SCRIPT ERROR|Error loading script|stack traceback/.test(line)) scriptErrors += 1;
@@ -41,8 +45,8 @@ export function checkLog(text, { expected = [] } = {}) {
     if (/Couldn't start resource|Couldn't find resource|Failed to start/.test(line)) couldntStart.push(line.trim());
   }
   const missing = expected.filter((name) => !started.includes(name));
-  const ok = fatal === 0 && scriptErrors === 0 && couldntStart.length === 0 && missing.length === 0;
-  return { fatal, scriptErrors, started, couldntStart, missing, ok };
+  const ok = !rateLimited && fatal === 0 && scriptErrors === 0 && couldntStart.length === 0 && missing.length === 0;
+  return { fatal, scriptErrors, rateLimited, started, couldntStart, missing, ok };
 }
 
 function parseArgs(argv) {
@@ -78,6 +82,11 @@ function main() {
   } catch (error) { process.stderr.write(`cannot read file: ${error.message}\n`); process.exitCode = 2; return; }
   const result = checkLog(text, { expected });
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+  if (result.rateLimited) {
+    process.stderr.write('license server returned HTTP 429; wait and repeat\n');
+    process.exitCode = 3;
+    return;
+  }
   process.exitCode = result.ok ? 0 : 1;
 }
 

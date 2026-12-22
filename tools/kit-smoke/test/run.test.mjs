@@ -235,3 +235,53 @@ test('main returns 2 and names the missing kit zip', async () => {
     rmSync(kitDir, { recursive: true, force: true });
   }
 });
+
+test('the esx-gta5enhanced cell waits and starts nothing', async () => {
+  const { deps, calls, files, logs } = makeDeps();
+  const code = await main(['--cell', 'esx-gta5enhanced', '--out', outDir()], deps);
+  assert.equal(code, 0);
+  assert.equal(calls.length, 0);
+  assert.equal(files.size, 0);
+  assert.equal(logs.length, 1);
+  assert.ok(logs[0].includes('esx-gta5enhanced'));
+  assert.ok(logs[0].includes('an ESX release that runs on Lua 5.5'));
+});
+
+test('--cell and --fw together is a usage error', async () => {
+  assert.throws(() => parseArgs(['--cell', 'qbox-gta5', '--fw', 'qbox']), /together/);
+  const { deps, calls, logs } = makeDeps();
+  const code = await main(['--cell', 'qbox-gta5', '--fw', 'qbox', '--out', outDir()], deps);
+  assert.equal(code, 2);
+  assert.equal(calls.length, 0);
+  assert.ok(logs.some((line) => line.includes('together')));
+});
+
+test('a license server 429 is a tool problem', async () => {
+  const out = outDir();
+  const { deps, calls, files, logs } = makeDeps({
+    log: '[fatal] Could not authenticate server license key: HTTP 429',
+    report: JSON.stringify(passingReport()),
+  });
+  const code = await main(['--cell', 'qbox-gta5', '--out', out], deps);
+  assert.equal(code, 3);
+  assert.equal(calls.some((call) => call.args.join(' ').includes('Set-Content')), false);
+  assert.ok(logs.some((line) => /wait/i.test(line) && /repeat/i.test(line)));
+  assert.equal(JSON.parse(files.get(join(out, 'log-check.json'))).rateLimited, true);
+});
+
+test('main uses cell names for host folders, containers and plan', async () => {
+  const out = outDir();
+  const { deps, calls, files } = makeDeps({
+    log: goodLog('qbox'),
+    report: JSON.stringify(passingReport()),
+  });
+  const code = await main(['--cell', 'qbox-gta5', '--out', out], deps);
+  assert.equal(code, 0);
+  const plan = JSON.parse(files.get(join(out, 'plan.json')));
+  assert.deepEqual([plan.cell, plan.fw, plan.port, plan.image],
+    ['qbox-gta5', 'qbox', 30190, 'game-server-fxserver-legacy:38435']);
+  assert.ok(calls.some((c) => c.file === 'ssh' && c.args.join(' ').includes('-Fw qbox-gta5 -In C:\\aeterna-smoke\\qbox-gta5-in')));
+  assert.ok(calls.some((c) => c.file === 'ssh' && c.args.join(' ').includes('docker logs --tail 20000 aeterna-smoke-qbox-gta5')));
+  assert.ok(calls.some((c) => c.file === 'ssh' && c.args.join(' ').includes('teardown.ps1 -Fw qbox-gta5')));
+  assertSafe(calls);
+});

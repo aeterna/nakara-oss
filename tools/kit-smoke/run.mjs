@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { checkLog, expectedFromCfg, redact, stripAnsi } from './log-check.mjs';
-import { parseRecipe, releaseZipNames, toPlan } from './plan.mjs';
+import { CELLS, parseRecipe, readTargets, releaseZipNames, toPlan } from './plan.mjs';
 import { checkReport, toMarkdown } from './report-check.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -60,6 +60,7 @@ export function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--fw') { args.fw = value(i, arg); i += 1; }
+    else if (arg === '--cell') { args.cell = value(i, arg); i += 1; }
     else if (arg === '--host') { args.host = value(i, arg); i += 1; }
     else if (arg === '--kit-dir') { args.kitDir = value(i, arg); i += 1; }
     else if (arg === '--out') { args.out = value(i, arg); i += 1; }
@@ -68,24 +69,38 @@ export function parseArgs(argv) {
     else if (arg.startsWith('--')) throw new Error(`unknown option: ${arg}`);
     else throw new Error(`unexpected argument: ${arg}`);
   }
-  if (args.fw === undefined) throw new Error('usage: run.mjs --fw <qbox|esx> [--host <name>] [--kit-dir <dir>] [--out <dir>] [--keep] [--timeout-min <n>]');
-  if (!FRAMEWORKS.includes(args.fw)) throw new Error(`unknown framework: ${args.fw} (qbox or esx)`);
+  if (args.fw !== undefined && args.cell !== undefined) throw new Error('--cell and --fw cannot be used together');
+  if (args.fw === undefined && args.cell === undefined) {
+    throw new Error('usage: run.mjs (--fw <qbox|esx> | --cell <cell>) [--host <name>] [--kit-dir <dir>] [--out <dir>] [--keep] [--timeout-min <n>]');
+  }
+  if (args.fw !== undefined && !FRAMEWORKS.includes(args.fw)) throw new Error(`unknown framework: ${args.fw} (qbox or esx)`);
+  if (args.cell !== undefined && !Object.hasOwn(CELLS, args.cell)) throw new Error(`unknown cell: ${args.cell} (${Object.keys(CELLS).join(', ')})`);
   if (!Number.isFinite(args.timeoutMin) || args.timeoutMin <= 0) throw new Error('--timeout-min must be a positive number');
   return args;
 }
 
-/** Run the kit-smoke gate for one framework and return its exit code. */
+/** Run the kit-smoke gate for one framework or cell and return its exit code. */
 export async function main(argv, deps = {}) {
   const d = { ...defaultDeps, ...deps };
   let args;
   try { args = parseArgs(argv); }
   catch (error) { d.log(`kit-smoke: ${error.message}`); return 2; }
 
-  const fw = args.fw;
+  const target = args.cell ?? args.fw;
+  const fw = args.cell !== undefined ? CELLS[args.cell].fw : args.fw;
   let template;
   let plan;
   let kitZips = {};
   try {
+    let targets;
+    if (args.cell !== undefined) {
+      targets = readTargets(join(ROOT, 'kits', 'starter', 'evidence', 'targets.json'), d.readFile);
+      plan = toPlan([], { cell: args.cell, targets });
+      if (plan.waits !== undefined) {
+        d.log(`kit-smoke: ${args.cell} waits for ${plan.waits}`);
+        return 0;
+      }
+    }
     const tasks = parseRecipe(d.readFile(join(ROOT, 'recipes', fw, 'recipe.yaml')));
     template = d.readFile(join(ROOT, 'recipes', fw, 'server.cfg'));
     if (args.kitDir !== undefined) {
@@ -93,21 +108,21 @@ export async function main(argv, deps = {}) {
       const missing = releaseZipNames(tasks).filter((name) => !Object.hasOwn(kitZips, name));
       if (missing.length) { d.log(`kit-smoke: missing kit zips: ${missing.join(', ')}`); return 2; }
     }
-    plan = toPlan(tasks, { fw, kitZips });
+    plan = toPlan(tasks, args.cell !== undefined ? { cell: args.cell, targets, kitZips } : { fw, kitZips });
   } catch (error) {
     d.log(`kit-smoke: ${error.message}`);
     return 2;
   }
 
-  const out = args.out ?? join(tmpdir(), 'kit-smoke', `${fw}-${stamp(d.now())}`);
+  const out = args.out ?? join(tmpdir(), 'kit-smoke', `${target}-${stamp(d.now())}`);
   try { d.mkdir(out); } catch (error) { d.log(`kit-smoke: cannot create ${out}: ${error.message}`); return 3; }
   const planPath = join(out, 'plan.json');
   d.writeFile(planPath, `${JSON.stringify(plan, null, 2)}\n`);
 
   const host = args.host;
-  const remoteIn = `C:\\aeterna-smoke\\${fw}-in`;
-  const remoteScp = `${host}:C:/aeterna-smoke/${fw}-in/`;
-  const remoteData = `C:\\aeterna-smoke\\${fw}\\server-data`;
+  const remoteIn = `C:\\aeterna-smoke\\${target}-in`;
+  const remoteScp = `${host}:C:/aeterna-smoke/${target}-in/`;
+  const remoteData = `C:\\aeterna-smoke\\${target}\\server-data`;
   const remoteTrigger = `${remoteData}\\resources\\[smoke]\\kitsmoke_trigger\\trigger.txt`;
   const remoteReport = `${remoteData}\\resources\\[aeterna_kit]\\aeterna_testkit\\reports\\latest.json`;
   const expected = [...expectedFromCfg(template), 'kitsmoke_trigger'];
@@ -134,7 +149,7 @@ export async function main(argv, deps = {}) {
     uploaded = true;
 
     const install = d.exec('ssh', [host, 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
-      `${remoteIn}\\install.ps1`, '-Fw', fw, '-In', remoteIn], { timeout: Math.max(60000, args.timeoutMin * 60000) });
+      `${remoteIn}\\install.ps1`, '-Fw', target, '-In', remoteIn], { timeout: Math.max(60000, args.timeoutMin * 60000) });
     if (!ok(install) || !/^install ok /m.test(text(install))) { d.log('kit-smoke: install failed'); return 3; }
 
     const logStart = d.now();
@@ -142,10 +157,10 @@ export async function main(argv, deps = {}) {
     let logResult = checkLog('', { expected });
     let logTimedOut = false;
     for (;;) {
-      const logged = d.exec('ssh', [host, 'docker', 'logs', '--tail', '20000', `aeterna-smoke-${fw}`], { timeout: DOCKER_TIMEOUT });
+      const logged = d.exec('ssh', [host, 'docker', 'logs', '--tail', '20000', `aeterna-smoke-${target}`], { timeout: DOCKER_TIMEOUT });
       if (ok(logged)) logText = `${text(logged)}\n${String(logged.stderr || '')}`;
       logResult = checkLog(logText, { expected });
-      if (logResult.ok || logResult.fatal > 0 || logResult.missing.length === 0) break;
+      if (logResult.ok || logResult.rateLimited || logResult.fatal > 0 || logResult.missing.length === 0) break;
       if (d.now() - logStart >= LOG_WAIT_MS) { logTimedOut = true; break; }
       await d.sleep(POLL_MS);
     }
@@ -153,6 +168,10 @@ export async function main(argv, deps = {}) {
     d.writeFile(join(out, 'server.log'), redacted ? `${redacted}\n` : '');
     d.writeFile(join(out, 'log-check.json'), `${JSON.stringify(logResult, null, 2)}\n`);
     if (logTimedOut) { d.log('kit-smoke: server log did not settle within 8 minutes'); return 3; }
+    if (logResult.rateLimited) {
+      d.log('kit-smoke: license server returned HTTP 429; wait and repeat the run');
+      return 3;
+    }
     if (!logResult.ok) {
       d.log(`kit-smoke: log check failed (fatal ${logResult.fatal}, script errors ${logResult.scriptErrors}, missing ${logResult.missing.join(', ') || '0'})`);
       return 1;
@@ -197,14 +216,14 @@ export async function main(argv, deps = {}) {
     const sha = ok(shaResult) ? text(shaResult).trim() : 'unknown';
     const result = checkReport(report);
     const logLine = `Log: ${logResult.ok ? 'PASS' : 'FAIL'} · fatal ${logResult.fatal} · script errors ${logResult.scriptErrors} · started ${logResult.started.length} · missing ${logResult.missing.length ? logResult.missing.join(', ') : '0'}`;
-    const summary = `${logLine}\n\n${toMarkdown(result, { fw, sha })}\n`;
+    const summary = `${logLine}\n\n${toMarkdown(result, { fw: target, sha })}\n`;
     d.writeFile(join(out, 'summary.md'), summary);
     d.log(summary.trimEnd());
     return result.ok ? 0 : 1;
   } finally {
     if (uploaded && !args.keep) {
       const torn = d.exec('ssh', [host, 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
-        `${remoteIn}\\teardown.ps1`, '-Fw', fw], { timeout: SSH_TIMEOUT });
+        `${remoteIn}\\teardown.ps1`, '-Fw', target], { timeout: SSH_TIMEOUT });
       d.log(ok(torn) ? 'kit-smoke: teardown ok' : 'kit-smoke: teardown failed; containers may remain');
     }
   }
