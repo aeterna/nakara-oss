@@ -10,7 +10,7 @@ const USAGE = `fivem-devkit <command> [options]
 
 commands:
   check [ids...]     run static checks (all enabled checks by default)
-  doctor [folder]    check a server install (default: current directory)
+  doctor [folder]    check a server install (default: current directory; --target enhanced)
   safety [paths...]  scan for dangerous code + capability violations (default: config roots)
   scan [folder]      scan a third-party script before you install it; needs no config (default: current directory)
   guard-migrate <folder> [--patch <file>]
@@ -21,6 +21,7 @@ options:
   --config <file>    config file (default: ./.fivem-devkit.json)
   --format <fmt>     text | json | github   (default: github when $GITHUB_ACTIONS, else text)
   --cwd <dir>        project root (default: current directory)
+  --target <name>    target for doctor (enhanced)
 `;
 
 const { values, positionals } = parseArgs({
@@ -30,6 +31,7 @@ const { values, positionals } = parseArgs({
     format: { type: 'string' },
     cwd: { type: 'string' },
     patch: { type: 'string' },
+    target: { type: 'string' },
     help: { type: 'boolean', short: 'h' },
   },
 });
@@ -44,6 +46,7 @@ const cwd = values.cwd ? new URL(values.cwd, `file://${process.cwd()}/`).pathnam
 const fmt = values.format ?? (process.env.GITHUB_ACTIONS ? 'github' : 'text');
 
 try {
+  if (values.target !== undefined && cmd !== 'doctor') throw new Error('--target is only supported with doctor');
   const config = loadConfig(cwd, values.config);
   let findings;
   let result;
@@ -55,7 +58,8 @@ try {
   } else if (cmd === 'safety') {
     findings = await runSafety({ cwd, config, paths: rest });
   } else if (cmd === 'doctor' || cmd === 'scan') {
-    result = await commands[cmd]({ cwd, args: rest, format: fmt });
+    const cmdArgs = cmd === 'doctor' && values.target !== undefined ? ['--target', values.target, ...rest] : rest;
+    result = await commands[cmd]({ cwd, args: cmdArgs, format: fmt });
     findings = result.findings;
   } else if (cmd === 'guard-migrate') {
     const gmArgs = values.patch !== undefined ? [...rest, '--patch', values.patch] : rest;

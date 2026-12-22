@@ -4,6 +4,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { isDir, readText, walk } from '../fs.js';
 import { parseManifest } from '../manifest.js';
+import { runEnhancedDoctor } from './enhanced.js';
 
 const SECRET_KEYS = ['sv_licensekey', 'mysql_connection_string'];
 function finding(name, severity, message, file, line) {
@@ -50,16 +51,42 @@ function lastPart(name) {
 function scanResources(serverDir) {
   const root = path.join(serverDir, 'resources');
   const dirs = new Set();
+  const dirPaths = new Map();
   const manifests = new Map();
   for (const file of walk(root)) {
     const base = path.basename(file);
     const dir = path.dirname(file);
-    for (let d = dir; d.startsWith(root) && d !== root; d = path.dirname(d)) dirs.add(path.basename(d));
+    for (let d = dir; d.startsWith(root) && d !== root; d = path.dirname(d)) {
+      const name = path.basename(d);
+      dirs.add(name);
+      if (!dirPaths.has(name)) dirPaths.set(name, d);
+    }
     if ((base === 'fxmanifest.lua' || base === '__resource.lua') && !manifests.has(path.basename(dir))) {
-      manifests.set(path.basename(dir), { file, manifest: parseManifest(readText(file)) });
+      const raw = readText(file);
+      manifests.set(path.basename(dir), { file, dir, raw, manifest: parseManifest(raw) });
+      dirPaths.set(path.basename(dir), dir);
     }
   }
-  return { dirs, manifests };
+  return { dirs, dirPaths, manifests };
+}
+function parseDoctorArgs(args) {
+  let target = null;
+  const positionals = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--target') {
+      if (i + 1 >= args.length) throw new Error('missing value for --target (expected: enhanced)');
+      target = args[++i];
+    } else if (a.startsWith('--target=')) {
+      target = a.slice('--target='.length);
+    } else {
+      positionals.push(a);
+    }
+  }
+  if (target !== null && target !== 'enhanced') {
+    throw new Error(`unknown target '${target}' (expected: enhanced)`);
+  }
+  return { target, folder: positionals[0] ?? '.' };
 }
 function serverBuild(serverDir) {
   for (const folder of ['citizen', 'alpine']) {
@@ -78,7 +105,8 @@ function serverBuild(serverDir) {
   return null;
 }
 export async function runDoctor({ cwd = process.cwd(), args = [] } = {}) {
-  const dir = path.resolve(cwd, args[0] ?? '.');
+  const { target, folder } = parseDoctorArgs(args);
+  const dir = path.resolve(cwd, folder);
   const cfgPath = path.join(dir, 'server.cfg');
   if (!isDir(dir) || !existsSync(cfgPath)) {
     return {
@@ -87,6 +115,15 @@ export async function runDoctor({ cwd = process.cwd(), args = [] } = {}) {
     };
   }
   const parsed = parseServerCfg(readText(cfgPath));
+  const { dirs, dirPaths, manifests } = scanResources(dir);
+  const order = new Map();
+  for (const cmd of parsed.commands) {
+    const name = lastPart(cmd.name);
+    if (!order.has(name)) order.set(name, { ...cmd, name });
+  }
+  if (target === 'enhanced') {
+    return runEnhancedDoctor({ cfgPath, order, manifests, dirPaths });
+  }
   const findings = [];
   const onesync = parsed.convars.get('onesync');
   if (!onesync || onesync.value.toLowerCase() !== 'on') {
@@ -96,11 +133,8 @@ export async function runDoctor({ cwd = process.cwd(), args = [] } = {}) {
   if (!hook || hook.value !== '0') {
     findings.push(finding('scripthook-allowed', 'warn', 'sv_scriptHookAllowed is not 0; set `sv_scriptHookAllowed 0` to refuse ScriptHookV clients', cfgPath, hook?.line));
   }
-  const { dirs, manifests } = scanResources(dir);
-  const order = new Map();
   for (const cmd of parsed.commands) {
     const name = lastPart(cmd.name);
-    if (!order.has(name)) order.set(name, { ...cmd, name });
     if (!dirs.has(name)) {
       findings.push(finding('missing-resource', 'error', `${cmd.action} '${cmd.name}': no folder named '${name}' under resources/`, cfgPath, cmd.line));
     }

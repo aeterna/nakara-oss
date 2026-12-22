@@ -5,6 +5,7 @@
 ```sh
 fivem-devkit doctor                 # current directory (the folder holding server.cfg)
 fivem-devkit doctor path/to/server  # a server folder
+fivem-devkit doctor --target enhanced path/to/server  # check readiness for FiveM Enhanced
 fivem-devkit doctor --format json   # machine-readable findings
 ```
 
@@ -27,3 +28,18 @@ finding names its `file` and `line`, and `doctor` never prints a convar value.
 | `doctor/aeterna-core-order` | error | An `aeterna_*` resource is ensured before `aeterna_core`. Ensure `aeterna_core` first; the other kit packages depend on it. |
 | `doctor/plaintext-secret` | error | `sv_licenseKey` or `mysql_connection_string` is set in `server.cfg`. Move it to a file loaded with `exec` and keep that file out of version control. The value is never printed. |
 | `doctor/rcon-password` | warn | `rcon_password` is set in `server.cfg`. Move it to an `exec`'d file and restrict who can read it. The value is never printed. |
+
+## `--target enhanced`
+
+Checks every resource ensured in `server.cfg` for issues moving from FiveM Legacy to FiveM Enhanced:
+
+| id | severity | meaning and fix |
+|---|---|---|
+| `doctor/enhanced-escrow` | warn | Resource holds a `.fxap` file. Asset Escrow is not implemented on FiveM Enhanced yet. |
+| `doctor/enhanced-loop-assign` | error | Lua assigns to a `for` loop variable inside that loop (Lua 5.5 refuses it). A shadowing `local` is allowed. |
+| `doctor/enhanced-unparsed` | info | Lua file could not be parsed; Enhanced readiness cannot be verified and the resource is never reported as clean. |
+| `doctor/enhanced-stream` | info | Resource has files in `stream/` without a `stream_enhanced/` folder. |
+| `doctor/enhanced-mumble` | warn | Uses a `Mumble*` or `NetworkSetTalkerProximity*` native, `exports['pma-voice']`, or `ensure pma-voice`. Mumble is deprecated on Enhanced; it still works with `sv_mumble true`. |
+| `doctor/enhanced-source-after-wait` | warn | Server script reads global `source` after `Wait`, `Citizen.Wait`, `Citizen.Await`, or `MySQL...await` in the same function; the server ID may belong to another player by then. |
+| `doctor/enhanced-nui-strict` | info | `ui_page` is set in the manifest without `nui_callback_strict_mode`. |
+| `doctor/enhanced-summary` | info | Summary of resources checked and resources with findings. |
