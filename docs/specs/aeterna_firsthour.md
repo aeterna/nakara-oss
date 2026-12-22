@@ -2,7 +2,7 @@
 
 Written by: Claude Code subagent (general-purpose) for Claude Code - Claude Opus 5.5 · status: draft, 2026-12-05
 
-- Package: `packages/firsthour` · resource `aeterna_firsthour` · version 0.1.0 (pilot tag `0.1.0-pilot.1`) · Starter
+- Package: `packages/firsthour` · resource `aeterna_firsthour` · version 0.1.0 (pilot tag `0.1.0-pilot.2`) · Starter
   Kit 0.3 · status spec
 - Depends on: `aeterna_core` (fw bridge, validation, rate limit, locale, keys, self-tests), `aeterna_uikit` (checklist
   panel, menu entry, key hints); `aeterna_notify` optional, local events only (edge kept, unused in 0.1) —
@@ -153,6 +153,16 @@ Same schema as a step's `reward`. Amounts are default values the owner edits.
   …) is stored and shown to the player as the locale line `firsthour.reward.unavailable`; the path still finishes.
 - The reward is given only when the player is online and loaded at the moment the last step completes. Steps never
   complete offline, so there is no offline reward.
+- Repair: a reward stored as `'failed:framework'` is repaired once, from the periodic check loop, for records in any
+  state (`done` and `expired` included). `rewardRev[id] = 2` marks the attempt, the status moves to `'giving'`, and
+  only the money part is paid again — items are never re-given, since they may already have been given. A framework
+  failure recorded after the fix already has `rewardRev`, and a crash during repair stays unpaid. Repair runs only
+  when `AeternaCore.fw.ready(src)` is true (the player is loaded and can be paid); until then the record is left
+  untouched and repair is tried again on the next check. Update `aeterna_core` and `aeterna_firsthour` together:
+  an old firsthour on a new core can store a failed item as `failed:framework` after the money was paid.
+- Adopt: when a character key `cid:<citizenid>` has no record, a record stored under `lic:<license>` (from before
+  `AeternaCore.fw.player` worked) is moved to the character key and the license record deleted. Its state is kept
+  (`existing` stays `existing`), and only the first character loading on that license can adopt it.
 
 ## Exports (server)
 

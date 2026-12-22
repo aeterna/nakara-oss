@@ -25,6 +25,8 @@ end
 
 function Adapter.group() return nil end
 
+function Adapter.ready() return false end
+
 function Adapter.moneyGet() return nil, 'unsupported' end
 function Adapter.moneyAdd() return false, 'unsupported' end
 function Adapter.moneyRemove() return false, 'unsupported' end

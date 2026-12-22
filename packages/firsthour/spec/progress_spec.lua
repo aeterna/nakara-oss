@@ -186,6 +186,65 @@ describe('aeterna_firsthour progress', function()
             assert.are.equal('given', P.endReward(record, nil, true))
             assert.are.equal('given', record.rewarded[P.FINAL])
         end)
+
+        it('marks every started reward with revision 2 and tolerates records without rewardRev', function()
+            local record = P.create(100, steps({ 's1' }))
+            assert.is_true(P.beginReward(record, 's1', true))
+            assert.are.equal(2, record.rewardRev['s1'])
+            assert.is_true(P.beginReward(record, nil, true))
+            assert.are.equal(2, record.rewardRev[P.FINAL])
+
+            local old = P.create(100, steps({ 's1' }))
+            old.rewardRev = nil
+            assert.is_true(P.beginReward(old, 's1', true))
+            assert.are.equal(2, old.rewardRev['s1'])
+        end)
+
+        it('repairs a failed:framework reward once and never twice', function()
+            local record = P.create(100, steps({ 's1' }))
+            record.rewardRev = nil
+            record.rewarded[P.FINAL] = 'failed:framework'
+
+            assert.is_true(P.beginRepair(record, P.FINAL))
+            assert.are.equal('giving', P.rewardStatus(record, P.FINAL))
+            assert.are.equal(2, record.rewardRev[P.FINAL])
+
+            assert.is_false(P.beginRepair(record, P.FINAL))
+            assert.are.equal('giving', P.rewardStatus(record, P.FINAL))
+
+            assert.are.equal('given', P.endReward(record, P.FINAL, true))
+            assert.is_false(P.beginRepair(record, P.FINAL))
+            assert.are.equal('given', P.rewardStatus(record, P.FINAL))
+            assert.are.equal(2, record.rewardRev[P.FINAL])
+        end)
+
+        it('does not repair given, unsupported, unknown or giving rewards', function()
+            for _, status in ipairs({ 'given', 'failed:unsupported', 'failed:unknown', 'giving' }) do
+                local record = P.create(100, steps({ 's1' }))
+                record.rewardRev = nil
+                record.rewarded[P.FINAL] = status
+
+                assert.is_false(P.beginRepair(record, P.FINAL))
+                assert.are.equal(status, P.rewardStatus(record, P.FINAL))
+                assert.is_nil(record.rewardRev)
+            end
+
+            local fresh = P.create(100, steps({ 's1' }))
+            assert.is_false(P.beginRepair(fresh, P.FINAL))
+            assert.is_nil(P.rewardStatus(fresh, P.FINAL))
+            assert.is_nil(fresh.rewardRev[P.FINAL])
+        end)
+
+        it('does not repair a framework failure recorded after the fix', function()
+            local record = P.create(100, steps({ 's1' }))
+            assert.is_true(P.beginReward(record, P.FINAL, true))
+            assert.are.equal(2, record.rewardRev[P.FINAL])
+            assert.are.equal('failed:framework', P.endReward(record, P.FINAL, false, 'framework'))
+
+            assert.is_false(P.beginRepair(record, P.FINAL))
+            assert.are.equal('failed:framework', P.rewardStatus(record, P.FINAL))
+            assert.are.equal(2, record.rewardRev[P.FINAL])
+        end)
     end)
 
     describe('lifecycle (§ Tests 5)', function()

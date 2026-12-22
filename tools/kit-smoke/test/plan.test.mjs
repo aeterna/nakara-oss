@@ -84,7 +84,7 @@ test('kitZips swaps the matching kit download for local_file and leaves other do
 
 test('releaseZipNames lists the nakara-oss release zips of the qbox recipe in order', () => {
   const names = releaseZipNames(parseRecipe(recipe('qbox')));
-  assert.equal(names[0], 'aeterna_core-0.3.0-pilot.1.zip');
+  assert.equal(names[0], 'aeterna_core-0.3.0-pilot.3.zip');
   assert.ok(names.includes('aeterna_testkit-0.3.0-pilot.1.zip'));
   assert.ok(names.includes('nakara_cargen_fix-1.0.0.zip'));
   assert.equal(names.includes('ox_lib.zip'), false);

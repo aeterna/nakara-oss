@@ -4,6 +4,30 @@ All notable changes to `aeterna_core` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0-pilot.3] - 2026-12-22
+
+### Fixed
+
+- ESX: `AeternaCore.fw` could not find a player, read a group, or read and change money and ESX inventory items on a
+  real server. ESX methods are now called the way ESX defines them, and functions that crossed a FiveM export are
+  accepted.
+- Qbox: `AeternaCore.fw.money.add` and `.remove` always answered `false, 'framework'`. They now use the `qbx_core`
+  exports `AddMoney` and `RemoveMoney`.
+- ESX: a `false` answer from `addAccountMoney` or `removeAccountMoney` is reported as `'framework'`, and the reason
+  is passed on.
+- ESX with `ox_inventory`: adding or removing cash before the player's inventory exists answers `'no_player'` instead of
+  reporting success.
+- ESX: the bridge fetches ESX again after `es_extended` restarts.
+
+### Added
+
+- `AeternaCore.fw.ready(src)` and export `fw_ready`: true when the player is loaded and can receive money and items
+  now. ESX announces a loaded player before `ox_inventory` has created the inventory.
+
+### Notes
+
+- On ESX, saved data of kit packages that use a character key is now stored per character instead of per license.
+
 ## [0.3.0-pilot.2] - 2026-12-10
 
 ### Added

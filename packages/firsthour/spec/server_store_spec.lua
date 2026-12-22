@@ -151,17 +151,21 @@ local function fakeKv()
 end
 
 describe('aeterna_firsthour server storage', function()
-    local warns, kv
+    local warns, infos, kv
 
     local function stubCore(player)
         -- server/store.lua and server/reward.lua read the real _G, so the stub must live there too.
         _G.AeternaCore = {
             fw = {
+                ready = function() return true end,
                 player = player or function() return nil end,
                 money = { add = function() return true end },
                 item = { add = function() return true end },
             },
-            log = { warn = function(msg, fields) warns[#warns + 1] = { msg = msg, fields = fields } end },
+            log = {
+                warn = function(msg, fields) warns[#warns + 1] = { msg = msg, fields = fields } end,
+                info = function(msg, fields) infos[#infos + 1] = { msg = msg, fields = fields } end,
+            },
         }
         natives.track_global('AeternaCore')
         return _G.AeternaCore
@@ -169,7 +173,7 @@ describe('aeterna_firsthour server storage', function()
 
     before_each(function()
         natives.reset({ resource = 'aeterna_firsthour', side = 'server', json = jsonFake })
-        warns, kv = {}, fakeKv()
+        warns, infos, kv = {}, {}, fakeKv()
         natives.stub('GetPlayerIdentifierByType', function() return nil end)
         stubCore()
         assert(loadfile(DIR .. '/shared/logic/progress.lua'))()
@@ -193,6 +197,31 @@ describe('aeterna_firsthour server storage', function()
             _G.AeternaCore.fw.player = function() return { citizenid = '' } end
             natives.stub('GetPlayerIdentifierByType', function() return nil end)
             assert.is_nil(FirsthourStore.who(1))
+        end)
+    end)
+
+    describe('adopt()', function()
+        it('adopts the license record for the first character only', function()
+            natives.stub('GetPlayerIdentifierByType', function() return 'license:xyz' end)
+            _G.AeternaCore.fw.player = function() return { citizenid = 'ABC123' } end
+            local record = FirsthourProgress.create(100, { { id = 's1' } })
+            record.state = 'existing'
+            assert.is_true(FirsthourStore.save('lic:license:xyz', record))
+            local licKey = FirsthourStore.PROGRESS .. 'lic:license:xyz'
+            local cidKey = FirsthourStore.PROGRESS .. 'cid:ABC123'
+
+            local adopted = FirsthourStore.adopt(1, 'cid:ABC123')
+            assert.are.same(record, adopted)
+            assert.are.same(record, FirsthourStore.load('cid:ABC123'))
+            assert.are.equal('existing', FirsthourStore.load('cid:ABC123').state)
+            assert.is_string(kv.data[cidKey])
+            assert.is_nil(kv.data[licKey])
+
+            local setsBefore, delsBefore = #kv.sets, #kv.dels
+            assert.is_nil(FirsthourStore.adopt(2, 'cid:OTHER'))
+            assert.is_nil(FirsthourStore.load('cid:OTHER'))
+            assert.are.equal(setsBefore, #kv.sets)
+            assert.are.equal(delsBefore, #kv.dels)
         end)
     end)
 
@@ -334,6 +363,153 @@ describe('aeterna_firsthour server storage', function()
             assert.are.equal(0, saveCalls)
             assert.are.equal(0, bridgeCalls)
             assert.are.same({}, record.rewarded)
+        end)
+
+        it('does not repair on a running core without fw_ready', function()
+            local record = freshRecord()
+            record.rewardRev = nil
+            record.rewarded.s1 = 'failed:framework'
+            local saveCalls, moneyCalls = 0, 0
+            local function save() saveCalls = saveCalls + 1 end
+            _G.AeternaCore.fw.money.add = function() moneyCalls = moneyCalls + 1 return true end
+            _G.AeternaCore.fw.ready = function() error('no fw_ready export') end
+
+            assert.is_nil(FirsthourReward.repair(7, 'cid:ABC123', record, 's1',
+                { money = { account = 'cash', amount = 500 } }, save))
+            assert.are.equal(0, saveCalls)
+            assert.are.equal(0, moneyCalls)
+            assert.are.equal('failed:framework', record.rewarded.s1)
+            assert.is_nil(record.rewardRev)
+
+            _G.AeternaCore.fw.ready = function() return true end
+            local status = FirsthourReward.repair(7, 'cid:ABC123', record, 's1',
+                { money = { account = 'cash', amount = 500 } }, save)
+            assert.are.equal('given', status)
+            assert.are.equal(1, moneyCalls)
+            assert.are.equal(2, record.rewardRev.s1)
+            assert.are.equal('given', record.rewarded.s1)
+        end)
+
+        it('repairs a reward that failed on an old core after core is updated', function()
+            local record = freshRecord()
+            _G.AeternaCore.fw.ready = function() error('no fw_ready export') end
+            local moneyCalls = 0
+            _G.AeternaCore.fw.money.add = function()
+                moneyCalls = moneyCalls + 1
+                return false, 'framework'
+            end
+            local reward = { money = { account = 'cash', amount = 500 } }
+            local status = FirsthourReward.give(7, 'cid:ABC123', record, 's1', reward, function() end)
+            assert.are.equal('failed:framework', status)
+            assert.is_nil(record.rewardRev.s1)
+            assert.are.equal(1, moneyCalls)
+
+            _G.AeternaCore.fw.ready = function() return true end
+            _G.AeternaCore.fw.money.add = function()
+                moneyCalls = moneyCalls + 1
+                return true
+            end
+            local repaired = FirsthourReward.repair(7, 'cid:ABC123', record, 's1', reward, function() end)
+            assert.are.equal('given', repaired)
+            assert.are.equal(2, moneyCalls)
+            assert.are.equal(2, record.rewardRev.s1)
+            assert.are.equal('given', record.rewarded.s1)
+        end)
+
+        it('never pays twice when a reward was given while the player was not ready', function()
+            local record = freshRecord()
+            local moneyCalls = 0
+            -- A fixed core that is not ready yet still reports readiness, so the reward keeps revision 2.
+            _G.AeternaCore.fw.ready = function() return false end
+            _G.AeternaCore.fw.money.add = function()
+                moneyCalls = moneyCalls + 1
+                return true
+            end
+            _G.AeternaCore.fw.item.add = function() return false, 'framework' end
+            local reward = {
+                money = { account = 'bank', amount = 500 },
+                items = { { name = 'water', count = 1 } },
+            }
+
+            local status = FirsthourReward.give(7, 'cid:ABC123', record, 's1', reward, function() end)
+            assert.are.equal('failed:framework', status)
+            assert.are.equal(2, record.rewardRev.s1)
+            assert.are.equal(1, moneyCalls)
+
+            -- The money was already paid; a later repair on the ready core must leave it alone.
+            _G.AeternaCore.fw.ready = function() return true end
+            assert.is_nil(FirsthourReward.repair(7, 'cid:ABC123', record, 's1', reward, function() end))
+            assert.are.equal(1, moneyCalls)
+            assert.are.equal('failed:framework', record.rewarded.s1)
+        end)
+
+        it('pays only the money part when it repairs and never the items', function()
+            local record = freshRecord()
+            record.rewardRev = nil
+            record.rewarded.s1 = 'failed:framework'
+            local order, moneyCalls, itemCalls = {}, {}, {}
+            local function save(who, stored)
+                order[#order + 1] = 'save'
+                kv.data[FirsthourStore.PROGRESS .. who] = jsonFake.encode(stored)
+            end
+            _G.AeternaCore.fw.money.add = function(src, account, amount, reason)
+                order[#order + 1] = 'money'
+                moneyCalls[#moneyCalls + 1] = { src, account, amount, reason }
+                return true
+            end
+            _G.AeternaCore.fw.item.add = function(...)
+                order[#order + 1] = 'item'
+                itemCalls[#itemCalls + 1] = { ... }
+                return true
+            end
+            local reward = {
+                money = { account = 'cash', amount = 500 },
+                items = { { name = 'water', count = 2 } },
+            }
+
+            local status = FirsthourReward.repair(7, 'cid:ABC123', record, 's1', reward, save)
+            assert.are.equal('given', status)
+            assert.are.same({ 'save', 'money', 'save' }, order)
+            assert.are.equal(1, #moneyCalls)
+            assert.are.same({ 7, 'cash', 500, 'aeterna_firsthour:s1' }, moneyCalls[1])
+            assert.are.equal(0, #itemCalls)
+            assert.are.equal('given', record.rewarded.s1)
+            assert.are.equal(2, record.rewardRev.s1)
+            assert.are.equal(1, #infos)
+            assert.are.equal('cid:ABC123', infos[1].fields.who)
+
+            assert.is_nil(FirsthourReward.repair(7, 'cid:ABC123', record, 's1', reward, save))
+            assert.are.equal(1, #moneyCalls)
+            assert.are.equal(0, #itemCalls)
+            assert.are.equal(1, #infos)
+
+            local noMoney = freshRecord()
+            noMoney.rewarded.s1 = 'failed:framework'
+            assert.is_nil(FirsthourReward.repair(7, 'cid:ABC123', noMoney, 's1',
+                { items = { { name = 'water', count = 1 } } }, save))
+            assert.are.equal('failed:framework', noMoney.rewarded.s1)
+            assert.are.equal(0, #itemCalls)
+        end)
+
+        it('leaves a crash during repair unpaid on the next load', function()
+            local record = freshRecord()
+            record.rewarded.s1 = 'failed:framework'
+            assert.is_true(FirsthourProgress.beginRepair(record, 's1'))
+            assert.is_true(FirsthourStore.save('cid:ABC123', record))
+
+            -- The process stops here, before endReward and the second save.
+            local loaded = FirsthourStore.load('cid:ABC123')
+            local moneyCalls = 0
+            _G.AeternaCore.fw.money.add = function()
+                moneyCalls = moneyCalls + 1
+                return true
+            end
+            local status = FirsthourReward.repair(7, 'cid:ABC123', loaded, 's1',
+                { money = { account = 'cash', amount = 500 } }, function() end)
+            assert.is_nil(status)
+            assert.are.equal(0, moneyCalls)
+            assert.are.equal('giving', loaded.rewarded.s1)
+            assert.are.equal(2, loaded.rewardRev.s1)
         end)
     end)
 end)

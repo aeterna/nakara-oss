@@ -903,6 +903,7 @@ if IsDuplicityVersion() then
     AeternaCore.fw = {
         name = function() return exports.aeterna_core:fw_name() end,
         player = function(src) return exports.aeterna_core:fw_player(src) end,
+        ready = function(src) return exports.aeterna_core:fw_ready(src) end,
         money = {
             get = function(src, account) return exports.aeterna_core:fw_money_get(src, account) end,
             add = function(src, account, amount, reason) return exports.aeterna_core:fw_money_add(src, account, amount, reason) end,

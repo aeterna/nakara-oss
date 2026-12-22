@@ -117,6 +117,18 @@ describe('aeterna_core fw conformance', function()
     end)
 
     describe('server exports and events', function()
+        it('exposes fw_ready as an export', function()
+            local fw = load_fw({}, {})
+            -- standalone never answers ready
+            assert.is_false(fw.ready(1))
+            assert.is_false(exports.aeterna_core:fw_ready(1))
+
+            natives.reset({ resource = 'aeterna_core', side = 'server' })
+            rawset(_G, 'AeternaCore', nil)
+            assert(loadfile(DIR .. '/import.lua'))()
+            assert.are.equal('function', type(AeternaCore.fw.ready))
+            assert.are.equal('function', type(AeternaCore.fw.money.add))
+        end)
         it('registers the fw exports and keeps multiple return values', function()
             load_fw({}, {})
             assert.are.equal('standalone', exports.aeterna_core:fw_name())
