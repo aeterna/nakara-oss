@@ -4,7 +4,7 @@
 
 | Resource | Version | ไทย | English |
 | --- | --- | --- | --- |
-| `aeterna_core` | 0.3.0-pilot.2 | ฐานร่วม: focus, ภาษา, เวลา, ที่เก็บข้อมูล, ทะเบียน self-test | Shared base: focus, locale, time, storage, self-test registry |
+| `aeterna_core` | 0.3.0-pilot.3 | ฐานร่วม: focus, ภาษา, เวลา, ที่เก็บข้อมูล, ทะเบียน self-test | Shared base: focus, locale, time, storage, self-test registry |
 | `aeterna_uikit` | 0.3.0-pilot.1 | panel, confirm, input, progress, skill check, เมนู | Panels, prompts, progress, skill check, menu |
 | `aeterna_notify` | 0.3.0-pilot.1 | toast, ประกาศ, ข้อความต้อนรับ | Toasts, announcements, message of the day |
 | `aeterna_layout` | 0.3.0-pilot.1 | ให้ผู้เล่นลากและย่อขยาย UI | Lets players move and scale the UI |
@@ -16,7 +16,7 @@
 | `aeterna_testkit` | 0.3.0-pilot.1 | เมนูทดสอบในเกม รัน self-test ทุกตัวและเขียนรายงาน | In-game test menu that runs every self-test and writes a report |
 | `aeterna_phonecall` | 0.3.0-pilot.1 | เบอร์โทร ข้อความ และโทรด้วยเสียง (ใช้ `pma-voice` บน Legacy) | Phone numbers, SMS and voice calls (`pma-voice` on Legacy) |
 | `aeterna_camera` | 0.3.0-pilot.1 | แอปกล้องและแกลเลอรี (ถ่ายรูปเมื่อมี `screenshot-basic`) | Camera and gallery apps (photos need `screenshot-basic`) |
-| `aeterna_firsthour` | 0.1.0-pilot.1 | เส้นทางชั่วโมงแรกสำหรับผู้เล่นใหม่: ขั้นตอน คำใบ้ และรางวัลเล็ก ๆ | First-hour path for new players: steps, hints and a small reward |
+| `aeterna_firsthour` | 0.1.0-pilot.2 | เส้นทางชั่วโมงแรกสำหรับผู้เล่นใหม่: ขั้นตอน คำใบ้ และรางวัลเล็ก ๆ | First-hour path for new players: steps, hints and a small reward |
 | `aeterna_thai` | 0.1.0-pilot.1 | ฟอนต์ไทยสำหรับหน้า NUI และตัวตัดคำไทย | Thai fonts for NUI pages and a Thai word breaker |
 | `aeterna_guard` | 0.2.0 | รูปแบบป้องกันฝั่งเซิร์ฟเวอร์ เริ่มที่ observe ([ไม่ใช่ระบบกันโกง](../../docs/guard-is-not-an-anticheat.md)) | Server-side protection patterns; starts in observe ([not an anticheat](../../docs/guard-is-not-an-anticheat.md)) |
 | `aeterna_gate` | 0.1.0-pilot.1 | ไวต์ลิสต์ด้วยใบสมัคร Discord (ต้องมี `nakara_tickets`) | Whitelist by Discord application (needs `nakara_tickets`) |
@@ -65,6 +65,8 @@
 "F9 FAIL 0" คือ F9 → Run all โดยผู้เล่นหนึ่งคน · "console FAIL 0" คือ `aeterna_testkit_run` จาก console (ไม่มีแถวที่ต้องดูด้วยตา) · "F9 FAIL 0" = F9 → Run all by one player; "console FAIL 0" = `aeterna_testkit_run` from the console (no rows that need a player's eyes).
 
 Runs: Qbox F9 `r1-maum` and console `r1-le4g`, ESX console `r1-bg5n`, all on `dev` commits of 2026-12-06 before the pilot.1 release commit; the log is in [docs/handoffs/kit-0-3.md](../../docs/handoffs/kit-0-3.md).
+
+> **แก้ 2026-12-22 · Fixed 2026-12-22:** การทดสอบข้างบนไม่ได้ลองเปลี่ยนเงินจริง และ `aeterna_core` ก่อน 0.3.0-pilot.3 เปลี่ยนเงินผ่าน ESX หรือ Qbox ไม่ได้ บน ESX ยังหาผู้เล่นไม่เจอด้วย zip ของชุด 0.3.0-pilot.1 ยังเป็นตัวเก่า ให้แทนที่ `aeterna_core` และ `aeterna_firsthour` ด้วยรุ่นในตารางบนสุด พร้อมกันทั้งสองตัว · The tests above did not change real money, and `aeterna_core` before 0.3.0-pilot.3 cannot change money through ESX or Qbox; on ESX it also cannot find the player. The 0.3.0-pilot.1 kit zip still holds the old versions: replace `aeterna_core` and `aeterna_firsthour` with the versions in the first table, both together. The fix was tested on FXServer b180 with simulated players and stub frameworks, not yet with a real player or on FXServer Legacy.
 
 ## ติดตั้ง · Install
 

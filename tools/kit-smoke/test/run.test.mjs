@@ -224,7 +224,7 @@ test('main returns 2 and names the missing kit zip', async () => {
     const { deps, logs, calls } = makeDeps({ log: goodLog('qbox') });
     const code = await main(['--fw', 'qbox', '--kit-dir', kitDir, '--out', outDir()], deps);
     assert.equal(code, 2);
-    assert.ok(logs.some((line) => line.includes('aeterna_core-0.3.0-pilot.1.zip')));
+    assert.ok(logs.some((line) => line.includes('aeterna_core-0.3.0-pilot.3.zip')));
     assert.equal(calls.length, 0);
   } finally {
     rmSync(kitDir, { recursive: true, force: true });

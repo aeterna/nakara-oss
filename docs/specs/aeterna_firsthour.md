@@ -2,7 +2,7 @@
 
 Written by: Claude Code subagent (general-purpose) for Claude Code - Claude Opus 5.5 · status: draft, 2026-12-05
 
-- Package: `packages/firsthour` · resource `aeterna_firsthour` · version 0.1.0 (pilot tag `0.1.0-pilot.1`) · Starter
+- Package: `packages/firsthour` · resource `aeterna_firsthour` · version 0.1.0 (pilot tag `0.1.0-pilot.2`) · Starter
   Kit 0.3 · status spec
 - Depends on: `aeterna_core` (fw bridge, validation, rate limit, locale, keys, self-tests), `aeterna_uikit` (checklist
   panel, menu entry, key hints); `aeterna_notify` optional, local events only (edge kept, unused in 0.1) —

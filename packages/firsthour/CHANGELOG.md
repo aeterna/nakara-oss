@@ -4,7 +4,7 @@ All notable changes to `aeterna_firsthour` are documented here. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.0-pilot.2] - 2026-12-22
 
 - Pay reward money once to players whose reward failed because of the `aeterna_core` framework bridge bug. Items
   are not given again. Update `aeterna_core` and `aeterna_firsthour` together.
