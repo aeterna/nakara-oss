@@ -30,18 +30,16 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
 
 ## Open work
 
-None of this is started. The first two matter most to people who find the kit today.
-
-1. **Site.** `site/starter-kit/index.html` still presents 0.2.0 and the 0.3 pilot. Add 0.4 and the support table.
-2. **`pages` workflow.** Every daily run has failed since at least 2026-11-27: the schedule runs on `dev`, the default branch, and the
-   `github-pages` environment accepts `main` only. The run on a release event starts the workflow again on `main`; the
-   schedule needs the same. No `pages` run was seen on `main` after the releases of 2026-12-22, so check the release event too.
+1. **Promote and release.** The site page for 0.4, the `pages` fix, `fivem-devkit` 0.3.0-pilot.1 and the new
+   `tools/release-all.sh` reach users when `dev` is promoted to `main`. The owner then runs
+   `bash tools/release-all.sh --only devkit`; a full run would stop, because the kit packages exist on an older commit.
+2. **Watch the first daily `pages` run** after this lands on `dev`: it should start a second run on `main` and end green.
+   Every daily run had failed since at least 2026-11-27, because the schedule runs on `dev` and the `github-pages` environment
+   accepts `main` only. Releases made by our own workflows start no `pages` run (GitHub ignores `GITHUB_TOKEN` events), so
+   `release-all.sh` starts one at the end.
 3. **A real player** in each cell: `fw_player`, `fw_money_roundtrip`, `reward_give`, and a first-hour repayment.
-4. **Devkit release.** `doctor --target enhanced` is on `main`, but `package.json` still says 0.2.0, which npm already has.
-5. **`tools/release-all.sh`** stops at a version that was released from an older commit. This time the owner ran a copy without
-   `fivem-devkit@0.2.0` and `nakara-tickets@0.2.0-pilot.2`. It should skip such versions when they are not in the kit zip.
-6. **Pictures** for the guides in `docs/guides/packages/`. The owner reviews each one.
-7. **`esx-gta5enhanced`**, when ESX runs on Lua 5.5. **Garage and the vehicle bridge** are planned for Kit 0.5 and wait for
+4. **Guides** for `aeterna_guard` and `aeterna_thai`, and pictures for all of them. The owner reviews each picture.
+5. **`esx-gta5enhanced`**, when ESX runs on Lua 5.5. **Garage and the vehicle bridge** are planned for Kit 0.5 and wait for
    the owner's word.
 
 ## Known limits
