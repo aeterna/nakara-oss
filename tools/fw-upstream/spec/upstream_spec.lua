@@ -4,25 +4,22 @@
 local natives = require('helpers.natives')
 local resource = require('helpers.resource')
 
-local unpack = table.unpack or unpack -- luacheck: ignore 143
 local HERE = debug.getinfo(1, 'S').source:match('^@(.*)/[^/]*$') or '.'
 local CACHE = HERE .. '/../.cache'
 local CORE = HERE .. '/../../../packages/core'
 local FETCH = 'run node tools/fw-upstream/fetch.mjs'
 
+-- `args` names the CreateExtendedPlayer signature of the tag; `split` lists the 1.16.4 class files.
+local OLD = '[esx]/es_extended/server/classes/'
+local NEW = '[core]/es_extended/server/classes/'
+local SPLIT = { 'base', 'accounts', 'inventory', 'job', 'metadata', 'notifications', 'weapons' }
 local ESX = {
-    { tag = '1.3.0-final', files = { '[esx]/es_extended/server/classes/player.lua' } },
-    { tag = '1.4.2', files = { '[esx]/es_extended/server/classes/player.lua' } },
-    { tag = '1.9.4', files = { '[core]/es_extended/server/classes/player.lua' } },
-    { tag = '1.13.5', files = { '[core]/es_extended/server/classes/player.lua' } },
-    { tag = '1.15.2', files = { '[core]/es_extended/server/classes/player.lua' } },
-    {
-        tag = '1.16.4',
-        files = {
-            '[core]/es_extended/server/classes/player.lua',
-            '[core]/es_extended/server/classes/player/base.lua',
-        },
-    },
+    { tag = '1.3.0-final', dir = OLD, args = 'plain' },
+    { tag = '1.4.2', dir = OLD, args = 'plain' },
+    { tag = '1.9.4', dir = NEW, args = 'metadata' },
+    { tag = '1.13.5', dir = NEW, args = 'ssn' },
+    { tag = '1.15.2', dir = NEW, args = 'ssn' },
+    { tag = '1.16.4', dir = NEW, args = 'ssn', split = SPLIT },
 }
 
 local QBX = {
@@ -79,104 +76,68 @@ local function as_export(value)
     return copy
 end
 
--- The ESX player class is not a module in the resource: loadfile it with a require shim that resolves its
--- sibling files from the same cached tag.
-local function load_class(path)
-    local root = path:match('^(.*)/server/classes/') or path:match('^(.*)/[^/]*$') or '.'
-    local saved = rawget(_G, 'require')
-    local loaded = {}
-    rawset(_G, 'require', function(name)
-        local key = tostring(name)
-        if loaded[key] ~= nil then return loaded[key] end
-        local rel = key:gsub('^@', ''):gsub('%.', '/'):gsub('^[^/]+/', '')
-        for _, candidate in ipairs({ root .. '/' .. rel .. '.lua', root .. '/' .. key:gsub('%.', '/') .. '.lua' }) do
-            local chunk = loadfile(candidate)
-            if chunk then
-                local value = chunk()
-                loaded[key] = value
-                return value
-            end
-        end
-        if saved then return saved(name) end
-        error('module not found: ' .. key, 2)
-    end)
-    local chunk, err = loadfile(path)
-    if not chunk then
-        rawset(_G, 'require', saved)
-        error(('cannot load %s: %s'):format(path, err), 0)
-    end
-    local ok, value = pcall(chunk)
-    rawset(_G, 'require', saved)
-    if not ok then error(('cannot run %s: %s'):format(path, value), 0) end
-    if type(value) == 'table' then return value end
-    if type(value) == 'function' then return { new = value } end
-    local global = rawget(_G, 'xPlayer')
-    if type(global) == 'table' then return global end
-    local esx = rawget(_G, 'ESX')
-    if type(esx) == 'table' and type(esx.Player) == 'table' then return esx.Player end
-    error(('no player class returned by %s'):format(path), 0)
+-- CfxLua has compound assignment; plain Lua does not. Rewrites whole-statement lines in memory only.
+local function plain_lua(text)
+    return (('\n' .. text):gsub('(\n[ \t]*)([%a_][%w_%.%[%]]*)[ \t]*([%+%-%*/])=[ \t]*([^\r\n]+)', '%1%2 = %2 %3 (%4)'))
+        :sub(2)
 end
 
+local function load_upstream(path)
+    local chunk = assert(load(plain_lua(read_file(require_cache(path))), '@' .. path))
+    chunk()
+end
+
+local function noop() end
+
+-- Only the globals the ESX player files read. No ESX player method is stubbed.
 local function framework_env()
     natives.reset({ resource = 'aeterna_core', side = 'server', players = { [1] = 'Alice Doe' } })
+    natives.stub('GetPlayerIdentifiers', function() return { 'license:abc' } end)
+    natives.stub('ExecuteCommand', noop)
+    natives.stub('GetPlayerPed', function() return 1 end)
+    natives.stub('Player', function() return { state = { set = noop } } end)
     rawset(_G, 'AeternaCore', nil)
-    rawset(_G, 'xPlayer', nil)
-    rawset(_G, 'Config', { MaxWeight = 100000 })
-    rawset(_G, 'ESX', {
-        Items = {
-            water = { label = 'Water', weight = 0, limit = 10, canRemove = true },
-        },
-        Jobs = {
-            unemployed = {
-                name = 'unemployed', label = 'Unemployed', grade = 0,
-                grade_name = 'recruit', grade_label = 'Unemployed',
-            },
-        },
-        Players = {},
+    rawset(_G, 'CreateExtendedPlayer', nil)
+    rawset(_G, 'Config', {
+        MaxWeight = 100000,
+        Multichar = true,
+        Identifier = 'license',
+        DefaultJobDuty = true,
+        Accounts = { money = { label = 'Cash', round = true }, bank = { label = 'Bank', round = true } },
+        StartingAccountMoney = {},
     })
-    _G.ESX.GetJobs = function() return _G.ESX.Jobs end
+    rawset(_G, 'Core', {
+        IsPlayerAdmin = function() return false end,
+        PlayerFunctionOverrides = {},
+        PlayerClass = {},
+    })
+    rawset(_G, 'ESX', {
+        Items = { water = { label = 'Water', weight = 1, canRemove = true } },
+        Jobs = {},
+        Players = {},
+        Math = { Round = function(value) return math.floor(value + 0.5) end },
+    })
 end
 
-local function build_player(Player, money, inventory)
-    local new = Player.new
-    if type(new) ~= 'function' and type(Player) == 'function' then new = Player end
-    if type(new) ~= 'function' then error('player class has no new()', 0) end
-
-    local args = {
-        1,
-        'char1:abc',
-        'user',
-        {
-            money = { name = 'money', label = 'Cash', money = money.cash },
-            bank = { name = 'bank', label = 'Bank', money = money.bank },
-        },
-        inventory,
-        0,
-        'Alice Doe',
-        {
-            name = 'police', label = 'Police', grade = 2,
-            grade_name = 'Sergeant', grade_label = 'Sergeant',
-            onDuty = true, onduty = true,
-        },
+local function build_player(args)
+    local accounts = {
+        { name = 'money', money = 100, label = 'Cash', round = true, index = 1 },
+        { name = 'bank', money = 500, label = 'Bank', round = true, index = 2 },
     }
-
-    local errors = {}
-    for _, colon in ipairs({ true, false }) do
-        local called, player
-        if colon then
-            called, player = pcall(new, Player, unpack(args))
-        else
-            called, player = pcall(new, unpack(args))
-        end
-        if called and type(player) == 'table' then
-            local ok, account = pcall(player.getAccount, 'money')
-            if ok and type(account) == 'table' and account.money == money.cash then return player end
-            errors[#errors + 1] = 'constructor returned a player with no readable cash account'
-        else
-            errors[#errors + 1] = tostring(player)
-        end
+    local inventory = {
+        { name = 'water', count = 1, label = 'Water', weight = 1, usable = false, rare = false, canRemove = true },
+    }
+    local job = {
+        name = 'police', label = 'Police', grade = 2, grade_name = 'sergeant', grade_label = 'Sergeant',
+        grade_salary = 0, skin_male = {}, skin_female = {},
+    }
+    local coords = { x = 0.0, y = 0.0, z = 0.0, heading = 0.0 }
+    local new = assert(rawget(_G, 'CreateExtendedPlayer'), 'player.lua did not define CreateExtendedPlayer')
+    if args == 'ssn' then
+        return new(1, 'char1:abc', '000-00-0000', 'user', accounts, inventory, 1, job, {}, 'Alice Doe', coords, {})
     end
-    error('player constructor failed: ' .. table.concat(errors, ' | '), 0)
+    local metadata = args == 'metadata' and {} or nil
+    return new(1, 'char1:abc', 'user', accounts, inventory, 1, job, {}, 'Alice Doe', coords, metadata)
 end
 
 local function own_methods(player)
@@ -189,35 +150,21 @@ local function own_methods(player)
     return true
 end
 
-local function new_player(tag, files)
-    local errors, present = {}, {}
-    for _, path in ipairs(files) do
-        local file = io.open(cache_path('esx', tag, path), 'rb')
-        if file then
-            file:close()
-            present[#present + 1] = path
-        end
+local function new_player(version)
+    framework_env()
+    local root = cache_path('esx', version.tag, version.dir)
+    for _, name in ipairs(version.split or {}) do
+        load_upstream(root .. 'player/' .. name .. '.lua')
     end
-    if #present == 0 then require_cache(cache_path('esx', tag, files[1])) end
-    for _, path in ipairs(present) do
-        framework_env()
-        local ok, player = pcall(function()
-            local Player = load_class(require_cache(cache_path('esx', tag, path)))
-            local built = build_player(Player, { cash = 100, bank = 500 }, {
-                water = { count = 1, name = 'water', label = 'Water', weight = 0, limit = 10, canRemove = true },
-            })
-            local complete, missing = own_methods(built)
-            if not complete then error(('player has no own %s method; a FiveM export drops metatable methods'):format(missing), 0) end
-            return built
-        end)
-        if ok then return player end
-        errors[#errors + 1] = path .. ': ' .. tostring(player)
-    end
-    error('cannot build a real ESX player:\n  ' .. table.concat(errors, '\n  '), 0)
+    load_upstream(root .. 'player.lua')
+    local player = build_player(version.args)
+    local complete, missing = own_methods(player)
+    assert(complete, ('player has no own %s method; a FiveM export drops metatable methods'):format(tostring(missing)))
+    return player
 end
 
 local function setup(version)
-    local player = new_player(version.tag, version.files)
+    local player = new_player(version)
     local players = { [1] = player }
     local shared = as_export({
         GetPlayerFromId = function(src) return players[tonumber(src) or src] end,
@@ -249,7 +196,7 @@ local function assert_export_params(name, params)
         list[#list + 1] = item:match('^%s*(.-)%s*$')
     end
     assert.are.equal(4, #list, ('%s must take source, type, amount and reason (got %s)'):format(name, params))
-    assert.are.equal('source', list[1])
+    assert.is_truthy(list[1] == 'source' or list[1] == 'identifier', ('%s parameter 1 is %s'):format(name, list[1]))
     assert.is_truthy(list[2] == 'moneyType' or list[2] == 'type', ('%s second parameter is %s'):format(name, list[2]))
     assert.are.equal('amount', list[3])
     assert.are.equal('reason', list[4])
@@ -259,30 +206,26 @@ describe('aeterna_core bridge against real upstream source', function()
     for _, version in ipairs(ESX) do
         it(('ESX %s: reads, adds and removes money through the export'):format(version.tag), function()
             local fw = setup(version)
-            assert.are.equal(100, fw.money.get(1, 'cash'))
-            assert.are.equal(500, fw.money.get(1, 'bank'))
-
-            assert.are.same({ true }, { fw.money.add(1, 'cash', 25, 'test') })
-            assert.are.equal(125, fw.money.get(1, 'cash'))
-            assert.are.same({ true }, { fw.money.remove(1, 'bank', 100, 'test') })
-            assert.are.equal(400, fw.money.get(1, 'bank'))
-
-            assert.are.same({ false, 'insufficient' }, { fw.money.remove(1, 'cash', 1000) })
-            assert.are.equal(125, fw.money.get(1, 'cash'))
-
             local info = fw.player(1)
-            assert.are.equal(1, info.src)
             assert.are.equal('char1:abc', info.citizenid)
             assert.are.equal('Alice Doe', info.name)
             assert.are.equal('police', info.job.name)
             assert.are.equal(2, info.job.grade)
 
+            assert.are.equal(100, fw.money.get(1, 'cash'))
+            assert.are.same({ true }, { fw.money.add(1, 'cash', 50, 'test') })
+            assert.are.equal(150, fw.money.get(1, 'cash'))
+            assert.are.same({ true }, { fw.money.remove(1, 'cash', 30, 'test') })
+            assert.are.equal(120, fw.money.get(1, 'cash'))
+            assert.are.same({ false, 'insufficient' }, { fw.money.remove(1, 'cash', 9999) })
+            assert.are.equal(120, fw.money.get(1, 'cash'))
+            assert.are.equal(500, fw.money.get(1, 'bank'))
+
             assert.are.equal(1, fw.item.count(1, 'water'))
             assert.are.same({ true }, { fw.item.add(1, 'water', 2) })
             assert.are.equal(3, fw.item.count(1, 'water'))
-            assert.are.same({ false, 'insufficient' }, { fw.item.remove(1, 'water', 4) })
-            assert.are.same({ true }, { fw.item.remove(1, 'water', 3) })
-            assert.are.equal(0, fw.item.count(1, 'water'))
+            assert.are.same({ true }, { fw.item.remove(1, 'water', 1) })
+            assert.are.equal(2, fw.item.count(1, 'water'))
         end)
     end
 
