@@ -143,12 +143,7 @@ local function sendReward(src, runId, name, state, detail)
     TriggerClientEvent('aeterna_firsthour:cl:selftestReward', src, runId, name, state, detail)
 end
 
-AddEventHandler('aeterna_core:selftestStarted', function(runId, name, ctx)
-    if GetInvokingResource() ~= 'aeterna_core' then return end -- only core runs tests
-    if name ~= REWARD_NAME then return end
-    local src = tonumber(ctx and ctx.a)
-    if not src then return end
-
+local function runReward(src, runId, name)
     local core = AeternaCore
     local fw = type(core) == 'table' and core.fw or nil
     if type(fw) ~= 'table' or type(fw.name) ~= 'function'
@@ -166,9 +161,20 @@ AddEventHandler('aeterna_core:selftestStarted', function(runId, name, ctx)
         return
     end
 
+    local before = fw.money.get(src, 'cash')
+    if type(before) ~= 'number' then
+        sendReward(src, runId, name, 'fail', 'cash balance unreadable')
+        return
+    end
     local okAdd, errAdd = fw.money.add(src, 'cash', 1, 'aeterna_firsthour:selftest')
     if not okAdd then
         sendReward(src, runId, name, 'fail', 'add failed: ' .. tostring(errAdd))
+        return
+    end
+    -- Removing after an add that paid nothing would take the player's own cash.
+    local after = fw.money.get(src, 'cash')
+    if type(after) ~= 'number' or after <= before then
+        sendReward(src, runId, name, 'fail', 'add ok; balance did not change')
         return
     end
     local okRemove, errRemove = fw.money.remove(src, 'cash', 1, 'aeterna_firsthour:selftest')
@@ -177,4 +183,20 @@ AddEventHandler('aeterna_core:selftestStarted', function(runId, name, ctx)
         return
     end
     sendReward(src, runId, name, 'pass', 'add+remove cash=1')
+end
+
+AddEventHandler('aeterna_core:selftestStarted', function(runId, name, ctx)
+    if GetInvokingResource() ~= 'aeterna_core' then return end -- only core runs tests
+    if name ~= REWARD_NAME then return end
+    local src = tonumber(ctx and ctx.a)
+    if not src then return end
+
+    local core = AeternaCore
+    local hasSession = type(core) == 'table' and type(core.session) == 'function'
+    local session = hasSession and core.session(src) or nil
+    -- Core sends the test to the client after this event returns; a result sent before that is dropped.
+    SetTimeout(0, function()
+        if hasSession and not (session and core.sessionValid(src, session)) then return end
+        runReward(src, runId, name)
+    end)
 end)
