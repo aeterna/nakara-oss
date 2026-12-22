@@ -3,7 +3,7 @@ import { CELL_META, CELLS, pickCell } from './rules.mjs';
 
 const TEXT = {
   th: { pkg: 'แพ็กเกจ', player: 'ทดสอบกับผู้เล่นจริง', console: 'ทดสอบจากคอนโซล', partial: 'บางส่วนยังไม่ทดสอบ', failed: 'ทดสอบแล้วล้มเหลว', none: 'ยังไม่ทดสอบ', waits: 'รออัปสตรีม', tested: 'ทดสอบบน', notRun: (n) => `ไม่ได้รัน ${n} ข้อ` },
-  en: { pkg: 'Package', player: 'Tested with a real player', console: 'Tested from the console', partial: 'partly untested', failed: 'Test failed', none: 'Not tested', waits: 'Waits for upstream', tested: 'Tested on', notRun: (n) => `${n} not run` },
+  en: { pkg: 'Package', player: 'Player test', console: 'Console test', partial: 'partly untested', failed: 'Test failed', none: 'Not tested', waits: 'Waits for upstream', tested: 'Tested on', notRun: (n) => `${n} not run` },
 };
 // "{" is escaped too: the pages build fails on a double brace.
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '{': '&#123;' };
