@@ -84,6 +84,20 @@ function isPinned(task, pin) {
   return /\d+\.\d+/.test(pin);
 }
 
+// The one pinned version of a kit package: one URL, an exact version in the tag, the same one in the zip name.
+function kitPin(urls, name) {
+  const found = urls.filter((url) => url.includes(`/${name}@`) || url.includes(`/${name}-`));
+  assert.equal(found.length, 1, `${name} needs exactly one download, found ${found.length}`);
+  const match = found[0].match(new RegExp(`/releases/download/${name}@(\\d+\\.\\d+\\.\\d+(?:-pilot\\.\\d+)?)/${name}-\\1\\.zip$`));
+  assert.ok(match, `${name} needs an exact version, equal in tag and zip name: ${found[0]}`);
+  return match[1];
+}
+
+test('both recipes pin the same version of each kit package', () => {
+  const [qbox, esx] = FRAMEWORKS.map((fw) => parseTasks(readRecipe(fw)).filter((task) => task.action === 'download_file').map((task) => task.url));
+  for (const name of [...KIT_03, ...KIT_NEW]) assert.equal(kitPin(qbox, name), kitPin(esx, name), `${name} differs between qbox and esx`);
+});
+
 function providedResources(task) {
   if (task.action === 'download_file') {
     const asset = path.basename(new URL(task.url).pathname);
@@ -153,8 +167,7 @@ for (const fw of FRAMEWORKS) {
   test(`${fw}: kit tags are pinned and every ensure has a download or is a cfx default`, () => {
     const tasks = parseTasks(readRecipe(fw));
     const urls = tasks.filter((task) => task.action === 'download_file').map((task) => task.url);
-    for (const name of KIT_03) assert.ok(urls.some((url) => url.includes(`${name}@0.3.0-pilot.1/${name}-0.3.0-pilot.1.zip`)), `${name} not pinned at 0.3.0-pilot.1`);
-    for (const name of KIT_NEW) assert.ok(urls.some((url) => url.includes(`${name}@0.1.0-pilot.1/${name}-0.1.0-pilot.1.zip`)), `${name} not pinned at 0.1.0-pilot.1`);
+    for (const name of [...KIT_03, ...KIT_NEW]) kitPin(urls, name);
     assert.ok(urls.some((url) => url.includes('nakara_cargen_fix@1.0.0/nakara_cargen_fix-1.0.0.zip')), 'nakara_cargen_fix is not pinned');
     const provided = new Set(tasks.flatMap(providedResources));
     for (const name of ensures(readCfg(fw))) assert.ok(provided.has(name) || CFX_DEFAULTS.has(name), `${name} has no download and is not a cfx default`);
@@ -187,8 +200,13 @@ for (const fw of FRAMEWORKS) {
     assert.doesNotMatch(recipe, /aeternaKitVersion:/);
     assert.doesNotMatch(recipe, /__AETERNA_KIT_VERSION__/);
     assert.doesNotMatch(recipe, /"action":\s*"replace_string"/);
-    assert.match(recipe, /0\.3\.0-pilot\.1/);
+    assert.match(recipe, /^version: 0\.4\.0-pilot\.1$/m);
     assert.doesNotMatch(readCfg(fw), /__AETERNA_KIT_VERSION__/);
+  });
+
+  test(`${fw}: only aeterna_loading declares a loading screen`, { skip: fw !== 'esx' }, () => {
+    const cfg = active(readCfg(fw));
+    assert.ok(cfg.indexOf('stop esx_loadingscreen') > cfg.indexOf('ensure [core]'), 'esx_loadingscreen is stopped after [core] starts');
   });
 
   test(`${fw}: gate and pulse stay commented until Tickets is paired`, () => {
@@ -324,16 +342,16 @@ test('esx: server.cfg grants es_extended its console permissions and ensures [co
   assert.ok(esExt >= 0 && core > esExt, 'ensure [core] must come after ensure es_extended');
 });
 
-test('esx: states the FXServer b177 requirement for ESX 1.16.4', () => {
-  assert.match(readRecipe('esx'), /b177/);
+test('esx: states the FiveM Legacy 38435 requirement for ESX 1.16.4', () => {
+  assert.match(readRecipe('esx'), /FiveM Legacy 38435/);
   assert.match(readRecipe('esx'), /1\.16\.4/);
-  assert.match(readCfg('esx'), /b177/);
+  assert.match(readCfg('esx'), /FiveM Legacy \(build 38435\)/);
 });
 
-test('README: qbox requires b180, ESX stays on b177, and the P3 smoke is measured', () => {
+test('README: qbox requires b180, ESX on FiveM Legacy, and the P3 smoke is measured', () => {
   const readme = readFileSync(path.join(RECIPES, 'README.md'), 'utf8');
   assert.match(readme, /b180/);
-  assert.match(readme, /b177/);
+  assert.match(readme, /FiveM Legacy\*\*, build \*\*38435/);
   assert.match(readme, /esx_lib table\/shared\.lua:116/);
   assert.match(readme, /shared\/modules\/debug\.lua:21/);
   assert.match(readme, /server\/modules\/vehicle\/types\.lua:172/);

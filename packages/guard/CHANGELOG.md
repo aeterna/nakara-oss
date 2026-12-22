@@ -4,7 +4,9 @@ All notable changes to `aeterna_guard` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.1] - 2026-12-22
+
+- No code change. Released again so that every package of Starter Kit 0.4 comes from one commit.
 
 ## [0.2.0] - 2026-12-10
 

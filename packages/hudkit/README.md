@@ -2,7 +2,7 @@
 
 Player HUD (status bars, vehicle cluster, street/compass, and game minimap integration) for the AETERNA Starter Kit ([ADR 0004](../../docs/adr/0004-aeterna-starter-kit.md) · [spec](../../docs/specs/aeterna_hudkit.md)).
 
-**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+**Pilot:** this package is part of Starter Kit 0.4, released as a pilot (pre-release `0.4.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
 
 ระบบแสดงผลหน้าจอผู้เล่น (HUD) สำหรับเซิร์ฟเวอร์ FiveM ในชุด AETERNA Starter Kit ประกอบด้วยแถบสถานะ แผงหน้าปัดยานพาหนะ ตำแหน่งถนนพร้อมเข็มทิศ และการเชื่อมโยงแผนที่ย่อของตัวเกม โดยทุกส่วนเชื่อมโยงกับระบบจัดวางเลย์เอาต์ `aeterna_layout` เพื่อให้ผู้เล่นสามารถปรับย้ายตำแหน่งได้อย่างอิสระ
 
@@ -10,7 +10,7 @@ Player HUD (status bars, vehicle cluster, street/compass, and game minimap integ
 
 ## What it does / การทำงาน
 
-- **Status bars (แถบสถานะ):** Health (mapped 100–200 → 0–100 % using `--accent`), armour, and configurable need bars (hunger, thirst, stress via player state bags `LocalPlayer.state[key]`). Bars turn `--bad` when at or below `Config.low` (default 20%).
+- **Status bars (แถบสถานะ):** Health (mapped 100–200 → 0–100 % using `--accent`), armour, and configurable need bars (hunger, thirst, stress via player state bags `LocalPlayer.state[key]`; on ESX, hunger and thirst also come from `esx_status:onTick` when no state bag value exists). Bars turn `--bad` when at or below `Config.low` (default 20%).
 - **Vehicle cluster (แผงยานพาหนะ):** Speed in km/h or mph (rounded to whole figures), fuel level bar, and gear indicator (`R`, `N`, `1`–`8`); visible only while driving.
 - **Street & compass (ชื่อถนนและเข็มทิศ):** Current street and zone name with an 8-direction compass heading (`N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`).
 - **Minimap integration (แผนที่ย่อ):** The base game radar moves together with `aeterna_layout` using native component positioning (`SetMinimapComponentPosition`), tested in Spike S3. Modes: `always`, `vehicle` (shown only in vehicle), or `never`.
@@ -142,8 +142,8 @@ Settings (show numbers, speed unit, minimap mode, bar style) persist locally in 
 
 ## Support scope / ขอบเขตการรองรับ
 
-- **Tested on / ทดสอบบน:** FXServer Enhanced & Legacy (cerulean, Lua 5.4), standalone with `aeterna_core`, `aeterna_uikit` and `aeterna_layout`, alongside `qbx_core` 1.23 and `ox_lib` 3.x.
-- **Supported / รองรับ:** Standalone FiveM servers and Qbox/QBCore/ESX servers running `aeterna_core`, custom CSS theme overrides via `setr aeterna_theme`, and Thai/English locales.
+- **Tested on / ทดสอบบน:** see the [support table](../../kits/starter/README.md#pilot); it is generated from test reports / ดูตารางรองรับ ซึ่งสร้างจากรายงานการทดสอบ
+- **Supported / รองรับ:** Standalone FiveM servers and Qbox/QBCore/ESX servers running `aeterna_core`, custom CSS theme overrides via `setr aeterna_theme`, and Thai/English locales. On ESX, hunger and thirst bars need `esx_status` started; hudkit listens to its client-local `esx_status:onTick` event (no dependency or export call), and a state bag value wins when both exist.
 - **Not supported / ไม่รองรับ:** Round minimaps (requires a streamed mask texture; planned for 0.3), a seatbelt system of its own (hudkit only shows a state other resources set), engine damage, weapon display, voice indicators for voice resources other than `pma-voice`. On FiveM Enhanced (no Mumble) whether the proximity mode and radio parts still mean anything is not verified yet; talking still shows.
 
 ## Capabilities

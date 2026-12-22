@@ -1,5 +1,5 @@
 -- voice.lua -- Pure logic for aeterna_phonecall voice backends. `channels` (FiveM Enhanced): FXServer's
--- server-side voice channels. `pma` (anything else): pma-voice call channels while pma-voice is started.
+-- server-side voice channels. `pma`: pma-voice call channels. aeterna_core's env.voice() says which.
 -- Natives and the pma-voice export come in through `opts`, so busted drives both with fakes.
 
 PhonecallVoice = {}
@@ -10,32 +10,27 @@ V.NATIVES = { 'CreateVoiceChannel', 'AddPlayerToVoiceChannel', 'RemovePlayerFrom
 V.FULL = 65535
 V.SLOTS = 9999
 
-function V.pick(gamename)
-    return gamename == 'gta5enhanced' and 'channels' or 'pma'
-end
-
--- opts = { gamename, natives = { <name> = fn }, resourceState = fn(name), setPlayerCall = fn(src, channel),
---          channelBase = 20000, warn = fn(msg, fields) }
+-- opts = { voice = fn() -> 'channels' | 'pma' | 'none' (read at every use), natives = { <name> = fn },
+--          setPlayerCall = fn(src, channel), channelBase = 20000, warn = fn(msg, fields) }
 function V.create(opts)
     local o = type(opts) == 'table' and opts or {}
     local n = type(o.natives) == 'table' and o.natives or {}
     local warn = type(o.warn) == 'function' and o.warn or function() end
-    local b = { kind = V.pick(o.gamename), base = tonumber(o.channelBase) or 20000, used = {} }
+    local b = { base = tonumber(o.channelBase) or 20000, used = {} }
 
-    if b.kind == 'channels' then
-        b.nativesOk = true
-        for _, name in ipairs(V.NATIVES) do
-            if type(n[name]) ~= 'function' then b.nativesOk = false end
-        end
-    end
-
-    function b:available()
-        if self.kind == 'channels' then return self.nativesOk end
-        return type(o.resourceState) == 'function' and o.resourceState('pma-voice') == 'started'
+    local nativesOk = true
+    for _, name in ipairs(V.NATIVES) do
+        if type(n[name]) ~= 'function' then nativesOk = false end
     end
 
     function b:name()
-        return self:available() and self.kind or 'none'
+        local kind = type(o.voice) == 'function' and o.voice()
+        if kind == 'pma' or (kind == 'channels' and nativesOk) then return kind end
+        return 'none'
+    end
+
+    function b:available()
+        return self:name() ~= 'none'
     end
 
     local function createChannel()
@@ -60,8 +55,9 @@ function V.create(opts)
 
     -- Puts `players` ({ a, b }) in one channel. Returns true or false, 'voice_off'.
     function b:connect(call, players)
-        if not self:available() then return false, 'voice_off' end
-        if self.kind == 'channels' then
+        local kind = self:name()
+        if kind == 'none' then return false, 'voice_off' end
+        if kind == 'channels' then
             local ch = createChannel()
             if not ch then return false, 'voice_off' end
             call.voice = { channel = ch, players = { players[1], players[2] } }

@@ -161,6 +161,15 @@ local function answerFlight(runId, name, answer)
     return true
 end
 
+-- The fw self-tests run on the server; the presser's client hands their result back.
+local RELAYED = { ['aeterna_core.fw_player'] = true, ['aeterna_core.fw_money_roundtrip'] = true }
+RegisterNetEvent('aeterna_core:cl:selftestServer')
+AddEventHandler('aeterna_core:cl:selftestServer', function(runId, name, state, detail)
+    if RELAYED[name] and (state == 'pass' or state == 'fail' or state == 'skip') then
+        reportFlight('aeterna_core', runId, name, state, detail)
+    end
+end)
+
 -- Core's own client check: holder, then an overlay on top of it. Returns a state and a detail.
 local function focusOverlayCheck()
     if focusManager:owner() ~= nil then return 'skip', 'focus is held' end

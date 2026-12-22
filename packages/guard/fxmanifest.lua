@@ -5,7 +5,7 @@ lua54 'yes'
 name 'aeterna_guard'
 author 'AETERNA'
 description 'Server-side protection patterns for the AETERNA Starter Kit: guarded net events, targeted messages, world and money limits, command tiers and an audit record.'
-version '0.2.0'
+version '0.2.1'
 repository 'https://github.com/aeterna/nakara-oss'
 
 dependencies {

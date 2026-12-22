@@ -89,6 +89,16 @@ local function setup(opts)
         },
     }
 
+    local sessions = opts.sessions
+    if sessions then
+        core.session = function(src)
+            return sessions[tonumber(src)]
+        end
+        core.sessionValid = function(src, session)
+            return session ~= nil and sessions[tonumber(src)] == session
+        end
+    end
+
     _G.AeternaCore = core
     natives.track_global('AeternaCore')
     assert(loadfile(CORE_VALIDATE))()
@@ -103,7 +113,7 @@ local function setup(opts)
     local res = resource.load_resource(DIR, 'server', {
         skip = { ['@aeterna_core/import.lua'] = true },
     })
-    return { core = core, logs = logs, commands = commands, res = res, ace = ace }
+    return { core = core, logs = logs, commands = commands, res = res, ace = ace, sessions = sessions }
 end
 
 local function who(src) return 'cid:c' .. tostring(src) end
@@ -123,6 +133,15 @@ local function eventStep(id)
         title = 'firsthour.sample.checklist.title',
         kind = 'event',
         args = { name = id },
+    }
+end
+
+local function commandStep(id)
+    return {
+        id = id,
+        title = 'firsthour.sample.checklist.title',
+        kind = 'command',
+        args = { command = 'aeterna_firsthour_open' },
     }
 end
 
@@ -300,11 +319,245 @@ describe('aeterna_firsthour server main', function()
                 natives.advance(5000)
                 natives.advance(5000)
 
-                assert.are.equal(1, FirsthourStore.load(who(1)).step)
+                assert.are.equal('done', FirsthourStore.load(who(1)).state)
                 assert.are.equal(1, #h.logs.warn)
                 assert.are.equal(kind, h.logs.warn[1].fields.kind)
             end)
         end
+
+        it('opening the checklist completes the command step', function()
+            local h = setup({ now = 1000 * 1000 })
+            local shown = {}
+            natives.stub_export('aeterna_uikit', 'open', function(_, spec)
+                shown[#shown + 1] = spec.blocks[1].items[1].meta
+                return 'p' .. #shown
+            end)
+            Config.existingGraceHours = 0
+            Config.steps = { commandStep('look'), timeStep('after', 100) }
+            natives.set_kvp(FirsthourStore.INSTALLED, '0')
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+
+            natives.fire_net('aeterna_firsthour:sv:hello', 1, { open = true })
+
+            assert.are.equal(2, FirsthourStore.load(who(1)).step)
+            assert.are.equal('look', lastLocal('aeterna_firsthour:stepDone').args[1].step)
+            assert.are.equal('Done', shown[#shown])
+        end)
+
+        it('opening the checklist from the uikit menu completes the command step', function()
+            setup({ now = 1000 * 1000 })
+            natives.stub_export('aeterna_uikit', 'open', function() return 'p1' end)
+            Config.existingGraceHours = 0
+            Config.steps = { commandStep('look'), timeStep('after', 100) }
+            natives.set_kvp(FirsthourStore.INSTALLED, '0')
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+
+            natives.fire('aeterna_uikit:menu', 1, { owner = 'aeterna_firsthour', id = 'firsthour' })
+
+            assert.are.equal(2, FirsthourStore.load(who(1)).step)
+        end)
+
+        it('an automatic hello does not complete the command step', function()
+            setup({ now = 1000 * 1000 })
+            Config.existingGraceHours = 0
+            Config.steps = { commandStep('look'), timeStep('after', 100) }
+            natives.set_kvp(FirsthourStore.INSTALLED, '0')
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+
+            natives.fire_net('aeterna_firsthour:sv:hello', 1)
+            natives.fire_net('aeterna_firsthour:sv:hello', 1, { open = false })
+            natives.advance(5000)
+
+            assert.are.equal(1, FirsthourStore.load(who(1)).step)
+        end)
+
+        it('the shipped sample path can be finished and pays the reward once', function()
+            local h = setup({ now = 1000 * 1000 })
+            local paid = {}
+            h.core.fw.money.add = function(_, _, amount)
+                paid[#paid + 1] = amount
+                return true
+            end
+            Config.existingGraceHours = 0
+            natives.set_kvp(FirsthourStore.INSTALLED, '0')
+            natives.add_ped(1, { coords = vector3(0.0, 0.0, 0.0) })
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+
+            for i = 1, #Config.steps do
+                local step = Config.steps[i]
+                assert.are.equal(i, FirsthourStore.load(who(1)).step)
+                if step.kind == 'near' then
+                    natives.set_entity_coords(1, vector3(step.args.x, step.args.y, step.args.z))
+                    natives.advance(5000)
+                elseif step.kind == 'command' then
+                    natives.fire_net('aeterna_firsthour:sv:hello', 1, { open = true })
+                else
+                    for _ = 1, step.args.seconds / 5 do natives.advance(5000) end
+                end
+            end
+            natives.advance(5000)
+
+            assert.are.equal('done', FirsthourStore.load(who(1)).state)
+            assert.are.same({ 500 }, paid)
+        end)
+
+        it('a standalone server skips item and job steps and goes on', function()
+            local h = setup({ now = 1000 * 1000, fwName = 'standalone' })
+            local metas
+            natives.stub_export('aeterna_uikit', 'open', function(_, spec)
+                metas = spec.blocks[1].items
+                return 'p1'
+            end)
+            local paid = {}
+            h.core.fw.money.add = function(_, _, amount)
+                paid[#paid + 1] = amount
+                return false, 'unsupported'
+            end
+            local money = { money = { account = 'cash', amount = 50 } }
+            Config.existingGraceHours = 0
+            Config.steps = {
+                timeStep('one', 10),
+                { id = 'water', title = 'firsthour.sample.arrive.title', kind = 'item',
+                    args = { name = 'water', count = 1 }, reward = money },
+                { id = 'cop', title = 'firsthour.sample.arrive.title', kind = 'job',
+                    args = { names = { 'police' } }, reward = money },
+                timeStep('two', 100),
+            }
+            natives.set_kvp(FirsthourStore.INSTALLED, '0')
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+
+            natives.advance(5000)
+            natives.advance(5000)
+            natives.fire_net('aeterna_firsthour:sv:hello', 1, { open = true })
+
+            local record = FirsthourStore.load(who(1))
+            assert.are.equal('active', record.state)
+            assert.are.equal(4, record.step)
+            assert.are.same({}, paid)
+            assert.are.equal(1, #natives.emitted('local', 'aeterna_firsthour:stepDone'))
+            assert.are.equal(2, #h.logs.warn)
+            assert.are.equal('Not available on this server', metas[2].meta)
+            assert.are.equal('Not available on this server', metas[3].meta)
+        end)
+
+        it('logs one warn at start for a locale key missing in both languages', function()
+            local h = setup({ now = 1000 * 1000 })
+            local step = timeStep('wait', 100, 'no.such.title')
+            step.hint = 'no.such.hint'
+            Config.steps = { step }
+
+            natives.advance(5000)
+            natives.advance(5000)
+
+            assert.are.equal(2, #h.logs.warn)
+            assert.are.equal('no.such.title', h.logs.warn[1].fields.key)
+            assert.are.equal('no.such.hint', h.logs.warn[2].fields.key)
+        end)
+    end)
+
+    describe('a server id reused while a payment waits (§ Reward)', function()
+        -- Player c1 is on the path; the first bridge call swaps server id 1 to another player before it returns.
+        local function swapping(money)
+            local cid, sessions, paid, items = 'c1', { [1] = 's1' }, {}, {}
+            local h = setup({ now = 1000 * 1000, sessions = sessions,
+                fwPlayer = function() return { citizenid = cid } end })
+            h.core.fw.money.add = function(_, _, amount)
+                paid[#paid + 1] = amount
+                if #paid == 1 then cid, sessions[1] = 'c2', 's2' end
+                return true
+            end
+            h.core.fw.item.add = function(_, name)
+                items[#items + 1] = name
+                return true
+            end
+            Config.existingGraceHours = 0
+            Config.steps = { timeStep('one', 10) }
+            Config.steps[1].reward = money
+            Config.reward = { money = { account = 'cash', amount = 500 }, items = { { name = 'water', count = 2 } } }
+            natives.set_kvp(FirsthourStore.INSTALLED, '0')
+            local function rejoin()
+                cid, sessions[1] = 'c1', 's3'
+                natives.fire('aeterna_core:fw:playerLoaded', 1)
+                natives.advance(5000)
+                natives.advance(5000)
+            end
+            return paid, items, rejoin
+        end
+
+        local function finish()
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+            natives.advance(5000)
+            natives.advance(5000)
+        end
+
+        it('does not pay the final reward to the new player, and pays the right one later', function()
+            local paid, items, rejoin = swapping({ money = { account = 'cash', amount = 50 } })
+            finish()
+            assert.are.same({ 50 }, paid)
+            assert.are.same({}, items)
+            assert.are_not.equal('given', FirsthourStore.load(who(1)).rewarded._final)
+
+            rejoin()
+            assert.are.same({ 50, 500 }, paid)
+            assert.are.same({ 'water' }, items)
+            assert.are.equal('given', FirsthourStore.load(who(1)).rewarded._final)
+        end)
+
+        it('gives no items after the id changed during the money payment', function()
+            local paid, items, rejoin = swapping(nil)
+            finish()
+            assert.are.same({ 500 }, paid)
+            assert.are.same({}, items)
+            assert.are_not.equal('given', FirsthourStore.load(who(1)).rewarded._final)
+
+            rejoin()
+            assert.are.same({ 500 }, paid)
+            assert.are.same({ 'water' }, items)
+        end)
+
+        it('stops repairing when the id changes between two payments', function()
+            local paid, _, rejoin = swapping({ money = { account = 'cash', amount = 50 } })
+            local record = FirsthourProgress.create(0, Config.steps)
+            record.state = 'done'
+            record.rewarded = { one = 'failed:framework', _final = 'failed:framework' }
+            FirsthourStore.save(who(1), record)
+
+            finish()
+            assert.are.same({ 50 }, paid)
+            assert.are.equal('failed:framework', FirsthourStore.load(who(1)).rewarded._final)
+
+            rejoin()
+            assert.are.same({ 50, 500 }, paid)
+        end)
+    end)
+
+    describe('restarting the resource', function()
+        it('loads a player already online once', function()
+            local h = setup({ now = 1000 * 1000 })
+            natives.add_player(1)
+            Config.existingGraceHours = 0
+            natives.set_kvp(FirsthourStore.INSTALLED, '0')
+
+            natives.advance(0)
+            assert.are.equal('active', FirsthourStore.load(who(1)).state)
+            natives.fire('aeterna_core:fw:playerLoaded', 1) -- core may announce the player too
+
+            assert.are.equal(0, #h.logs.info)
+        end)
+
+        it('saves the played time when the resource stops', function()
+            setup({ now = 1000 * 1000 })
+            Config.existingGraceHours = 0
+            Config.checkSeconds = 5
+            Config.steps = { timeStep('wait', 3600) }
+            natives.set_kvp(FirsthourStore.INSTALLED, '0')
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+            natives.advance(5000)
+
+            natives.fire('onResourceStop', 'aeterna_firsthour')
+
+            assert.are.equal(5, FirsthourStore.load(who(1)).stepPlayed)
+        end)
     end)
 
     describe('complete (§ Exports (server), § Step kinds)', function()
@@ -591,6 +844,87 @@ describe('aeterna_firsthour server main', function()
 
             h.commands['aeterna_firsthour_start'](0, { '1' })
             assert.are.equal('active', FirsthourStore.load(who(1)).state)
+        end)
+    end)
+
+    describe('session (0.4)', function()
+        it('pays nobody when the server id belongs to a new player', function()
+            local h = setup({ now = 1000 * 1000, sessions = { [1] = 's1' } })
+            local paid = {}
+            h.core.fw.money.add = function(src, account, amount, reason)
+                paid[#paid + 1] = { src, account, amount, reason }
+                return true
+            end
+            Config.existingGraceHours = 0
+            Config.checkSeconds = 5
+            Config.steps = { timeStep('wait', 10) }
+            Config.reward = { money = { account = 'cash', amount = 500 }, items = {} }
+            natives.set_kvp(FirsthourStore.INSTALLED, '0')
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+
+            h.sessions[1] = 's2' -- the server id now belongs to a new connection
+            natives.advance(5000)
+            natives.advance(5000)
+
+            assert.are.equal(0, #paid)
+            assert.are.equal(0, #natives.emitted('local', 'aeterna_firsthour:stepDone'))
+            assert.are.equal(0, #natives.emitted('local', 'aeterna_firsthour:finished'))
+            local stored = FirsthourStore.load(who(1))
+            assert.are.equal('active', stored.state)
+            assert.are.equal(1, stored.step)
+            assert.are.equal(0, stored.played)
+        end)
+
+        it('drops a path started by an admin when its player leaves', function()
+            local h = setup({ now = 1000 * 1000, sessions = { [1] = 's1' } })
+            Config.startFor = 'none'
+            Config.existingGraceHours = 0
+            Config.checkSeconds = 5
+            Config.steps = { timeStep('wait', 10), timeStep('next', 10) }
+            natives.set_kvp(FirsthourStore.INSTALLED, '0')
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+            assert.is_nil(FirsthourStore.load(who(1)))
+
+            h.commands['aeterna_firsthour_start'](0, { '1' })
+            natives.advance(5000)
+
+            h.sessions[1] = nil
+            rawset(_G, 'source', 1)
+            natives.fire('playerDropped', 'quit')
+            rawset(_G, 'source', nil)
+            local stored = FirsthourStore.load(who(1))
+            assert.are.equal(5, stored.played)
+            assert.are.equal(1, stored.step)
+            assert.are.equal(0, #natives.emitted('local', 'aeterna_firsthour:stepDone'))
+
+            h.sessions[1] = 's2'
+            natives.advance(5000)
+            stored = FirsthourStore.load(who(1))
+            assert.are.equal(5, stored.played)
+            assert.are.equal(1, stored.step)
+            assert.are.equal(0, #natives.emitted('local', 'aeterna_firsthour:stepDone'))
+        end)
+
+        it('works as before when core has no session', function()
+            local h = setup({ now = 1000 * 1000, invoker = 'other_resource' })
+            assert.is_nil(h.core.session)
+            local paid = {}
+            h.core.fw.money.add = function(src, account, amount, reason)
+                paid[#paid + 1] = { src, account, amount, reason }
+                return true
+            end
+            Config.existingGraceHours = 0
+            Config.steps = { eventStep('go') }
+            Config.reward = { money = { account = 'cash', amount = 500 }, items = {} }
+            natives.set_kvp(FirsthourStore.INSTALLED, '0')
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+
+            local ok, err = h.res.exports.complete(1, 'go')
+            assert.is_true(ok)
+            assert.is_nil(err)
+            assert.are.equal('done', FirsthourStore.load(who(1)).state)
+            assert.are.equal(1, #paid)
+            assert.are.same({ 1, 'cash', 500, 'aeterna_firsthour:_final' }, paid[1])
         end)
     end)
 end)

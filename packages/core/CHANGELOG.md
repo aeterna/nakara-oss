@@ -4,6 +4,23 @@ All notable changes to `aeterna_core` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0-pilot.1] - 2026-12-22
+
+### Added
+
+- `AeternaCore.env` (server): `edition()` (`enhanced`, `legacy`, `unknown`), `gamename()` and `voice()` (`channels`,
+  `pma`, `none`).
+- `AeternaCore.session(src)` and `AeternaCore.sessionValid(src, session)` (server): FiveM Enhanced gives a server ID to
+  the next player at once, so code that waits before it pays or sends reads the session first and checks it after.
+- Self-tests `aeterna_core.fw_player` and `aeterna_core.fw_money_roundtrip`. The second adds and removes 1 cash, so it
+  runs only with destructive tests turned on.
+- `aeterna_core:fw:playerLoaded` also fires for players who are online when core starts.
+
+### Fixed
+
+- ESX: money, items and player data never go to the previous owner of a server ID while ESX still saves them.
+- ESX without `ox_inventory`: item metadata cannot be stored; core now says so in the console.
+
 ## [0.3.0-pilot.3] - 2026-12-22
 
 ### Fixed

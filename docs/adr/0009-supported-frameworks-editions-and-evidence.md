@@ -84,7 +84,7 @@ FiveM on the original GTA V, next to **FiveM Enhanced**. This ADR writes "ESX" f
    | `console` | Tested from the console | at least one passing test |
    | `none` | Not tested | everything else |
 
-   - Only PASS rows count. SKIP, MOCK and GAP rows never raise a level, and their names are listed next to it. A test on a
+   - Only PASS rows count. SKIP, MOCK and GAP rows never raise a level. The table prints how many there were. A test on a
      simulated player or a stub framework is a MOCK.
    - A package with a FAIL or MISSING row is `none` in that cell. A cancelled or incomplete run gives no evidence.
    - Some tests are **required** because "no failure" means little without them: reading a player and changing money for
@@ -106,6 +106,15 @@ FiveM on the original GTA V, next to **FiveM Enhanced**. This ADR writes "ESX" f
 9. **Not in 0.4.** QBCore, `aeterna_garage` and a vehicle bridge. The garage reads and writes the framework's own vehicle
    tables, which rule 5 does not allow today, so it needs its own ADR. It is planned for 0.5, after at least one outside
    server runs 0.4.
+
+10. **Two ESX details, from the package audit of 2026-12-22.**
+    - `aeterna_hudkit` may listen to the local client event `esx_status:onTick` for hunger and thirst. ESX core sets no
+      state bag for them. It is read only, there is no dependency and no export call, and a state bag value wins when
+      both exist.
+    - On ESX with `esx_multicharacter`, `aeterna_invkit` gave all characters of one account the same personal stash,
+      because it refused the `:` in the identifier. Each character now gets its own. The stash that already exists stays
+      with the first character that opens its personal stash afterwards; no item is moved or deleted.
+      A server that later turns multicharacter off, or runs standalone, opens that existing stash again (same account).
 
 ## Consequences
 

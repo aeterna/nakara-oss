@@ -112,7 +112,7 @@ rule) and logs one `warn` at start.
 | `near` | `{ x, y, z = number, radius = 2–200 }` | `#(GetEntityCoords(GetPlayerPed(src)) - vec3(x, y, z)) <= radius` at a check |
 | `item` | `{ name = string ≤ 48, count = 1–50 }` | `AeternaCore.fw.item.count(src, name) >= count`. In standalone `count` is unsupported: the step is skipped with one `warn` at start and shown as "not available on this server" |
 | `job` | `{ names = { string ≤ 32, … ≤ 8 } }` | `AeternaCore.fw.player(src).job.name` is in `names`. Standalone: skipped as for `item` |
-| `command` | `{ command = 'aeterna_firsthour_open' }` | The player opened the checklist with this package's own command or key. The `command` step sees this package's own command only (decided 2026-12-05, Orchestrator). Any other value is refused at start |
+| `command` | `{ command = 'aeterna_firsthour_open' }` | The player opened the checklist with this package's own command, key or uikit menu entry; an automatic open never counts. The `command` step sees this package's own command only (decided 2026-12-05, Orchestrator). Any other value is refused at start |
 | `event` | `{ name = string ≤ 32 }` | Another resource on the server called the server export `complete(src, stepId)` or fired the server-local event `aeterna_firsthour:complete` → `(src, stepId)`. The handler checks that `stepId` is the player's current step and that the step's `kind` is `event`; anything else is dropped at `debug` |
 
 `near`, `item`, `job` and `time` are checked every `Config.checkSeconds` for each player on the path, only for that

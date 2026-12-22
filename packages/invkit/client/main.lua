@@ -161,6 +161,13 @@ local function cleanupProp(obj)
     end
 end
 
+-- Without ox_inventory there is no stash key; the server is asked once so it can tell the player.
+local function oxMissing()
+    return type(GetResourceState) == 'function' and GetResourceState('ox_inventory') ~= 'started'
+end
+local askedWithoutOx = false
+local keyRegistered = false
+
 -- Proximity loop for stash key hints
 CreateThread(function()
     while true do
@@ -170,7 +177,12 @@ CreateThread(function()
             local coords = GetEntityCoords(ped)
             local near = L.nearestPoint(coords, points)
             if near then
-                showStashHint()
+                if not oxMissing() then
+                    showStashHint()
+                elseif not askedWithoutOx then
+                    askedWithoutOx = true
+                    TriggerServerEvent('aeterna_invkit:sv:open')
+                end
                 Wait(250)
             else
                 hideStashHint()
@@ -255,6 +267,14 @@ end, false)
 
 RegisterCommand('-aeterna_invkit_open', function() end, false)
 
-if AeternaCore and type(AeternaCore.key) == 'function' then
-    AeternaCore.key('+aeterna_invkit_open', 'invkit.key.open')
+local function registerKey()
+    if keyRegistered or oxMissing() then return end
+    if AeternaCore and type(AeternaCore.key) == 'function' then
+        keyRegistered = true
+        AeternaCore.key('+aeterna_invkit_open', 'invkit.key.open')
+    end
 end
+registerKey()
+AddEventHandler('onClientResourceStart', function(resName)
+    if resName == 'ox_inventory' then registerKey() end
+end)

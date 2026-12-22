@@ -15,7 +15,8 @@ const READERS = /\b(?:Get-Content|Select-String|Write-Output|Write-Host)\b|\b(?:
 test('param block pins -Fw to qbox/esx and makes -In mandatory', () => {
   const block = /param\s*\(([\s\S]*?)\r?\n\)/.exec(script);
   assert.ok(block, 'install.ps1 has a param( ... ) block');
-  assert.match(block[1], /\[ValidateSet\('qbox',\s*'esx'\)\]/);
+  assert.match(block[1],
+    /\[ValidateSet\('qbox',\s*'esx',\s*'qbox-gta5enhanced',\s*'esx-gta5enhanced',\s*'qbox-gta5',\s*'esx-gta5'\)\]/);
   assert.match(block[1], /\[string\]\$Fw/);
   assert.match(block[1], /\[Parameter\(Mandatory\)\]\[string\]\$In/);
   assert.match(script, /\$ErrorActionPreference = 'Stop'/);
@@ -65,6 +66,13 @@ test('MariaDB values are only expanded by sh inside the container', () => {
       at = script.indexOf(needle, at + needle.length);
     }
   }
+});
+
+test('keeps stdin open for the server container', () => {
+  const run = lines.find((line) => line.includes('docker run') && line.includes('$serverContainer'));
+  assert.match(run, /docker run -d -i --name \$serverContainer /);
+  const database = lines.find((line) => line.includes('docker run') && line.includes('$dbContainer'));
+  assert.equal(/ -i /.test(database), false, 'the database container stays without -i');
 });
 
 test('server.cfg additions, plan values and install ok line are present', () => {

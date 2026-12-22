@@ -64,6 +64,7 @@ local function phoneDeviceSave(runId, name, src)
     if not mayWrite(runId, name) then
         return ST.deviceSaveVerdict({ guard = false })
     end
+    local session = A.session(src)
     local countBefore = item and A.itemCount(src, item)
     if not item or not id or countBefore == nil or not A.addItem(src, item, 1, ST.testPhoneMetadata(id)) then
         return ST.deviceSaveVerdict({ given = false, item = item })
@@ -82,6 +83,9 @@ local function phoneDeviceSave(runId, name, src)
         end
     end
 
+    if not A.sameSession(src, session) then -- another player has this id now: touch nothing of theirs
+        return ST.deviceSaveVerdict({ given = true, item = item, id = id, gone = false })
+    end
     local metadata = slot and slot.metadata or nil
     local given = ST.testPhoneMetadata(id)
     local saved = ST.testPhoneMetadata(id)
@@ -158,7 +162,7 @@ hooks.setUseGate(useGate)
 local function prepareItemUse(runId, name, src)
     local item = ST.pickUseItem(function(n) return hooks.useManager:getUsable(n) ~= nil end)
     if not item or not mayWrite(runId, name) then return end
-    local prep = { src = src, item = item, runId = runId }
+    local prep = { src = src, item = item, runId = runId, session = A.session(src) }
     if not hooks.useManager:registerUsable(RESOURCE, item, ST.USE_DEF) then return end
     prep.registered = true
     hooks.syncOxHook()
@@ -170,7 +174,7 @@ local function prepareItemUse(runId, name, src)
     local key = runId .. '|' .. name
     prepared[key] = prep
     SetTimeout(ST.USE_START_DELAY_MS, function()
-        if prepared[key] ~= prep or not mayWrite(runId, name) then return end
+        if prepared[key] ~= prep or not A.sameSession(src, prep.session) or not mayWrite(runId, name) then return end
         local slot = findTagged(src, item, runId)
         if slot and useGate(src, item, tonumber(slot.slot), slot.metadata, hooks.useManager:getUsable(item)) then
             hooks.useManager:startUse(src, item, tonumber(slot.slot))
@@ -202,7 +206,7 @@ local function preparePhone(runId, name, short, src)
         return
     end
     local key = runId .. '|' .. name
-    local prep = { src = src, given = {}, aside = {} }
+    local prep = { src = src, given = {}, aside = {}, session = A.session(src) }
     phonePrepared[key] = prep
     if plan.takeAway then
         for _, slot in ipairs(slots) do
@@ -219,6 +223,7 @@ local function preparePhone(runId, name, short, src)
         SetTimeout(ST.PHONE_DROP_DELAY_MS, function()
             local g = prep.given[plan.drop]
             if phonePrepared[key] ~= prep or not g or not mayWrite(runId, name) then return end
+            if not A.sameSession(src, prep.session) then return end
             if removePhoneById(src, g.metadata.phoneId, g.item, { g.metadata }) then prep.given[plan.drop] = nil end
         end)
     end
@@ -228,6 +233,10 @@ local function tearDownPhone(key)
     local prep = phonePrepared[key]
     if not prep then return end
     phonePrepared[key] = nil
+    if not A.sameSession(prep.src, prep.session) then
+        AeternaCore.log.warn('phone self-test: the presser left, nothing given back', { src = prep.src, aside = prep.aside })
+        return
+    end
     for _, g in pairs(prep.given) do
         removePhoneById(prep.src, g.metadata.phoneId, g.item, { g.metadata })
     end
@@ -271,7 +280,7 @@ local function tearDown(key)
         hooks.useManager:cancel(prep.src)
     end
     unregister(prep)
-    if prep.given then A.removeTagged(prep.src, prep.item, 1, tag(prep.runId)) end
+    if prep.given and A.sameSession(prep.src, prep.session) then A.removeTagged(prep.src, prep.item, 1, tag(prep.runId)) end
 end
 
 AddEventHandler('aeterna_core:selftestEnd', function(runId, name)

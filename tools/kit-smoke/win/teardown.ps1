@@ -4,7 +4,7 @@
 # It only ever removes the two containers this tool created (aeterna-smoke-<fw> and aeterna-smoke-<fw>-db)
 # and prints what it removed.
 param(
-  [Parameter(Mandatory)][ValidateSet('qbox', 'esx')][string]$Fw
+  [Parameter(Mandatory)][ValidateSet('qbox', 'esx', 'qbox-gta5enhanced', 'esx-gta5enhanced', 'qbox-gta5', 'esx-gta5')][string]$Fw
 )
 $ErrorActionPreference = 'Stop'
 

@@ -2,7 +2,7 @@
 
 Phone numbers, text messages and voice calls for the AETERNA Starter Kit, as two apps inside `aeterna_phonekit`: **Phone** (dialer, recent calls, in-call screen) and **Messages** (threads and compose). It ships no phone of its own; every screen is drawn by phonekit ([ADR 0005](../../docs/adr/0005-starter-kit-0-2.md) · [spec](../../docs/specs/aeterna_phonecall.md)).
 
-**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+**Pilot:** this package is part of Starter Kit 0.4, released as a pilot (pre-release `0.4.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
 
 เบอร์โทรศัพท์ ข้อความ และการโทรด้วยเสียงสำหรับชุด AETERNA Starter Kit เป็นแอปสองตัวในโทรศัพท์ของ `aeterna_phonekit`: **โทรศัพท์** (หน้าโทร การโทรล่าสุด หน้าระหว่างคุย) และ **ข้อความ** (ห้องสนทนาและเขียนข้อความใหม่) แพ็กเกจนี้ไม่มีหน้าจอของตัวเอง phonekit เป็นผู้วาดทุกหน้า
 
@@ -18,12 +18,12 @@ Phone numbers, text messages and voice calls for the AETERNA Starter Kit, as two
 
 ## Voice / ระบบเสียง
 
-The server picks the backend once at start from the `gamename` convar:
+The server asks `aeterna_core` (`AeternaCore.env.voice()`) each time it needs voice. With an older `aeterna_core` calls are off and the console says to update it:
 
-| `gamename` | Backend | Calls work when |
+| Server | Backend | Calls work when |
 |---|---|---|
-| `gta5enhanced` | FXServer's own server-side voice channels (one mode-0 channel per call: both players hear each other across the map) | the voice-channel natives exist (checked at start) |
-| anything else (Legacy) | `pma-voice` call channels (`setPlayerCall`, channels `Config.call.channelBase + 1` … `+ 9999`) | `pma-voice` is started |
+| FiveM Enhanced | FXServer's own server-side voice channels (one mode-0 channel per call: both players hear each other across the map) | the voice-channel natives exist |
+| any other edition | `pma-voice` call channels (`setPlayerCall`, channels `Config.call.channelBase + 1` … `+ 9999`) | `pma-voice` is started |
 
 - On Enhanced this package never calls `pma-voice`, started or not: Enhanced has no Mumble, so `pma-voice`'s call targets carry no audio there. / บน Enhanced ไม่เรียก pma-voice เลย
 - `pma-voice` is never a dependency. Without a backend (Legacy without `pma-voice`), numbers and messages still work, the dialer shows "Calls are not available on this server", and the call self-tests report SKIP.
@@ -132,7 +132,7 @@ What this resource is allowed to do to your server, from [`oss.json`](oss.json).
 | HTTP requests | none |
 | `ExecuteCommand` | none |
 | Registered commands | `+aeterna_phonecall_answer`, `-aeterna_phonecall_answer`, `+aeterna_phonecall_hangup`, `-aeterna_phonecall_hangup`, `aeterna_phonecall_number`, `aeterna_phonecall_setnumber` |
-| Convars read | `gamename` (server, once at start) |
+| Convars read | none |
 | Convars written | none |
 | Server net events (accepted from clients) | `aeterna_phonecall:sv:names`, `aeterna_phonecall:sv:answer`, `aeterna_phonecall:sv:hangup` |
 | Client net events (accepted from the server) | `aeterna_phonecall:cl:state`, `aeterna_phonecall:cl:askNames`, `aeterna_phonecall:cl:saveContact` |
@@ -140,7 +140,7 @@ What this resource is allowed to do to your server, from [`oss.json`](oss.json).
 | Database tables | none (no DDL) |
 | Files written | none |
 
-`pma-voice` exports are reached only after `GetResourceState` says it is started. Player identity comes from `aeterna_core`'s framework bridge. The voice-channel natives are FXServer server natives called by name.
+`pma-voice` exports are reached only while `aeterna_core` reports `pma`, which means it is started. Player identity comes from `aeterna_core`'s framework bridge. The voice-channel natives are FXServer server natives called by name.
 
 ## Verify before you install
 

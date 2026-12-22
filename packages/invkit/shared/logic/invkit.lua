@@ -261,13 +261,14 @@ end
 
 local function cleanIdentifierPart(val)
     if type(val) ~= 'string' then return nil end
-    local trimmed = L.stripControlAndTrim(val)
+    -- ESX multichar identifiers are 'char1:<license>'; ids only use [%w_-].
+    local trimmed = L.stripControlAndTrim(val):gsub(':', '_')
     if trimmed == '' or #trimmed > 64 then return nil end
     if not trimmed:match('^[%w_%-]+$') then return nil end
     return trimmed
 end
 
-function L.stashId(scope, optsOrCitizenId, licenseArg, qbxStartedArg)
+function L.stashId(scope, optsOrCitizenId, licenseArg, characterLoadedArg)
     local sc = scope
     if sc == nil then
         sc = 'character'
@@ -278,30 +279,30 @@ function L.stashId(scope, optsOrCitizenId, licenseArg, qbxStartedArg)
 
     local citizenid = nil
     local license = nil
-    local qbxStarted = false
+    local characterLoaded = false
 
     if type(optsOrCitizenId) == 'table' then
         citizenid = cleanIdentifierPart(optsOrCitizenId.citizenid)
         license = L.extractLicense(optsOrCitizenId.license or optsOrCitizenId.identifiers)
-        if optsOrCitizenId.qbxStarted ~= nil then
-            qbxStarted = optsOrCitizenId.qbxStarted == true
+        if optsOrCitizenId.characterLoaded ~= nil then
+            characterLoaded = optsOrCitizenId.characterLoaded == true
         elseif optsOrCitizenId.qbx ~= nil then
-            qbxStarted = optsOrCitizenId.qbx == true
+            characterLoaded = optsOrCitizenId.qbx == true
         else
-            qbxStarted = citizenid ~= nil
+            characterLoaded = citizenid ~= nil
         end
     else
         citizenid = cleanIdentifierPart(optsOrCitizenId)
         license = L.extractLicense(licenseArg)
-        if qbxStartedArg ~= nil then
-            qbxStarted = qbxStartedArg == true
+        if characterLoadedArg ~= nil then
+            characterLoaded = characterLoadedArg == true
         else
-            qbxStarted = citizenid ~= nil
+            characterLoaded = citizenid ~= nil
         end
     end
 
     if sc == 'character' then
-        if qbxStarted and citizenid then
+        if characterLoaded and citizenid then
             return 'aeterna_stash:c:' .. citizenid, nil
         end
         if license then

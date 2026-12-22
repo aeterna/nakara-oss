@@ -108,7 +108,39 @@ local function syncOxHook()
     return A.syncUsingItemHook(onOxUsingItem, filter, count)
 end
 
-local function resolvePlayerStashId(src, scopeOverride)
+local CLAIM = 'aeterna_invkit:stashclaim:v1:'
+
+-- ESX multichar characters all used the license stash. The first one that opens it keeps it; only an open claims.
+local function claimedStashId(id, info, claim)
+    local license = L.extractLicense(info.license)
+    if not license then return id end
+    local oldId = 'aeterna_stash:c:' .. license
+    local citizenid = info.citizenid
+    -- The bare licence (ESX without multicharacter) and standalone are the same account: claimed or not.
+    if info.standalone or citizenid == license then return id end
+    -- Qbox and other ids without ':' keep their id.
+    if citizenid and not citizenid:find(':', 1, true) and id ~= oldId then return id end
+    local ok, holder = pcall(GetResourceKvpString, CLAIM .. oldId)
+    if not ok then return nil, 'stash: claim unreadable' end
+    if not citizenid then -- no character loaded yet
+        if holder then return nil, 'stash: claimed' end
+        return id
+    end
+    local made = nil -- the claim key, when this call wrote it
+    if not holder then
+        if not claim then return nil, 'stash: unclaimed' end
+        pcall(SetResourceKvp, CLAIM .. oldId, citizenid)
+        ok, holder = pcall(GetResourceKvpString, CLAIM .. oldId)
+        if not ok or holder ~= citizenid then return nil, 'stash: claim not saved' end
+        made = CLAIM .. oldId
+    end
+    if holder == citizenid then return oldId, nil, made end
+    -- An id that could not be built falls back to the licence stash, which only the holder may open.
+    if id == oldId then return nil, 'stash: claimed' end
+    return id
+end
+
+local function resolvePlayerStashId(src, scopeOverride, claim)
     local target = tonumber(src)
     if not target or target <= 0 then
         return nil, 'src: invalid'
@@ -116,17 +148,44 @@ local function resolvePlayerStashId(src, scopeOverride)
     local stashCfg = (Config and type(Config.stash) == 'table') and Config.stash or {}
     local scope = scopeOverride or stashCfg.scope or 'character'
     local info = A.getPlayerIdentifiers(target)
-    return L.stashId(scope, info)
+    local id, err = L.stashId(scope, info)
+    if not id or scope ~= 'character' then return id, err end
+    return claimedStashId(id, info, claim)
+end
+
+local told = {} -- src -> session already told that there is no inventory
+
+local function haveInventory(src)
+    if A.ensureOxStarted() then return true end
+    local target = tonumber(src)
+    if target and target > 0 then
+        local session = A.session(target) or true
+        if told[target] ~= session then
+            told[target] = session
+            TriggerClientEvent('aeterna_invkit:cl:refused', target, {
+                item = 'stash',
+                reason = 'invkit.stash.unavailable',
+            })
+        end
+    end
+    return false
 end
 
 local function openStashInternal(src, scopeOverride)
-    if not A.ensureOxStarted() then
+    if not haveInventory(src) then
         return false, 'ox_inventory: not started'
     end
-    local id, err = resolvePlayerStashId(src, scopeOverride)
+    local id, err, made = resolvePlayerStashId(src, scopeOverride, true)
     if not id then
         logWarn('stashId failed', { src = tostring(src), err = tostring(err) })
+        if err == 'stash: claimed' then
+            TriggerClientEvent('aeterna_invkit:cl:refused', tonumber(src), { item = 'stash', reason = 'invkit.stash.locked' })
+        end
         return false, err
+    end
+    local function fail(reason) -- nothing opened, so a claim made for this open is undone
+        if made then pcall(DeleteResourceKvp, made) end
+        return false, reason
     end
     local stashCfg = (Config and type(Config.stash) == 'table') and Config.stash or {}
     if not registeredStashes[id] then
@@ -135,12 +194,12 @@ local function openStashInternal(src, scopeOverride)
         local slots = tonumber(stashCfg.slots) or 40
         local maxWeight = tonumber(stashCfg.maxWeight) or 100000
         if not A.registerStash(id, label, slots, maxWeight, nil) then
-            return false, 'registerStash: failed'
+            return fail('registerStash: failed')
         end
         registeredStashes[id] = true
     end
     if not A.forceOpenStash(tonumber(src), id) then
-        return false, 'forceOpenInventory: failed'
+        return fail('forceOpenInventory: failed')
     end
     return true, id
 end
@@ -160,7 +219,7 @@ local function getServerPlayerCoords(src)
 end
 
 local function handleOpenStashRequest(src)
-    if not A.ensureOxStarted() then
+    if not haveInventory(src) then
         return false
     end
     local stashCfg = (Config and type(Config.stash) == 'table') and Config.stash or {}
@@ -305,6 +364,7 @@ AddEventHandler('playerDropped', function()
     local src = tonumber(source)
     if src then
         useManager:removePlayer(src)
+        told[src] = nil
     end
 end)
 

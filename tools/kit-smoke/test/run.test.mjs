@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { main, parseArgs } from '../run.mjs';
 import { expectedFromCfg } from '../log-check.mjs';
+import { parseRecipe, releaseZipNames } from '../plan.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const read = (path) => readFileSync(path, 'utf8');
@@ -17,9 +18,15 @@ function goodLog(fw) {
 
 function passingReport(overrides = {}) {
   return {
-    schema: 'aeterna_testkit.report/1', runId: 'run-1', startedAt: '2030-01-01T00:00:00Z', ms: 1,
-    by: 'console', playerB: false, destructive: false, cancelled: false, env: 'ci', kit: 'kit',
-    counts: { PASS: 1, FAIL: 0, SKIP: 0, GAP: 0, MOCK: 0, MISSING: 0 }, ok: true, rows: [],
+    schema: 'aeterna_testkit.report/2', runId: 'run-1', startedAt: '2030-01-01T00:00:00Z', ms: 1,
+    by: 'console', playerB: false, destructive: 'off', cancelled: false, complete: true,
+    env: {
+      fxserver: '180', gameBuild: null, resolution: null, gamename: 'gta5enhanced',
+      framework: { name: 'qbx_core', version: '1.24.1' },
+    },
+    kit: { aeterna_core: '0.4.0' },
+    counts: { PASS: 1, FAIL: 0, SKIP: 0, GAP: 0, MOCK: 0, MISSING: 0 }, ok: true,
+    rows: [{ suite: 'core', name: 'boots', state: 'PASS', detail: 'ok' }],
     ...overrides,
   };
 }
@@ -37,7 +44,8 @@ function makeDeps(overrides = {}) {
     if (file === 'git') return { status: 0, stdout: 'abcdef123456\n', stderr: '' };
     if (file === 'scp') return { status: 0, stdout: '', stderr: '' };
     if (cmd.includes('install.ps1')) return { status: 0, stdout: 'install ok qbox port 30170 image test\n', stderr: '' };
-    if (cmd.includes('docker logs')) return { status: 0, stdout: overrides.log ?? '', stderr: overrides.logStderr ?? '' };
+    if (cmd.includes('docker inspect')) return { status: 0, stdout: overrides.running ?? 'true\n', stderr: '' };
+    if (cmd.includes('docker logs')) return { status: 0, stdout: (triggered && overrides.logAfter) || (overrides.log ?? ''), stderr: overrides.logStderr ?? '' };
     if (cmd.includes('type ') && overrides.reports !== undefined) {
       const value = overrides.reports[Math.min(reportReads, overrides.reports.length - 1)];
       reportReads += 1;
@@ -224,9 +232,106 @@ test('main returns 2 and names the missing kit zip', async () => {
     const { deps, logs, calls } = makeDeps({ log: goodLog('qbox') });
     const code = await main(['--fw', 'qbox', '--kit-dir', kitDir, '--out', outDir()], deps);
     assert.equal(code, 2);
-    assert.ok(logs.some((line) => line.includes('aeterna_core-0.3.0-pilot.3.zip')));
+    assert.ok(logs.some((line) => line.includes('aeterna_core-0.4.0-pilot.1.zip')));
     assert.equal(calls.length, 0);
   } finally {
     rmSync(kitDir, { recursive: true, force: true });
   }
+});
+
+test('the esx-gta5enhanced cell waits and starts nothing', async () => {
+  const { deps, calls, files, logs } = makeDeps();
+  const code = await main(['--cell', 'esx-gta5enhanced', '--out', outDir()], deps);
+  assert.equal(code, 0);
+  assert.equal(calls.length, 0);
+  assert.equal(files.size, 0);
+  assert.equal(logs.length, 1);
+  assert.ok(logs[0].includes('esx-gta5enhanced'));
+  assert.ok(logs[0].includes('an ESX release that runs on Lua 5.5'));
+});
+
+test('--cell and --fw together is a usage error', async () => {
+  assert.throws(() => parseArgs(['--cell', 'qbox-gta5', '--fw', 'qbox']), /together/);
+  const { deps, calls, logs } = makeDeps();
+  const code = await main(['--cell', 'qbox-gta5', '--fw', 'qbox', '--out', outDir()], deps);
+  assert.equal(code, 2);
+  assert.equal(calls.length, 0);
+  assert.ok(logs.some((line) => line.includes('together')));
+});
+
+test('a license server 429 is a tool problem', async () => {
+  const out = outDir();
+  const { deps, calls, files, logs } = makeDeps({
+    log: '[fatal] Could not authenticate server license key: HTTP 429',
+    report: JSON.stringify(passingReport()),
+  });
+  const code = await main(['--cell', 'qbox-gta5', '--out', out], deps);
+  assert.equal(code, 3);
+  assert.equal(calls.some((call) => call.args.join(' ').includes('Set-Content')), false);
+  assert.ok(logs.some((line) => /wait/i.test(line) && /repeat/i.test(line)));
+  assert.equal(JSON.parse(files.get(join(out, 'log-check.json'))).rateLimited, true);
+});
+
+test('main uses cell names for host folders, containers and plan', async () => {
+  const out = outDir();
+  const { deps, calls, files } = makeDeps({
+    log: goodLog('qbox'),
+    report: JSON.stringify(legacyReport()),
+  });
+  const code = await main(['--cell', 'qbox-gta5', '--out', out], deps);
+  assert.equal(code, 0);
+  const plan = JSON.parse(files.get(join(out, 'plan.json')));
+  assert.deepEqual([plan.cell, plan.fw, plan.port, plan.image],
+    ['qbox-gta5', 'qbox', 30190, 'game-server-fxserver-legacy:38435']);
+  assert.ok(calls.some((c) => c.file === 'ssh' && c.args.join(' ').includes('-Fw qbox-gta5 -In C:\\aeterna-smoke\\qbox-gta5-in')));
+  assert.ok(calls.some((c) => c.file === 'ssh' && c.args.join(' ').includes('docker logs --tail 20000 aeterna-smoke-qbox-gta5')));
+  assert.ok(calls.some((c) => c.file === 'ssh' && c.args.join(' ').includes('teardown.ps1 -Fw qbox-gta5')));
+  assertSafe(calls);
+});
+
+function legacyReport(env = {}) {
+  return passingReport({ env: { ...passingReport().env, gamename: 'gta5', fxserver: '38435', ...env } });
+}
+
+async function runWith(overrides, args = ['--fw', 'qbox']) {
+  const out = outDir();
+  const made = makeDeps({ log: goodLog('qbox'), report: JSON.stringify(passingReport()), ...overrides });
+  const code = await main([...args, '--out', out], made.deps);
+  return { ...made, code, summary: made.files.get(join(out, 'summary.md')), latest: made.files.get(join(out, 'latest.json')) };
+}
+
+test('a script error or a stopped container after the report fails the run', async () => {
+  const script = await runWith({ logAfter: `${goodLog('qbox')}\nSCRIPT ERROR: during tests` });
+  assert.deepEqual([script.code, /Log: FAIL .* script errors 1/.test(script.summary)], [1, true]);
+  const stopped = await runWith({ running: 'false\n' });
+  assert.deepEqual([stopped.code, /container stopped/.test(stopped.summary)], [1, true]);
+});
+
+test('a report that is not from the cell fails', async () => {
+  for (const env of [{ gamename: 'gta5enhanced' }, { fxserver: '1' }, { framework: { name: 'qbx_core', version: '1.0.0' } },
+    { framework: { name: 'es_extended', version: '1.24.1' } }]) {
+    const run = await runWith({ report: JSON.stringify(legacyReport(env)) }, ['--cell', 'qbox-gta5']);
+    assert.deepEqual([run.code, /does not match the cell/.test(run.summary)], [1, true], JSON.stringify(env));
+  }
+});
+
+test('the heading names the commit only with --kit-dir', async () => {
+  const released = await runWith({});
+  assert.match(released.summary, /### kit-smoke qbox @ released zips\n/);
+  assert.equal(released.calls.some((call) => call.file === 'git'), false);
+  const kitDir = mkdtempSync(join(tmpdir(), 'kit-smoke-kit-'));
+  try {
+    for (const name of releaseZipNames(parseRecipe(read(join(ROOT, 'recipes', 'qbox', 'recipe.yaml'))))) writeFileSync(join(kitDir, name), '');
+    assert.match((await runWith({}, ['--fw', 'qbox', '--kit-dir', kitDir])).summary, /### kit-smoke qbox @ abcdef12\n/);
+  } finally { rmSync(kitDir, { recursive: true, force: true }); }
+});
+
+test('row details are redacted in latest.json and summary.md', async () => {
+  const report = passingReport({
+    counts: { PASS: 1, FAIL: 1, SKIP: 0, GAP: 0, MOCK: 0, MISSING: 0 },
+    rows: [{ suite: 'core', name: 'a', state: 'PASS' }, { suite: 'core', name: 'b', state: 'FAIL', detail: 'Pwd=invented', expected: 'Pwd=invented' }],
+  });
+  const run = await runWith({ report: JSON.stringify(report) });
+  assert.equal(`${run.latest}${run.summary}`.includes('invented'), false);
+  assert.match(run.summary, /core · b · FAIL · \[redacted\]/);
 });

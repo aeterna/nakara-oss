@@ -4,6 +4,13 @@ All notable changes to `aeterna_phonecall` are documented here. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0-pilot.1] - 2026-12-22
+
+### Changed
+
+- Voice follows `AeternaCore.env.voice()`. **Needs `aeterna_core` 0.4.0-pilot.1 or later**: with an older core calls are
+  off and the console says to update it. The `gamename` convar is no longer read here.
+
 ## [0.3.0-pilot.1] - 2026-12-06
 
 ### Changed

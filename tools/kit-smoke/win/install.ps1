@@ -6,7 +6,7 @@
 # host-setup.ps1 expects. run.mjs uploads plan.json, server.cfg.template, this script and its siblings, the
 # kitsmoke_trigger folder and local kit zips under kit\ into the -In folder.
 param(
-  [Parameter(Mandatory)][ValidateSet('qbox', 'esx')][string]$Fw,
+  [Parameter(Mandatory)][ValidateSet('qbox', 'esx', 'qbox-gta5enhanced', 'esx-gta5enhanced', 'qbox-gta5', 'esx-gta5')][string]$Fw,
   [Parameter(Mandatory)][string]$In
 )
 $ErrorActionPreference = 'Stop'
@@ -20,7 +20,7 @@ $network = 'aeterna-kit-net'
 $plan = Get-Content -Raw -LiteralPath (Join-Path $In 'plan.json') | ConvertFrom-Json
 $port = [int]$plan.port
 $image = [string]$plan.image
-$dbName = if ($Fw -eq 'qbox') { 'qbox' } else { 'es_extended' }
+$dbName = if ($Fw -eq 'qbox' -or $Fw -like 'qbox-*') { 'qbox' } else { 'es_extended' }
 
 function Assert-UnderData([string]$Path, [string]$What) {
   $sep = [System.IO.Path]::DirectorySeparatorChar
@@ -220,7 +220,8 @@ foreach ($task in @($plan.tasks)) {
 }
 
 # 7. Boot the server on the plan's port and image.
-& docker run -d --name $serverContainer --network $network --restart no `
+# -i keeps stdin open: FiveM Legacy FXServer quits ("Ctrl-C pressed in server console") when it is closed.
+& docker run -d -i --name $serverContainer --network $network --restart no `
   -p "$($port):$($port)/tcp" -p "$($port):$($port)/udp" `
   -v "C:/aeterna-smoke/$Fw/server-data:/opt/server-data" `
   $image

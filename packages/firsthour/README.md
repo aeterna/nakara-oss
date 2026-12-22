@@ -2,7 +2,7 @@
 
 A first-hour path for new players, written entirely in config: an ordered list of steps, a short hint for the current step, and a small reward when the path is finished. The server decides when a step is done; the client only shows the path ([spec](../../docs/specs/aeterna_firsthour.md) · [ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md)).
 
-**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.1.0-pilot.2`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+**Pilot:** this package is part of Starter Kit 0.4, released as a pilot (pre-release `0.2.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
 
 เส้นทางชั่วโมงแรกสำหรับผู้เล่นใหม่ ตั้งค่าทั้งหมดได้ในไฟล์ config: รายการขั้นตอนตามลำดับ คำใบ้สั้น ๆ สำหรับขั้นตอนปัจจุบัน และรางวัลเล็ก ๆ เมื่อทำครบ เซิร์ฟเวอร์เป็นผู้ตัดสินว่าขั้นตอนสำเร็จเมื่อใด ฝั่งผู้เล่นมีหน้าที่แสดงผลเท่านั้น
 
@@ -12,7 +12,7 @@ A first-hour path for new players, written entirely in config: an ordered list o
 ## What it does / การทำงาน
 
 - **One step at a time (ทีละขั้นตอน):** The path is an ordered list of 1–12 steps. Only the current step can complete, and every completion is checked on the server with server data, never because the client said so.
-- **Visible progress (เห็นความคืบหน้า):** A small corner tracker shows the current step, its hint and the distance for a `near` step. The full checklist (done / current / later, the skip button and the reward line) opens from the uikit menu or the `aeterna_firsthour_open` key mapping.
+- **Visible progress (เห็นความคืบหน้า):** A small corner tracker shows the current step, its hint and the distance for a `near` step. The full checklist (done / current / later, the skip button and the reward line) opens from the uikit menu, the `aeterna_firsthour_open` command or its key mapping.
 - **Short path, small reward (เส้นทางสั้น รางวัลเล็ก):** The shipped sample has five steps that work on every server: wait 2 minutes, walk to a marked point, open the checklist, walk to a second point, wait 5 minutes. The owner replaces them.
 - **Server-owned progress (ข้อมูลอยู่บนเซิร์ฟเวอร์):** Progress lives in server-side resource KVP keyed by character. There are no database tables and the player cannot edit it.
 - **Reward through the bridge (รางวัลผ่าน bridge):** Money and items are given only through `AeternaCore.fw.money` / `AeternaCore.fw.item`. On a standalone server the path still runs but the reward is reported as unavailable.
@@ -60,11 +60,11 @@ Each step has `id` (unique, `^[%w_%-]+$`, ≤ 32), `title` and optional `hint` (
 |---|---|---|---|
 | `arrive` | `time` | `seconds = 120` | The player has been on the path, online, for 2 minutes |
 | `phone` | `near` | `x`, `y`, `z`, `radius = 20` | The player is inside the radius at a check |
-| `checklist` | `command` | `command = 'aeterna_firsthour_open'` | The player opened this package's checklist |
+| `checklist` | `command` | `command = 'aeterna_firsthour_open'` | The player opened the checklist with this package's own command, key or uikit menu entry |
 | `job_centre` | `near` | `x`, `y`, `z`, `radius = 20` | The player is inside the radius at a check |
 | `first_hour` | `time` | `seconds = 300` | The player has been on the path, online, for 5 minutes |
 
-Supported kinds are `time`, `near`, `item`, `job`, `command` and `event`. `item` and `job` need a framework; on a standalone server they are skipped with one `warn` at start and shown as "not available on this server". A `command` step accepts only this package's own `aeterna_firsthour_open`. An `event` step completes only through the `complete(src, stepId)` export or the server-local `aeterna_firsthour:complete` event.
+Supported kinds are `time`, `near`, `item`, `job`, `command` and `event`. `item` and `job` need a framework; on a standalone server they are skipped (no step reward, no `stepDone`) with one `warn` per step at start and shown as "not available on this server". A `command` step accepts only this package's own `aeterna_firsthour_open`. An `event` step completes only through the `complete(src, stepId)` export or the server-local `aeterna_firsthour:complete` event.
 
 ## Reward / รางวัล
 
@@ -82,6 +82,8 @@ A step may carry the same `reward` shape. Rewards are given once per character k
 - `aeterna_firsthour_open` and `+aeterna_firsthour_open` / `-aeterna_firsthour_open` — open the checklist (key mapping, no default key)
 - `aeterna_firsthour_start <serverId>` — console or ACE `aeterna.firsthour.admin`: start the path for that player
 - `aeterna_firsthour_reset <serverId>` — console or ACE `aeterna.firsthour.admin`: delete that player's record
+
+The client export `exports.aeterna_firsthour:skip()` asks the player to confirm and then asks the server to skip the path; it returns `true` when the request was sent and `false` when skipping is off or the player did not accept.
 
 ## Storage and honest limits / ที่เก็บข้อมูลและข้อจำกัด
 

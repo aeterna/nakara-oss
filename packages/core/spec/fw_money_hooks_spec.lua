@@ -237,6 +237,27 @@ describe('aeterna_core fw money hooks', function()
         assert.is_true(exports.aeterna_core:fw_set_money_check(nil))
     end)
 
+    it('fires playerLoaded once for players online when core starts', function()
+        natives.reset({ resource = 'aeterna_core', side = 'server', convars = { aeterna_framework = 'esx' },
+            players = { [1] = 'Alice', [2] = 'Bob' } })
+        rawset(_G, 'AeternaCore', nil)
+        natives.spy('RegisterCommand')
+        natives.stub('GetResourceState', function() return 'started' end)
+        natives.stub_export('es_extended', 'getSharedObject', function()
+            -- Player 2 is still choosing a character.
+            return { GetPlayerFromId = function(src) return src == 1 and { identifier = 'char1:abc' } or nil end }
+        end)
+        resource.load_resource(DIR, 'server')
+        local seen = {}
+        AddEventHandler('aeterna_core:fw:playerLoaded', function(src) seen[#seen + 1] = src end)
+        assert.are.same({}, seen)
+        natives.advance(0)
+        assert.are.same({ 1 }, seen)
+        natives.fire('esx:playerLoaded', 1, {})
+        natives.advance(100)
+        assert.are.same({ 1 }, seen)
+    end)
+
     it('registers the fw_detect self-test and reports the detected framework', function()
         load_fw()
         local row

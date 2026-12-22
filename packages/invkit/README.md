@@ -2,7 +2,7 @@
 
 Personal stashes and a server-validated item-use progress registry around `ox_inventory` for the AETERNA Starter Kit ([ADR 0004](../../docs/adr/0004-aeterna-starter-kit.md) · [spec](../../docs/specs/aeterna_invkit.md)).
 
-**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+**Pilot:** this package is part of Starter Kit 0.4, released as a pilot (pre-release `0.4.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
 
 ระบบตู้เก็บของส่วนตัว (Personal Stash) และระบบลงทะเบียนการใช้งานไอเทมพร้อมหลอดความคืบหน้าและแอนิเมชันสำหรับใช้งานร่วมกับ `ox_inventory` ในชุด AETERNA Starter Kit
 
@@ -144,8 +144,9 @@ fold screen and "no phone" toast look right is phonekit's own check; invkit cann
 
 ## Support scope / ขอบเขตการรองรับ
 
-- **Tested on / ทดสอบบน:** FXServer Enhanced & Legacy (cerulean, Lua 5.4, OneSync), `aeterna_core`, `aeterna_uikit`, `ox_inventory` 2.x, optionally `ox_lib` 3.x, and the framework cases against `AeternaCore.fw` fakes.
+- **Tested on / ทดสอบบน:** see the [support table](../../kits/starter/README.md#pilot); it is generated from test reports / ดูตารางรองรับ ซึ่งสร้างจากรายงานการทดสอบ
 - **Supported / รองรับ:** Standalone servers with `ox_inventory`, Qbox 1.23 and ESX Legacy 1.16 through `aeterna_core` 0.3's `AeternaCore.fw`, Thai and English locales via `setr aeterna_locale`.
+- **ESX characters / ตัวละคร ESX:** each has its own stash; the old per-licence stash stays with the first character that opens it (`stashId` is `nil` until then). ตัวละครแรกที่เปิดตู้ได้ตู้เดิม Without `ox_inventory`: no stash key, the player is told once, `registerUsable` still registers, and the item works once `ox_inventory` starts.
 - **Not supported / ไม่รองรับ:** Passing functions across exports in `registerUsable`, running stash/item features without `ox_inventory`, or server-side distance checks without OneSync.
 
 ## Capabilities

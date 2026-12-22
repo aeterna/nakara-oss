@@ -5,7 +5,7 @@ lua54 'yes'
 name 'aeterna_pulse'
 author 'AETERNA'
 description 'Play-session events for retention numbers, sent to Tickets as salted-hash batches.'
-version '0.1.0-pilot.1'
+version '0.1.0-pilot.2'
 repository 'https://github.com/aeterna/nakara-oss'
 
 dependencies {

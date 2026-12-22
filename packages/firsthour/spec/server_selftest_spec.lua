@@ -48,16 +48,18 @@ local function boot(opts)
             mayWrite = function(runId, name) return opts.mayWrite == true end,
         },
     }
-    local moneyCalls = {}
+    local moneyCalls, cash = {}, 100
     if not opts.fwMissing then
         core.fw = {
             ready = function() return true end,
             name = function() return fwName end,
             money = {
+                get = function() return cash end,
                 add = function(src, account, amount, reason)
                     moneyCalls[#moneyCalls + 1] = {
                         op = 'add', src = src, account = account, amount = amount, reason = reason,
                     }
+                    if opts.addOk ~= false and not opts.addPaysNothing then cash = cash + amount end
                     return opts.addOk ~= false, opts.addErr
                 end,
                 remove = function(src, account, amount, reason)
@@ -92,7 +94,7 @@ local function boot(opts)
     end)
 
     assert(loadfile(DIR .. '/server/selftest.lua'))()
-    return { added = added, reports = reports, sends = sends, moneyCalls = moneyCalls }
+    return { added = added, reports = reports, sends = sends, moneyCalls = moneyCalls, core = core }
 end
 
 local function fire(short)
@@ -101,6 +103,7 @@ end
 
 local function startReward(runId, src)
     natives.fire('aeterna_core:selftestStarted', runId, 'aeterna_firsthour.reward_give', { a = src })
+    natives.advance(0)
 end
 
 describe('aeterna_firsthour server self-tests', function()
@@ -274,5 +277,38 @@ describe('aeterna_firsthour server self-tests', function()
         assert.are.equal('fail', send.args[3])
         assert.truthy(send.args[4]:find('remove', 1, true))
         assert.truthy(send.args[4]:find('bank offline', 1, true))
+    end)
+
+    it('reward_give sends its result after core has sent the test to the client', function()
+        local env = boot({ mayWrite = true })
+        natives.fire('aeterna_core:selftestStarted', 'r7-abcd', 'aeterna_firsthour.reward_give', { a = 5 })
+        TriggerClientEvent('aeterna_core:cl:selftest', 5) -- what core does right after the event
+        natives.advance(0)
+
+        assert.are.equal(2, #env.sends)
+        assert.are.equal('aeterna_core:cl:selftest', env.sends[1].event)
+        assert.are.equal('aeterna_firsthour:cl:selftestReward', env.sends[2].event)
+    end)
+
+    it('reward_give touches nothing when the player changed', function()
+        local env = boot({ mayWrite = true })
+        local current = 's1'
+        env.core.session = function() return current end
+        env.core.sessionValid = function(_, session) return session == current end
+        natives.fire('aeterna_core:selftestStarted', 'r8-abcd', 'aeterna_firsthour.reward_give', { a = 5 })
+        current = 's2'
+        natives.advance(0)
+
+        assert.are.equal(0, #env.moneyCalls)
+        assert.are.equal(0, #env.sends)
+    end)
+
+    it('reward_give takes nothing back when add did not pay', function()
+        local env = boot({ mayWrite = true, addPaysNothing = true })
+        startReward('r9-abcd', '5')
+
+        assert.are.equal(1, #env.moneyCalls)
+        assert.are.equal('add', env.moneyCalls[1].op)
+        assert.are.equal('fail', env.sends[1].args[3])
     end)
 end)

@@ -42,11 +42,12 @@ local function logDebug(msg, fields)
 end
 
 local function isDropping(src)
-    local untilMs = dropping[src]
-    if untilMs == nil then
+    local drop = dropping[src]
+    if drop == nil then
         return false
     end
-    if now() >= untilMs then
+    local session = A.session(src) -- nil once the player is gone; another value means a new connection
+    if now() >= drop.untilMs or (session and drop.session and session ~= drop.session) then
         dropping[src] = nil
         return false
     end
@@ -213,9 +214,9 @@ AddEventHandler('playerDropped', function()
     if not src then return end
     if enabled then
         flushHeld(src, true)
-        dropping[src] = now() + P.DROP_GRACE_MS
+        dropping[src] = { untilMs = now() + P.DROP_GRACE_MS, session = A.session(src) }
         SetTimeout(P.DROP_GRACE_MS, function()
-            if dropping[src] and now() >= dropping[src] then
+            if dropping[src] and now() >= dropping[src].untilMs then
                 dropping[src] = nil
             end
         end)
