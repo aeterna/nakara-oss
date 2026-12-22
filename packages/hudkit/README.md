@@ -142,7 +142,7 @@ Settings (show numbers, speed unit, minimap mode, bar style) persist locally in 
 
 ## Support scope / ขอบเขตการรองรับ
 
-- **Tested on / ทดสอบบน:** FXServer Enhanced & Legacy (cerulean, Lua 5.4), standalone with `aeterna_core`, `aeterna_uikit` and `aeterna_layout`, alongside `qbx_core` 1.23 and `ox_lib` 3.x.
+- **Tested on / ทดสอบบน:** see the [support table](../../kits/starter/README.md#pilot); it is generated from test reports / ดูตารางรองรับ ซึ่งสร้างจากรายงานการทดสอบ
 - **Supported / รองรับ:** Standalone FiveM servers and Qbox/QBCore/ESX servers running `aeterna_core`, custom CSS theme overrides via `setr aeterna_theme`, and Thai/English locales. On ESX, hunger and thirst bars need `esx_status` started; hudkit listens to its client-local `esx_status:onTick` event (no dependency or export call), and a state bag value wins when both exist.
 - **Not supported / ไม่รองรับ:** Round minimaps (requires a streamed mask texture; planned for 0.3), a seatbelt system of its own (hudkit only shows a state other resources set), engine damage, weapon display, voice indicators for voice resources other than `pma-voice`. On FiveM Enhanced (no Mumble) whether the proximity mode and radio parts still mean anything is not verified yet; talking still shows.
 
