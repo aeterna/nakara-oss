@@ -15,10 +15,14 @@ All notable changes to `aeterna_core` are documented here. The format follows
   exports `AddMoney` and `RemoveMoney`.
 - ESX: a `false` answer from `addAccountMoney` or `removeAccountMoney` is reported as `'framework'`, and the reason
   is passed on.
+- ESX with `ox_inventory`: adding or removing cash before the player's inventory exists answers `'no_player'` instead of
+  reporting success.
+- ESX: the bridge fetches ESX again after `es_extended` restarts.
 
 ### Added
 
-- `AeternaCore.fw.rev` (`2`): lets a package tell whether the framework bridge has these fixes.
+- `AeternaCore.fw.ready(src)` and export `fw_ready`: true when the player is loaded and can receive money and items
+  now. ESX announces a loaded player before `ox_inventory` has created the inventory.
 
 ### Notes
 

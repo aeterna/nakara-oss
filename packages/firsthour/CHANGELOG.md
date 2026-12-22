@@ -6,8 +6,8 @@ All notable changes to `aeterna_firsthour` are documented here. The format follo
 
 ## [Unreleased]
 
-- Pay reward money once to players whose reward failed because of the `aeterna_core` framework bridge bug. It needs
-  the fixed `aeterna_core`; items are not given again.
+- Pay reward money once to players whose reward failed because of the `aeterna_core` framework bridge bug. Items
+  are not given again. Update `aeterna_core` and `aeterna_firsthour` together.
 - On ESX, move progress saved under the license to the first character that loads.
 
 ## [0.1.0-pilot.1] - 2026-12-06
