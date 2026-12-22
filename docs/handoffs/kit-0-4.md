@@ -30,15 +30,14 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
 
 ## Open work
 
-1. **Promote and release.** The site page for 0.4, the `pages` fix, `fivem-devkit` 0.3.0-pilot.1 and the new
-   `tools/release-all.sh` reach users when `dev` is promoted to `main`. The owner then runs
-   `bash tools/release-all.sh --only devkit`; a full run would stop, because the kit packages exist on an older commit.
-2. **Watch the first daily `pages` run** after this lands on `dev`: it should start a second run on `main` and end green.
-   Every daily run had failed since at least 2026-11-27, because the schedule runs on `dev` and the `github-pages` environment
-   accepts `main` only. Releases made by our own workflows start no `pages` run (GitHub ignores `GITHUB_TOKEN` events), so
-   `release-all.sh` starts one at the end.
-3. **A real player** in each cell: `fw_player`, `fw_money_roundtrip`, `reward_give`, and a first-hour repayment.
-4. **Guides** for `aeterna_guard` and `aeterna_thai`, and pictures for all of them. The owner reviews each picture.
+1. **Check the first daily `pages` run** after 2026-12-22: the scheduled run on `dev` should start a second run on `main`, and
+   both should end green. Every daily run had failed since at least 2026-11-27, because the schedule runs on `dev` and the
+   `github-pages` environment accepts `main` only. Releases made by our own workflows start no `pages` run (GitHub ignores
+   `GITHUB_TOKEN` events), so `tools/release-all.sh` starts one at the end.
+2. **A real player** in each cell: `fw_player`, `fw_money_roundtrip`, `reward_give`, and a first-hour repayment.
+3. **Guides** for `aeterna_guard` and `aeterna_thai`, and pictures for all of them. The owner reviews each picture.
+4. **`tools/release-all.sh`** prints its success line from the GitHub release. npm listed the devkit about 8 minutes later, so the
+   script should wait for npm before it says so.
 5. **`esx-gta5enhanced`**, when ESX runs on Lua 5.5. **Garage and the vehicle bridge** are planned for Kit 0.5 and wait for
    the owner's word.
 
@@ -56,3 +55,6 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
   findings are fixed in the commits after `a94e1e7`.
 - 2026-12-22, close: the release script stopped after 5 of 18 for a reason that was not found, and the second run finished the
   rest. The local worktrees and branches of this work were backed up and removed.
+- 2026-12-22, follow-up: PR #174 and #176, promotion PR #175. The site shows 0.4 with a support table built from the evidence
+  files. `fivem-devkit@0.3.0-pilot.1` (`doctor --target enhanced`) was released from `main` `fa6576f` with
+  `tools/release-all.sh --only devkit`; checksum, attestation and the npm package were checked, and npm `latest` stays 0.2.0.
