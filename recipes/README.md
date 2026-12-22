@@ -43,6 +43,19 @@ P3 smoke 2026-12-06 on b180: every kit package started, [fatal] 0, testkit FAIL 
    `aeterna_guard` starts in `observe` mode: it records, it does not block, until you set
    `aeterna_guard_mode` to `enforce`.
 
+## Optional resources
+
+Add a resource to turn its part on. The Qbox recipe already installs `ox_inventory`:
+
+| Resource | Turns on |
+| --- | --- |
+| `esx_status` and `esx_basicneeds` | hunger and thirst |
+| `pma-voice` | phone calls on FiveM Legacy |
+| `screenshot-basic` | the camera |
+| `ox_inventory` | stash and usable items |
+
+The ESX recipe stops `esx_loadingscreen`: `aeterna_loading` is the one loading screen.
+
 ## Versions
 
 Every download in a `recipe.yaml` is pinned to its own release tag; release tags are `<resource>@<version>`. The

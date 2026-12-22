@@ -220,7 +220,8 @@ foreach ($task in @($plan.tasks)) {
 }
 
 # 7. Boot the server on the plan's port and image.
-& docker run -d --name $serverContainer --network $network --restart no `
+# -i keeps stdin open: FiveM Legacy FXServer quits ("Ctrl-C pressed in server console") when it is closed.
+& docker run -d -i --name $serverContainer --network $network --restart no `
   -p "$($port):$($port)/tcp" -p "$($port):$($port)/udp" `
   -v "C:/aeterna-smoke/$Fw/server-data:/opt/server-data" `
   $image

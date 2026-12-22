@@ -19,7 +19,7 @@
     "test:nui": "node --test packages/uikit/spec/slider_math.test.js packages/loading/spec/logic.test.js packages/thai/spec/break.test.js packages/thai/spec/words.test.js",
     "test:lua": "busted --config-file=.busted",
     "test:upstream": "node tools/fw-upstream/fetch.mjs && busted tools/fw-upstream/spec/upstream_spec.lua",
-    "test:tools": "node --test tools/kit-smoke/test tools/kit-evidence/test",
+    "test:tools": "node --test \"tools/kit-smoke/test/*.test.mjs\" \"tools/kit-evidence/test/*.test.mjs\"",
     "check": "node packages/devkit/bin/fivem-devkit.js check",
     "safety": "node packages/devkit/bin/fivem-devkit.js safety",
     "check:kit": "node .github/scripts/check-kit-graph.mjs",

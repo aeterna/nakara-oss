@@ -104,3 +104,32 @@ test('check fails when the table was edited by hand', () => {
     assert.equal(spawnSync(process.execPath, args('--check'), { encoding: 'utf8' }).status, 1);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('check fails when a page has no strict mode line', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kit-evidence-nui-'));
+  try {
+    const [pkgDir, readme, cfg] = [join(dir, 'packages'), join(dir, 'README.md'), join(dir, 'resources.cfg')];
+    mkdirSync(join(pkgDir, 'uikit'), { recursive: true });
+    const manifest = join(pkgDir, 'uikit', 'fxmanifest.lua');
+    const page = "name 'aeterna_uikit'\nversion '0.4.0'\nui_page 'html/index.html'\n";
+    writeFileSync(manifest, `${page}-- nui_callback_strict_mode 'true'\n`);
+    writeFileSync(cfg, 'ensure aeterna_uikit\n');
+    writeFileSync(readme, '<!-- kit-evidence:start -->\n<!-- kit-evidence:end -->\n');
+    writeFileSync(join(dir, 'targets.json'), JSON.stringify(TARGETS));
+    const run = (mode) => spawnSync(process.execPath, [TABLES_CLI, mode, '--evidence-dir', dir, '--readme', readme, '--resources-cfg', cfg, '--packages-dir', pkgDir], { encoding: 'utf8' });
+    assert.equal(run('--write').status, 0);
+    const bad = run('--check');
+    assert.deepEqual([bad.status, /aeterna_uikit.*nui_callback_strict_mode/.test(bad.stderr)], [1, true]);
+    writeFileSync(manifest, `${page}nui_callback_strict_mode 'true'\n`);
+    assert.equal(run('--check').status, 0);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the table prints how many tests did not run', () => {
+  const table = (notRun) => {
+    const ev = { schema: 'aeterna.kit-evidence/1', cell: 'qbox-gta5enhanced', source: 'kit-smoke', packages: { aeterna_core: pkgEntry({ notRun }) } };
+    return buildTable({ packages: ['aeterna_core'], versions: { aeterna_core: '0.4.0-pilot.1' }, targets: TARGETS, evidenceByCell: { 'qbox-gta5enhanced': [ev] } });
+  };
+  assert.match(table(['a', 'b', 'c'].map((n) => ({ name: `aeterna_core.${n}`, state: 'SKIP' }))), /b180\) · ข้าม 3 · 3 not run \|/);
+  assert.doesNotMatch(table([]), /not run/);
+});

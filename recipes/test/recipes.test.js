@@ -191,6 +191,11 @@ for (const fw of FRAMEWORKS) {
     assert.doesNotMatch(readCfg(fw), /__AETERNA_KIT_VERSION__/);
   });
 
+  test(`${fw}: only aeterna_loading declares a loading screen`, { skip: fw !== 'esx' }, () => {
+    const cfg = active(readCfg(fw));
+    assert.ok(cfg.indexOf('stop esx_loadingscreen') > cfg.indexOf('ensure [core]'), 'esx_loadingscreen is stopped after [core] starts');
+  });
+
   test(`${fw}: gate and pulse stay commented until Tickets is paired`, () => {
     const cfg = readCfg(fw);
     const ensured = ensures(cfg);

@@ -68,6 +68,13 @@ test('MariaDB values are only expanded by sh inside the container', () => {
   }
 });
 
+test('keeps stdin open for the server container', () => {
+  const run = lines.find((line) => line.includes('docker run') && line.includes('$serverContainer'));
+  assert.match(run, /docker run -d -i --name \$serverContainer /);
+  const database = lines.find((line) => line.includes('docker run') && line.includes('$dbContainer'));
+  assert.equal(/ -i /.test(database), false, 'the database container stays without -i');
+});
+
 test('server.cfg additions, plan values and install ok line are present', () => {
   for (const line of [
     'sv_master1 ""',

@@ -585,6 +585,31 @@ describe('aeterna_testkit', function()
             assert.are.equal(2, #natives.emitted('client', 'aeterna_testkit:cl:invite'))
         end)
 
+        it('a new player with the same id gets no role from an old run', function()
+            local conn, updates = { [1] = 's1', [2] = 's2' }, 0
+            local stub = AeternaCore
+            stub.session = function(src) return conn[src] end
+            stub.sessionValid = function(src, s) return conn[src] == s end
+            natives.stub_export('aeterna_uikit', 'update', function() updates = updates + 1 return true end)
+            resource.load_resource(DIR, 'server')
+            local function act(panelId, action, values)
+                natives.fire('aeterna_uikit:action', 1, { owner = 'aeterna_testkit', panelId = panelId, action = action,
+                    values = values or {} })
+            end
+            natives.fire_net('aeterna_testkit:sv:open', 1)
+            act('p1', 'invite')
+            act('p2', 'send', { target = 2 })
+            natives.fire_net('aeterna_testkit:sv:inviteAnswer', 2, { accept = true })
+            act('p3', 'run')
+            assert.are.equal(2, starts[1].b)
+            local roles, seen = #natives.emitted('client', 'aeterna_testkit:cl:role'), updates
+
+            conn[1], conn[2] = 'new1', 'new2' -- both ids have a new owner; no playerDropped yet
+            asCore(function() natives.fire('aeterna_core:runDone', 'r1-abcd', { counts = {}, ok = true, ms = 1 }) end)
+            assert.are.equal(roles, #natives.emitted('client', 'aeterna_testkit:cl:role'))
+            assert.are.equal(seen, updates)
+        end)
+
         it('runProgress and runDone with no invoking resource are ignored', function()
             resource.load_resource(DIR, 'server')
             commands.aeterna_testkit_run(0, { '--json' }, 'aeterna_testkit_run --json')

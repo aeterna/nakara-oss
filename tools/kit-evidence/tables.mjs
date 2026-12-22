@@ -31,6 +31,18 @@ export function readPackageVersions(packagesDir) {
   return versions;
 }
 
+/** Kit packages that declare a ui_page without nui_callback_strict_mode 'true'. */
+export function pagesWithoutStrictMode(packagesDir, packages) {
+  return readdirSync(packagesDir).flatMap((dir) => {
+    const mf = join(packagesDir, dir, 'fxmanifest.lua');
+    if (!existsSync(mf)) return [];
+    const src = readFileSync(mf, 'utf8');
+    const name = src.match(/^\s*name\s+['"]([^'"]+)['"]/m)?.[1];
+    const bad = packages.includes(name) && /^\s*ui_page\b/m.test(src) && !/^\s*nui_callback_strict_mode\s+['"]true['"]/m.test(src);
+    return bad ? [name] : [];
+  });
+}
+
 /** Format one cell result in Thai and English. */
 export function formatCell(picked) {
   if (picked.failed) return 'ยังไม่ทดสอบ (ล้มเหลว) · Not tested (failed)';
@@ -39,9 +51,11 @@ export function formatCell(picked) {
   const enLvl = picked.level === 'player' ? 'Tested with a real player' : 'Tested from the console';
   const fw = picked.framework?.version ? `${picked.framework.name} ${picked.framework.version}` : (picked.framework?.name ?? '-');
   const meta = safe(`${picked.date}, ${fw}, ${picked.fxserver ? `b${picked.fxserver}` : '-'}`);
-  if (!picked.requiredNotPassed.length) return `${thLvl} · ${enLvl} (${meta})`;
+  const count = picked.notRun?.length;
+  const skipped = count ? ` · ข้าม ${count} · ${count} not run` : '';
+  if (!picked.requiredNotPassed.length) return `${thLvl} · ${enLvl} (${meta})${skipped}`;
   const req = safe(picked.requiredNotPassed.map((n) => n.replace(/^aeterna_[a-z0-9_]+\./, '').replace(/_/g, ' ')).join(', '));
-  return `${thLvl} (ยังไม่ทดสอบ ${req}) · ${enLvl}; ${req} not tested (${meta})`;
+  return `${thLvl} (ยังไม่ทดสอบ ${req}) · ${enLvl}; ${req} not tested (${meta})${skipped}`;
 }
 
 /** Build the bilingual Markdown evidence table across the four cells. */
@@ -106,11 +120,15 @@ function main() {
   catch (err) { process.stderr.write(`${err.message}\n`); process.exitCode = 2; return; }
   const { targets, evidenceByCell, errors } = loadInputs(opts);
   if (errors.length) { errors.forEach((e) => process.stderr.write(`${e}\n`)); process.exitCode = 1; return; }
-  const tableMd = buildTable({ packages: readKitPackages(opts.resourcesCfg), versions: readPackageVersions(opts.packagesDir), targets, evidenceByCell });
+  const packages = readKitPackages(opts.resourcesCfg);
+  const tableMd = buildTable({ packages, versions: readPackageVersions(opts.packagesDir), targets, evidenceByCell });
   const current = readFileSync(opts.readme, 'utf8');
   let next;
   try { next = replaceMarkerSection(current, tableMd); }
   catch (err) { process.stderr.write(`${err.message}\n`); process.exitCode = 1; return; }
+  const loose = opts.mode === 'check' ? pagesWithoutStrictMode(opts.packagesDir, packages) : [];
+  for (const name of loose) process.stderr.write(`${name} has a ui_page but no nui_callback_strict_mode 'true'\n`);
+  if (loose.length) process.exitCode = 1;
   if (opts.mode === 'write') { if (next !== current) writeFileSync(opts.readme, next); }
   else if (next !== current) { process.stderr.write(`${opts.readme} evidence table differs; run tables.mjs --write\n`); process.exitCode = 1; }
 }
