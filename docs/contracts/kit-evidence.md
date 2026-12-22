@@ -88,6 +88,9 @@ FAIL, SKIP, GAP, MOCK or MISSING is refused.
 }
 ```
 
+The framework version is the one the resource itself reports (its manifest). ESX release 1.16.4 reports `1.16.3`, so the
+`esx-gta5` cell pins `1.16.3`.
+
 A cell that waits for an upstream release has `"waits": "<reason>"` instead of `framework` and `fxserver`.
 
 ## Building the table

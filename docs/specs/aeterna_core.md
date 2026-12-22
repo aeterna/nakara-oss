@@ -838,12 +838,12 @@ Supported framework versions are the table in ADR 0009 decision 2. It replaces t
 
 | Call | Returns | Notes |
 | --- | --- | --- |
-| `AeternaCore.env.edition()` | `'enhanced'` · `'legacy'` · `'unknown'` | From the server convar `gamename`: `gta5enhanced` is `enhanced`, `gta5` is `legacy`, anything else is `unknown` with one `warn` at start. For display and reports. A package that needs to behave differently asks for a capability |
-| `AeternaCore.env.gamename()` | `string` | The raw convar value, for reports. `''` when it is not set |
+| `AeternaCore.env.edition()` | `'enhanced'` · `'legacy'` · `'unknown'` | From the server convar `gamename`: `gta5enhanced` is `enhanced`, `gta5` or not set is `legacy`, anything else is `unknown` with one `warn` at start. For display and reports. A package that needs to behave differently asks for a capability |
+| `AeternaCore.env.gamename()` | `string` | The convar value, for reports. `gta5` when it is not set: FiveM Legacy leaves it empty |
 | `AeternaCore.env.voice()` | `'channels'` · `'pma'` · `'none'` | Read at call time. On `enhanced`: `channels` when the five voice channel natives `aeterna_phonecall` uses exist, else `none`. On any other edition: `pma` when `pma-voice` is started, else `none` |
 
-Exports: `env_edition`, `env_gamename`, `env_voice`. Neither raises. The value `gta5` for FiveM Legacy is an assumption until the first
-FiveM Legacy test server has run; `gta5enhanced` was read on b180.
+Exports: `env_edition`, `env_gamename`, `env_voice`. Neither raises. Measured 2026-12-22: `gta5enhanced` on FXServer
+b180; not set on FiveM Legacy 38435.
 
 ### `AeternaCore.session`
 

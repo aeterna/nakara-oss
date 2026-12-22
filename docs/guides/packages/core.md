@@ -131,7 +131,7 @@ end)
 สาเหตุ: ค่า convar ผิด หรือ framework นั้นยังไม่เริ่ม · Cause: a bad value, or that framework is not running.
 แก้: แก้หรือลบ `aeterna_framework` · Fix or remove it.
 
-**มี `unknown gamename; expected gta5enhanced or gta5`**
+**มี `unknown gamename; expected gta5enhanced or gta5`** (FiveM Legacy ที่ไม่ได้ตั้งค่านี้เป็นปกติและไม่เตือน · unset on FiveM Legacy is normal and does not warn)
 สาเหตุ: อ่าน edition ของเซิร์ฟไม่ได้ เสียงจะใช้ทางของ `pma-voice` · Cause: unknown edition; voice then follows the `pma-voice` rule.
 แก้: เช็ก `gamename` ของเซิร์ฟ · Check the server's `gamename`.
 
