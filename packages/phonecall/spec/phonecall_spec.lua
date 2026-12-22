@@ -576,9 +576,8 @@ describe('aeterna_phonecall', function()
         it('gta5enhanced picks channels and never touches the pma-voice exports', function()
             local n = fakeNatives()
             local pma = fakePma(true)
-            local b = V.create({ gamename = 'gta5enhanced', natives = n, resourceState = pma.state,
+            local b = V.create({ voice = function() return 'channels' end, natives = n, resourceState = pma.state,
                 setPlayerCall = pma.setPlayerCall })
-            assert.are.equal('channels', b.kind)
             assert.is_true(b:available())
             assert.are.equal('channels', b:name())
             local call = { id = 'c1' }
@@ -587,16 +586,14 @@ describe('aeterna_phonecall', function()
             assert.are.equal(0, #pma.calls)
         end)
 
-        it('any other gamename picks pma', function()
-            for _, g in ipairs({ 'gta5', '', 'rdr3' }) do
-                assert.are.equal('pma', V.create({ gamename = g, natives = {} }).kind)
-            end
-            assert.are.equal('pma', V.create({ natives = {} }).kind)
+        it('an unknown voice answer is no backend', function()
+            assert.are.equal('pma', V.create({ voice = function() return 'pma' end }):name())
+            assert.are.equal('none', V.create({ natives = {} }):name())
         end)
 
         it('pma with pma-voice not started is no backend and makes no setPlayerCall call', function()
             local pma = fakePma(false)
-            local b = V.create({ gamename = 'gta5', natives = {}, resourceState = pma.state,
+            local b = V.create({ voice = function() return 'none' end, natives = {},
                 setPlayerCall = pma.setPlayerCall, channelBase = 20000 })
             assert.is_false(b:available())
             assert.are.equal('none', b:name())
@@ -608,7 +605,7 @@ describe('aeterna_phonecall', function()
 
         it('pma started: lowest free channel above channelBase for both, 0 on end, slot freed', function()
             local pma = fakePma(true)
-            local b = V.create({ gamename = 'gta5', natives = {}, resourceState = pma.state,
+            local b = V.create({ voice = function() return 'pma' end, natives = {},
                 setPlayerCall = pma.setPlayerCall, channelBase = 20000 })
             assert.are.equal('pma', b:name())
             local c1, c2 = { id = 'c1' }, { id = 'c2' }
@@ -626,15 +623,14 @@ describe('aeterna_phonecall', function()
         it('channels with a missing native counts as no backend', function()
             local n = fakeNatives()
             n.DeleteVoiceChannel = nil
-            local b = V.create({ gamename = 'gta5enhanced', natives = n })
-            assert.are.equal('channels', b.kind)
+            local b = V.create({ voice = function() return 'channels' end, natives = n })
             assert.is_false(b:available())
             assert.are.equal('none', b:name())
         end)
 
         it('channels: one mode-0 channel, both added and unmuted; end removes connected players, deletes once', function()
             local n, log = fakeNatives()
-            local b = V.create({ gamename = 'gta5enhanced', natives = n })
+            local b = V.create({ voice = function() return 'channels' end, natives = n })
             local call = { id = 'c1' }
             assert.is_true(b:connect(call, { 1, 2 }))
             assert.are.same({ { 0, 0.0 } }, log.create)
@@ -652,7 +648,7 @@ describe('aeterna_phonecall', function()
                 { createResult = 'x' } }) do
                 local n, log = fakeNatives(o)
                 local warns = {}
-                local b = V.create({ gamename = 'gta5enhanced', natives = n,
+                local b = V.create({ voice = function() return 'channels' end, natives = n,
                     warn = function(msg, f) warns[#warns + 1] = f end })
                 local ok, reason = b:connect({ id = 'c' }, { 1, 2 })
                 assert.is_false(ok)
@@ -665,7 +661,7 @@ describe('aeterna_phonecall', function()
 
         it('remove and delete errors are caught', function()
             local n, log = fakeNatives({ removeError = true, deleteError = true })
-            local b = V.create({ gamename = 'gta5enhanced', natives = n, warn = function() end })
+            local b = V.create({ voice = function() return 'channels' end, natives = n, warn = function() end })
             local call = { id = 'c' }
             assert.is_true(b:connect(call, { 1, 2 }))
             assert.has_no.errors(function() b:disconnect(call, function() return true end) end)
@@ -675,13 +671,13 @@ describe('aeterna_phonecall', function()
 
         it('probe creates one mode-0 channel and deletes it with nobody in it', function()
             local n, log = fakeNatives()
-            local b = V.create({ gamename = 'gta5enhanced', natives = n })
+            local b = V.create({ voice = function() return 'channels' end, natives = n })
             local ok = b:probe()
             assert.is_true(ok)
             assert.are.same({ { 0, 0.0 } }, log.create)
             assert.are.equal(0, #log.add)
             assert.are.same({ 7 }, log.delete)
-            local bad = V.create({ gamename = 'gta5enhanced', natives = (fakeNatives({ createResult = 65535 })),
+            local bad = V.create({ voice = function() return 'channels' end, natives = (fakeNatives({ createResult = 65535 })),
                 warn = function() end })
             local ok2, detail = bad:probe()
             assert.is_false(ok2)

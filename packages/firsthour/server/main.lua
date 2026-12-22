@@ -6,7 +6,6 @@
 -- file runs. They are only touched inside the functions and handlers below, never at file top level.
 
 local online = {}
-local warnedUnavailable = {}
 local prepared = nil
 
 -- The install-time bridge and framework access all come through AeternaCore; these helpers tolerate a core
@@ -46,6 +45,89 @@ local function checkSeconds()
     return seconds
 end
 
+local function hasSession()
+    return type(AeternaCore) == 'table' and type(AeternaCore.session) == 'function'
+end
+
+local function sessionOf(src)
+    if not hasSession() then
+        return nil
+    end
+    local ok, value = pcall(AeternaCore.session, src)
+    if ok and type(value) == 'string' and value ~= '' then
+        return value
+    end
+    return nil
+end
+
+local function entryValid(src, entry)
+    if not hasSession() then
+        return true
+    end
+    if type(AeternaCore.sessionValid) ~= 'function' or type(entry) ~= 'table' then
+        if online[src] == entry then online[src] = nil end
+        return false
+    end
+    local ok, valid = pcall(AeternaCore.sessionValid, src, entry.session)
+    if ok and valid == true then
+        return true
+    end
+    if online[src] == entry then online[src] = nil end
+    return false
+end
+
+-- True while this entry's player still holds the server id; asked right before every payment.
+local function paying(src, entry)
+    return function()
+        return online[src] == entry and entryValid(src, entry)
+    end
+end
+
+-- A payment can end after its player has rejoined: carry the result over to the entry loaded in the meantime.
+local function saveReward(who, record)
+    FirsthourStore.save(who, record)
+    for _, other in pairs(online) do
+        if other.who == who and other.record ~= record then
+            other.record.rewarded, other.record.rewardRev = record.rewarded, record.rewardRev
+            other.record.owed, other.repaired = record.owed, false
+            FirsthourStore.save(who, other.record)
+        end
+    end
+end
+
+local function fwName()
+    if type(AeternaCore) ~= 'table' or type(AeternaCore.fw) ~= 'table'
+        or type(AeternaCore.fw.name) ~= 'function' then
+        return 'standalone'
+    end
+    local ok, name = pcall(AeternaCore.fw.name)
+    if ok and type(name) == 'string' then
+        return name
+    end
+    return 'standalone'
+end
+
+local function missingText(key)
+    return type(key) == 'string' and key ~= ''
+        and not (Locales and ((Locales.en and Locales.en[key]) or (Locales.th and Locales.th[key])))
+end
+
+-- One warn per step at start: a step this server cannot run, or a title or hint with no text (§ Steps).
+local function warnSteps(steps)
+    local framework = fwName()
+    for i = 1, #steps do
+        local step = steps[i]
+        if FirsthourLogic.stepUnavailable(step.kind, framework) then
+            log('warn', 'aeterna_firsthour: step is not available on this server', { step = step.id, kind = step.kind })
+        end
+        for _, key in ipairs({ step.title, step.hint }) do
+            if missingText(key) then
+                log('warn', 'aeterna_firsthour: locale key is missing', { step = step.id, key = key })
+            end
+        end
+    end
+end
+
 -- Validate Config once (§ Steps): a bad step logs one error with its path and the path does not start.
 local function config()
     if prepared ~= nil then
@@ -70,19 +152,8 @@ local function config()
         allowSkip = source.allowSkip ~= false,
         checkSeconds = checkSeconds(),
     }
+    warnSteps(prepared.steps)
     return prepared
-end
-
-local function fwName()
-    if type(AeternaCore) ~= 'table' or type(AeternaCore.fw) ~= 'table'
-        or type(AeternaCore.fw.name) ~= 'function' then
-        return 'standalone'
-    end
-    local ok, name = pcall(AeternaCore.fw.name)
-    if ok and type(name) == 'string' then
-        return name
-    end
-    return 'standalone'
 end
 
 local function itemCount(src, name)
@@ -138,7 +209,7 @@ end
 
 local function sendState(src)
     local entry = online[src]
-    if not entry or type(entry.record) ~= 'table' then
+    if not entry or type(entry.record) ~= 'table' or not entryValid(src, entry) then
         return
     end
     local cfg = config()
@@ -158,29 +229,38 @@ local function rewardOutcome(status)
     return 'none'
 end
 
--- Complete the current step in order, announce it, pay its reward and finish the path when it was the last step.
-local function completeStep(src, entry, step, cfg)
-    local at = now()
-    local record, info = FirsthourProgress.advance(entry.record, cfg.steps, at)
-    if not record or type(info) ~= 'table' then
-        return false
+-- Pass over current steps this server cannot run: no step reward and no stepDone (§ Step kinds).
+-- Returns the last advance info, or nil when nothing was skipped.
+local function skipUnavailable(entry, cfg)
+    local last
+    local framework = fwName()
+    while entry.record.state == 'active' do
+        local step = cfg.steps[entry.record.step]
+        if type(step) ~= 'table' or not FirsthourLogic.stepUnavailable(step.kind, framework) then
+            break
+        end
+        local record, info = FirsthourProgress.advance(entry.record, cfg.steps, now())
+        if not record then
+            break
+        end
+        entry.record = record
+        last = info
     end
-    entry.record = record
-    FirsthourStore.save(entry.who, record)
-    TriggerEvent('aeterna_firsthour:stepDone', {
-        src = src,
-        step = info.step,
-        index = info.index,
-        total = info.total,
-        at = info.at,
-    })
-
-    if type(step) == 'table' and type(step.reward) == 'table' then
-        FirsthourReward.give(src, entry.who, record, step.id, step.reward, FirsthourStore.save)
+    if last then
+        FirsthourStore.save(entry.who, entry.record)
     end
+    return last
+end
 
-    if info.finished then
-        local final = FirsthourReward.give(src, entry.who, record, nil, cfg.reward, FirsthourStore.save)
+-- After the record moved: pay and announce a finished path, or send the new state.
+local function settle(src, entry, cfg, finished, at)
+    local record = entry.record
+    if finished then
+        local stillThere = paying(src, entry)
+        local final = FirsthourReward.give(src, entry.who, record, nil, cfg.reward, saveReward, stillThere)
+        if not stillThere() then
+            return false
+        end
         TriggerEvent('aeterna_firsthour:finished', {
             src = src,
             at = at,
@@ -197,15 +277,32 @@ local function completeStep(src, entry, step, cfg)
     return true
 end
 
-local function unavailable(kind, step)
-    if not FirsthourLogic.stepUnavailable(kind, fwName()) then
+-- Complete the current step in order, announce it, pay its reward and finish the path when it was the last step.
+local function completeStep(src, entry, step, cfg)
+    if not entryValid(src, entry) then
         return false
     end
-    if not warnedUnavailable[step.id] then
-        warnedUnavailable[step.id] = true
-        log('warn', 'aeterna_firsthour: step is not available on this server', { step = step.id, kind = kind })
+    local at = now()
+    local record, info = FirsthourProgress.advance(entry.record, cfg.steps, at)
+    if not record or type(info) ~= 'table' then
+        return false
     end
-    return true
+    entry.record = record
+    FirsthourStore.save(entry.who, record)
+    TriggerEvent('aeterna_firsthour:stepDone', {
+        src = src,
+        step = info.step,
+        index = info.index,
+        total = info.total,
+        at = info.at,
+    })
+
+    if type(step) == 'table' and type(step.reward) == 'table' then
+        FirsthourReward.give(src, entry.who, record, step.id, step.reward, saveReward, paying(src, entry))
+    end
+
+    local skipped = skipUnavailable(entry, cfg)
+    return settle(src, entry, cfg, (skipped or info).finished, at)
 end
 
 -- Only the current step is checked, and only for the four server-measured kinds (§ Step kinds).
@@ -218,14 +315,8 @@ local function stepDone(src, step, record)
         local target = vector3(args.x, args.y, args.z)
         return FirsthourLogic.evaluate('near', args, { distance = #(coords - target) })
     elseif step.kind == 'item' then
-        if unavailable('item', step) then
-            return false
-        end
         return FirsthourLogic.evaluate('item', args, { itemCount = itemCount(src, args.name) })
     elseif step.kind == 'job' then
-        if unavailable('job', step) then
-            return false
-        end
         return FirsthourLogic.evaluate('job', args, { jobName = playerJob(src) })
     end
     return false
@@ -235,22 +326,30 @@ end
 -- lives on the online entry, not the record: an entry whose rewards need no more repair is not checked again, and
 -- one that is not ready yet stays open so it can be paid on a later check.
 local function repairEntry(src, entry, cfg)
-    if entry.repaired then return end
-    if not FirsthourReward.ready(src) then return end
+    if not entryValid(src, entry) then return false end
+    if entry.repaired then return true end
+    if not FirsthourReward.ready(src) then return true end
+    local stillThere = paying(src, entry)
     for i = 1, #cfg.steps do
         local step = cfg.steps[i]
         if type(step) == 'table' and type(step.reward) == 'table' then
-            FirsthourReward.repair(src, entry.who, entry.record, step.id, step.reward, FirsthourStore.save)
+            FirsthourReward.repair(src, entry.who, entry.record, step.id, step.reward, saveReward, stillThere)
         end
     end
-    FirsthourReward.repair(src, entry.who, entry.record, nil, cfg.reward, FirsthourStore.save)
+    FirsthourReward.repair(src, entry.who, entry.record, nil, cfg.reward, saveReward, stillThere)
     entry.repaired = true
+    return stillThere()
 end
 
 -- One player's work, wrapped in pcall below so one player's error never stops the others.
 local function checkEntry(src, entry, cfg)
-    repairEntry(src, entry, cfg)
+    if not repairEntry(src, entry, cfg) then return end
     if type(entry.record) ~= 'table' or entry.record.state ~= 'active' then
+        return
+    end
+    local skipped = skipUnavailable(entry, cfg)
+    if skipped then
+        settle(src, entry, cfg, skipped.finished, skipped.at)
         return
     end
     FirsthourProgress.addPlayed(entry.record, cfg.checkSeconds)
@@ -272,7 +371,7 @@ local function checkPlayers()
     for i = 1, #sources do
         local src = sources[i]
         local entry = online[src]
-        if entry and type(entry.record) == 'table' then
+        if entry and entryValid(src, entry) and type(entry.record) == 'table' then
             local ok, err = pcall(checkEntry, src, entry, cfg)
             if not ok then
                 log('warn', 'aeterna_firsthour: player check failed', { src = src, err = tostring(err) })
@@ -281,7 +380,7 @@ local function checkPlayers()
     end
 end
 
-AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
+local function loadPlayer(src)
     src = tonumber(src)
     if not src then
         return
@@ -295,6 +394,10 @@ AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
     end
     local who = FirsthourStore.who(src)
     if not who then
+        return
+    end
+    local known = online[src]
+    if known and known.who == who and entryValid(src, known) then
         return
     end
     local at = now()
@@ -323,11 +426,39 @@ AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
     end
 
     FirsthourStore.save(who, record)
-    online[src] = { who = who, record = record, repaired = false }
+    online[src] = { who = who, record = record, repaired = false, session = sessionOf(src) }
     -- Repair happens from the periodic check loop, not here: at esx:playerLoaded the player's ox_inventory does not
     -- exist yet, so paying (or storing failed:framework for a late item) would be wrong.
     sendState(src)
+end
+
+AddEventHandler('aeterna_core:fw:playerLoaded', loadPlayer)
+
+-- A restart of this resource misses the load events of the players already online (next tick: store.lua is loaded).
+SetTimeout(0, function()
+    for _, id in ipairs(GetPlayers()) do
+        local src = tonumber(id)
+        local ok, player = pcall(function() return AeternaCore.fw.player(src) end)
+        if ok and player then loadPlayer(src) end
+    end
 end)
+
+AddEventHandler('onResourceStop', function(resource)
+    if resource ~= GetCurrentResourceName() then return end
+    for _, entry in pairs(online) do
+        if type(entry.record) == 'table' then
+            FirsthourStore.save(entry.who, entry.record)
+        end
+    end
+end)
+
+local function unload(src)
+    local entry = online[src]
+    if entry and type(entry.record) == 'table' then
+        FirsthourStore.save(entry.who, entry.record)
+    end
+    online[src] = nil
+end
 
 -- Pause the path: online seconds stop, but save what was played so nothing is lost (§ Progress).
 AddEventHandler('aeterna_core:fw:playerUnloaded', function(src)
@@ -335,11 +466,14 @@ AddEventHandler('aeterna_core:fw:playerUnloaded', function(src)
     if not src then
         return
     end
-    local entry = online[src]
-    if entry and type(entry.record) == 'table' then
-        FirsthourStore.save(entry.who, entry.record)
+    unload(src)
+end)
+
+AddEventHandler('playerDropped', function()
+    local src = tonumber(source)
+    if src then
+        unload(src)
     end
-    online[src] = nil
 end)
 
 Citizen.CreateThread(function()
@@ -370,7 +504,7 @@ local function completeFor(src, stepId, invoker)
         return false, 'not_on_path'
     end
     local entry = online[src]
-    if not entry or type(entry.record) ~= 'table' then
+    if not entry or type(entry.record) ~= 'table' or not entryValid(src, entry) then
         return false, 'not_on_path'
     end
     local ok, err = FirsthourLogic.checkComplete(entry.record, cfg.steps, stepId)
@@ -418,6 +552,9 @@ exports('reset', function(src)
         return false
     end
     local entry = online[src]
+    if entry and not entryValid(src, entry) then
+        return false
+    end
     local who = entry and entry.who or FirsthourStore.who(src)
     if not who then
         return false
@@ -432,6 +569,20 @@ AddEventHandler('aeterna_firsthour:complete', function(src, stepId)
     completeFor(src, stepId, GetInvokingResource() or GetCurrentResourceName())
 end)
 
+-- The player's own command, key or menu entry opened the checklist: that is what a `command` step waits for.
+local function checklistOpened(src)
+    local entry, cfg = online[src], config()
+    if not cfg or not entry or type(entry.record) ~= 'table' or entry.record.state ~= 'active' then
+        return
+    end
+    local step = cfg.steps[entry.record.step]
+    if type(step) == 'table' and step.kind == 'command' then
+        completeStep(src, entry, step, cfg)
+    end
+end
+
+FirsthourMain = { checklistOpened = checklistOpened }
+
 RegisterNetEvent('aeterna_firsthour:sv:hello')
 AddEventHandler('aeterna_firsthour:sv:hello', function(payload)
     local src = source
@@ -445,6 +596,9 @@ AddEventHandler('aeterna_firsthour:sv:hello', function(payload)
     sendState(src)
     if type(payload) == 'table' and payload.open == true and FirsthourPanel then
         FirsthourPanel.open(src)
+    end
+    if type(payload) == 'table' and payload.open == true then
+        checklistOpened(src)
     end
 end)
 
@@ -466,7 +620,8 @@ AddEventHandler('aeterna_firsthour:sv:skip', function(payload)
         return
     end
     local entry = online[src]
-    if not entry or type(entry.record) ~= 'table' or entry.record.state ~= 'active' then
+    if not entry or type(entry.record) ~= 'table' or entry.record.state ~= 'active'
+        or not entryValid(src, entry) then
         return
     end
     entry.record.state = 'skipped'
@@ -506,7 +661,7 @@ local function startFor(src)
         return false
     end
     local record = FirsthourProgress.create(now(), cfg.steps)
-    online[src] = { who = who, record = record }
+    online[src] = { who = who, record = record, session = sessionOf(src) }
     FirsthourStore.save(who, record)
     sendState(src)
     return true
@@ -514,6 +669,9 @@ end
 
 local function resetFor(src)
     local entry = online[src]
+    if entry and not entryValid(src, entry) then
+        return false
+    end
     local who = entry and entry.who or FirsthourStore.who(src)
     if not who then
         return false

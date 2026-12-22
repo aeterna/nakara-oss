@@ -14,9 +14,7 @@
       "aeterna_phonecall_setnumber"
     ],
     "convars": {
-      "read": [
-        "gamename"
-      ],
+      "read": [],
       "write": []
     },
     "netEvents": {

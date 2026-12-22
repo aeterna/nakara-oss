@@ -1,0 +1,619 @@
+{
+  "schema": "aeterna.kit-evidence/1",
+  "cell": "qbox-gta5enhanced",
+  "source": "kit-smoke",
+  "packages": {
+    "aeterna_core": {
+      "version": "0.4.0-pilot.1",
+      "core": "0.4.0-pilot.1",
+      "date": "2026-12-22",
+      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "fxserver": "180",
+      "framework": {
+        "name": "qbx_core",
+        "version": "1.24.1"
+      },
+      "level": "console",
+      "pass": 2,
+      "playerPass": 0,
+      "fail": 0,
+      "missing": 0,
+      "requiredPassed": [],
+      "notRun": [
+        {
+          "name": "aeterna_core.fw_player",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_core.fw_money_roundtrip",
+          "state": "SKIP"
+        }
+      ]
+    },
+    "aeterna_uikit": {
+      "version": "0.4.0-pilot.1",
+      "core": "0.4.0-pilot.1",
+      "date": "2026-12-22",
+      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "fxserver": "180",
+      "framework": {
+        "name": "qbx_core",
+        "version": "1.24.1"
+      },
+      "level": "console",
+      "pass": 3,
+      "playerPass": 0,
+      "fail": 0,
+      "missing": 0,
+      "requiredPassed": [],
+      "notRun": [
+        {
+          "name": "aeterna_uikit.panel_every_block",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_uikit.tabs_switch",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_uikit.slider_keyboard",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_uikit.motion_reduced",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_uikit.focus_lost_closes",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_uikit.overlay_pauses",
+          "state": "GAP"
+        }
+      ]
+    },
+    "aeterna_notify": {
+      "version": "0.4.0-pilot.1",
+      "core": "0.4.0-pilot.1",
+      "date": "2026-12-22",
+      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "fxserver": "180",
+      "framework": {
+        "name": "qbx_core",
+        "version": "1.24.1"
+      },
+      "level": "console",
+      "pass": 4,
+      "playerPass": 0,
+      "fail": 0,
+      "missing": 0,
+      "requiredPassed": [],
+      "notRun": [
+        {
+          "name": "aeterna_notify.toast_types",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_notify.stack_merge",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_notify.action_press",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_notify.sound_plays",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_notify.countdown_banner",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_notify.history_pull",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_notify.motion_reduced",
+          "state": "GAP"
+        }
+      ]
+    },
+    "aeterna_layout": {
+      "version": "0.4.0-pilot.1",
+      "core": "0.4.0-pilot.1",
+      "date": "2026-12-22",
+      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "fxserver": "180",
+      "framework": {
+        "name": "qbx_core",
+        "version": "1.24.1"
+      },
+      "level": "console",
+      "pass": 2,
+      "playerPass": 0,
+      "fail": 0,
+      "missing": 0,
+      "requiredPassed": [],
+      "notRun": [
+        {
+          "name": "aeterna_layout.clamp_on_grow",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_layout.preset_apply",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_layout.grid_drag",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_layout.export_import",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_layout.export_copy",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_layout.reset_from_menu",
+          "state": "SKIP"
+        }
+      ]
+    },
+    "aeterna_hudkit": {
+      "version": "0.4.0-pilot.1",
+      "core": "0.4.0-pilot.1",
+      "date": "2026-12-22",
+      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "fxserver": "180",
+      "framework": {
+        "name": "qbx_core",
+        "version": "1.24.1"
+      },
+      "level": "console",
+      "pass": 2,
+      "playerPass": 0,
+      "fail": 0,
+      "missing": 0,
+      "requiredPassed": [],
+      "notRun": [
+        {
+          "name": "aeterna_hudkit.bar_style",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_hudkit.compass_tape",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_hudkit.voice_indicator",
+          "state": "SKIP"
+        },
+        {
+          "name": "aeterna_hudkit.voice_radio",
+          "state": "SKIP"
+        },
+        {
+          "name": "aeterna_hudkit.seatbelt_event",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_hudkit.minimap_follows",
+          "state": "GAP"
+        }
+      ]
+    },
+    "aeterna_phonekit": {
+      "version": "0.4.0-pilot.1",
+      "core": "0.4.0-pilot.1",
+      "date": "2026-12-22",
+      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "fxserver": "180",
+      "framework": {
+        "name": "qbx_core",
+        "version": "1.24.1"
+      },
+      "level": "console",
+      "pass": 4,
+      "playerPass": 0,
+      "fail": 0,
+      "missing": 0,
+      "requiredPassed": [],
+      "notRun": [
+        {
+          "name": "aeterna_phonekit.battery_zero_closes_all",
+          "state": "SKIP"
+        },
+        {
+          "name": "aeterna_phonekit.battery_kvp_roundtrip",
+          "state": "SKIP"
+        },
+        {
+          "name": "aeterna_phonekit.open_close_prop",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.fold_keeps_screen",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.clamp_on_unfold",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.exit_contract",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.eye_model_keypad",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.eye_model_burner",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.eye_model_qwerty",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.eye_model_slab",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.eye_model_fold",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.eye_model_pro",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.eye_model_book",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.eye_model_pad",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.eye_book_two_pane",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.eye_fold_cover",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.eye_lock",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.eye_control_centre",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.eye_battery_dead",
+          "state": "SKIP"
+        },
+        {
+          "name": "aeterna_phonekit.ring_cover",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.contacts_hooks",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonekit.gate_items_silence_denies",
+          "state": "SKIP"
+        }
+      ]
+    },
+    "aeterna_invkit": {
+      "version": "0.4.0-pilot.1",
+      "core": "0.4.0-pilot.1",
+      "date": "2026-12-22",
+      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "fxserver": "180",
+      "framework": {
+        "name": "qbx_core",
+        "version": "1.24.1"
+      },
+      "level": "console",
+      "pass": 2,
+      "playerPass": 0,
+      "fail": 0,
+      "missing": 0,
+      "requiredPassed": [],
+      "notRun": [
+        {
+          "name": "aeterna_invkit.stash_open",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_invkit.item_use",
+          "state": "SKIP"
+        },
+        {
+          "name": "aeterna_invkit.phone_two_items",
+          "state": "SKIP"
+        },
+        {
+          "name": "aeterna_invkit.phone_drop_active",
+          "state": "SKIP"
+        },
+        {
+          "name": "aeterna_invkit.phone_no_item",
+          "state": "SKIP"
+        },
+        {
+          "name": "aeterna_invkit.phone_device_save",
+          "state": "SKIP"
+        },
+        {
+          "name": "aeterna_invkit.phone_item_map",
+          "state": "SKIP"
+        }
+      ]
+    },
+    "aeterna_radial": {
+      "version": "0.4.0-pilot.1",
+      "core": "0.4.0-pilot.1",
+      "date": "2026-12-22",
+      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "fxserver": "180",
+      "framework": {
+        "name": "qbx_core",
+        "version": "1.24.1"
+      },
+      "level": "console",
+      "pass": 2,
+      "playerPass": 0,
+      "fail": 0,
+      "missing": 0,
+      "requiredPassed": [],
+      "notRun": [
+        {
+          "name": "aeterna_radial.server_recheck",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_radial.open_pick",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_radial.child_ring",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_radial.gamepad",
+          "state": "GAP"
+        }
+      ]
+    },
+    "aeterna_phonecall": {
+      "version": "0.4.0-pilot.1",
+      "core": "0.4.0-pilot.1",
+      "date": "2026-12-22",
+      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "fxserver": "180",
+      "framework": {
+        "name": "qbx_core",
+        "version": "1.24.1"
+      },
+      "level": "console",
+      "pass": 4,
+      "playerPass": 0,
+      "fail": 0,
+      "missing": 0,
+      "requiredPassed": [],
+      "notRun": [
+        {
+          "name": "aeterna_phonecall.my_number",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonecall.sms_ab",
+          "state": "SKIP"
+        },
+        {
+          "name": "aeterna_phonecall.call_ab",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonecall.call_busy",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_phonecall.number_unique",
+          "state": "MOCK"
+        },
+        {
+          "name": "aeterna_phonecall.sms_store_cap",
+          "state": "MOCK"
+        }
+      ]
+    },
+    "aeterna_camera": {
+      "version": "0.4.0-pilot.1",
+      "core": "0.4.0-pilot.1",
+      "date": "2026-12-22",
+      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "fxserver": "180",
+      "framework": {
+        "name": "qbx_core",
+        "version": "1.24.1"
+      },
+      "level": "console",
+      "pass": 3,
+      "playerPass": 0,
+      "fail": 0,
+      "missing": 0,
+      "requiredPassed": [],
+      "notRun": [
+        {
+          "name": "aeterna_camera.viewfinder",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_camera.shoot_and_view",
+          "state": "SKIP"
+        },
+        {
+          "name": "aeterna_camera.store_roundtrip",
+          "state": "MOCK"
+        },
+        {
+          "name": "aeterna_camera.caps",
+          "state": "MOCK"
+        },
+        {
+          "name": "aeterna_camera.saved_hook",
+          "state": "MOCK"
+        }
+      ]
+    },
+    "aeterna_loading": {
+      "version": "0.4.0-pilot.1",
+      "core": "0.4.0-pilot.1",
+      "date": "2026-12-22",
+      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "fxserver": "180",
+      "framework": {
+        "name": "qbx_core",
+        "version": "1.24.1"
+      },
+      "level": "console",
+      "pass": 2,
+      "playerPass": 0,
+      "fail": 0,
+      "missing": 0,
+      "requiredPassed": [],
+      "notRun": [
+        {
+          "name": "aeterna_loading.shut_down",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_loading.page_looked_right",
+          "state": "GAP"
+        }
+      ]
+    },
+    "aeterna_firsthour": {
+      "version": "0.2.0-pilot.1",
+      "core": "0.4.0-pilot.1",
+      "date": "2026-12-22",
+      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "fxserver": "180",
+      "framework": {
+        "name": "qbx_core",
+        "version": "1.24.1"
+      },
+      "level": "console",
+      "pass": 3,
+      "playerPass": 0,
+      "fail": 0,
+      "missing": 0,
+      "requiredPassed": [],
+      "notRun": [
+        {
+          "name": "aeterna_firsthour.tracker",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_firsthour.reward_give",
+          "state": "SKIP"
+        },
+        {
+          "name": "aeterna_firsthour.progress_store",
+          "state": "MOCK"
+        }
+      ]
+    },
+    "aeterna_guard": {
+      "version": "0.2.1",
+      "core": "0.4.0-pilot.1",
+      "date": "2026-12-22",
+      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "fxserver": "180",
+      "framework": {
+        "name": "qbx_core",
+        "version": "1.24.1"
+      },
+      "level": "console",
+      "pass": 6,
+      "playerPass": 0,
+      "fail": 0,
+      "missing": 0,
+      "requiredPassed": [],
+      "notRun": [
+        {
+          "name": "aeterna_guard.channel_targeted",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_guard.money_caps",
+          "state": "MOCK"
+        }
+      ]
+    },
+    "aeterna_testkit": {
+      "version": "0.4.0-pilot.1",
+      "core": "0.4.0-pilot.1",
+      "date": "2026-12-22",
+      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "fxserver": "180",
+      "framework": {
+        "name": "qbx_core",
+        "version": "1.24.1"
+      },
+      "level": "console",
+      "pass": 2,
+      "playerPass": 0,
+      "fail": 0,
+      "missing": 0,
+      "requiredPassed": [],
+      "notRun": [
+        {
+          "name": "aeterna_testkit.env",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_testkit.eye_card",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_testkit.eye_card_b",
+          "state": "GAP"
+        },
+        {
+          "name": "aeterna_testkit.save",
+          "state": "SKIP"
+        }
+      ]
+    },
+    "aeterna_thai": {
+      "version": "0.1.0-pilot.2",
+      "core": "0.4.0-pilot.1",
+      "date": "2026-12-22",
+      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "fxserver": "180",
+      "framework": {
+        "name": "qbx_core",
+        "version": "1.24.1"
+      },
+      "level": "console",
+      "pass": 1,
+      "playerPass": 0,
+      "fail": 0,
+      "missing": 0,
+      "requiredPassed": [],
+      "notRun": []
+    }
+  }
+}

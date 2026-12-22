@@ -4,6 +4,14 @@ All notable changes to `aeterna_phonekit` are documented here. The format follow
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0-pilot.1] - 2026-12-22
+
+### Fixed
+
+- The phone loads the new character's data when a character changes without an unload.
+- A late answer to the open check never opens the phone of a new player with the same server ID.
+- `nui_callback_strict_mode` is on, as FiveM Enhanced expects for a resource with a page.
+
 ## [0.3.0-pilot.1] - 2026-12-06
 
 - `html/fonts/OFL.txt` and `NOTICE` now carry the upstream IBM Plex copyright line with Reserved Font Name "Plex". Font files unchanged.

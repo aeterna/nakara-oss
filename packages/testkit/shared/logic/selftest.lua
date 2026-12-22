@@ -41,7 +41,8 @@ function M.sampleInput()
     return {
         runId = 'r1-test', startedAt = '2026-01-01T00:00:00Z', ms = 1000, by = 'menu', playerB = false,
         destructive = 'off', cancelled = false,
-        env = { fxserver = '13068', gameBuild = 3258, resolution = '1920x1080' },
+        env = { fxserver = '13068', gameBuild = 3258, resolution = '1920x1080', gamename = 'gta5enhanced',
+            framework = { name = 'qbx_core', version = '1.24.1' } },
         kit = { aeterna_core = '0.2.0', aeterna_testkit = '0.1.0' },
         rows = { {
             suite = 'aeterna_testkit', name = 'aeterna_testkit.sample', kind = 'headless', players = 1,
@@ -73,8 +74,10 @@ function M.reportSchema(report, schema, decode, footer)
     if not ok or type(decoded) ~= 'table' then return false, 'report JSON does not decode' end
     local props = type(schema) == 'table' and schema.properties or nil
     if type(props) ~= 'table' then return false, 'schema has no properties' end
+    local envProps = props.env and props.env.properties or nil
     local err = keysMatch(decoded, schema)
         or keysMatch(decoded.env, props.env)
+        or keysMatch(decoded.env and decoded.env.framework, envProps and envProps.framework)
         or keysMatch(decoded.counts, props.counts)
     if not err then
         for i, row in ipairs(decoded.rows or {}) do
@@ -88,11 +91,14 @@ function M.reportSchema(report, schema, decode, footer)
     return true, 'JSON keys match the schema; Markdown ends with the footer'
 end
 
--- The last report as read back from disk: the JSON line decodes to an aeterna_testkit.report/1 object and the
+-- The last report as read back from disk: the JSON line decodes to an aeterna_testkit.report/2 object and the
 -- Markdown starts with the report header. Read-only: the test never writes a report file.
 function M.save(jsonText, mdText, decode)
     local ok, decoded = pcall(decode, jsonText)
-    if not ok or type(decoded) ~= 'table' or decoded.schema ~= 'aeterna_testkit.report/1' then
+    if ok and type(decoded) == 'table' and decoded.schema == 'aeterna_testkit.report/1' then
+        return 'skip', M.REPORT_FILES.json .. ' is a report/1 from before the upgrade'
+    end
+    if not ok or type(decoded) ~= 'table' or decoded.schema ~= 'aeterna_testkit.report/2' then
         return false, M.REPORT_FILES.json .. ': not a report'
     end
     if type(mdText) ~= 'string' or mdText:sub(1, 26) ~= '# Starter Kit test report ' then

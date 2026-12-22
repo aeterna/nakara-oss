@@ -146,7 +146,7 @@ describe('aeterna_testkit self-tests', function()
         end)
 
         it('report_schema accepts the built sample and refuses a missing or extra key', function()
-            local schema = decodeJson(readFile(DIR .. '/schema/report-1.schema.json'))
+            local schema = decodeJson(readFile(DIR .. '/schema/report-2.schema.json'))
             assert.are.same({ true, 'JSON keys match the schema; Markdown ends with the footer' },
                 { S.reportSchema(Report, schema, decodeJson, FOOTER) })
 
@@ -175,6 +175,11 @@ describe('aeterna_testkit self-tests', function()
             assert.are.same({ false, 'reports/latest.json: not a report' }, { S.save('{"x":1}', md1, decodeJson) })
             assert.are.same({ false, 'reports/latest.json: not a report' }, { S.save('{oops', md1, decodeJson) })
             assert.are.same({ false, 'reports/latest.md: not a report' }, { S.save(json1, 'hello', decodeJson) })
+        end)
+
+        it('save skips a report/1 file left from before the upgrade', function()
+            assert.are.same({ 'skip', 'reports/latest.json is a report/1 from before the upgrade' },
+                { S.save('{"schema":"aeterna_testkit.report/1"}', '# Starter Kit test report x', decodeJson) })
         end)
 
         it('env checks the askEnv reply against the sv:env schema', function()
@@ -216,7 +221,7 @@ describe('aeterna_testkit self-tests', function()
                 return true
             end)
             natives.stub('LoadResourceFile', function(_, path)
-                if path == 'schema/report-1.schema.json' then return readFile(DIR .. '/schema/report-1.schema.json') end
+                if path == 'schema/report-2.schema.json' then return readFile(DIR .. '/schema/report-2.schema.json') end
                 return files[path]
             end)
             natives.stub('AeternaCore', {

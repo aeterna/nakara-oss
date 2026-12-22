@@ -6,7 +6,7 @@ function GateLogic.identifier(raw)
     if #value < 3 or #value > 80 then return nil end
     local kind, rest = value:match('^([%l]+):([%w%-]+)$')
     if not kind or not rest or (kind ~= 'discord' and kind ~= 'license' and kind ~= 'link') then return nil end
-    if kind == 'link' then rest = rest:upper() end
+    if kind == 'link' then rest = rest:upper():gsub('-', '') end -- the screen shows XXXX-XXXX, the key has no dash
     return kind, kind .. ':' .. rest, rest
 end
 function GateLogic.code(raw)

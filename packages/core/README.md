@@ -2,7 +2,7 @@
 
 Shared foundation for the AETERNA Starter Kit (`aeterna_*` packages): structured logging, a local event bus, Thai-aware UTF-8 text helpers, locale lookup, timezone-aware civil time, payload schema validation, sliding-window rate limiting, ACE permission checks, versioned client KVP storage, key mappings with no default key, the NUI focus lock, the theme override path, and a server self-test runner.
 
-**Pilot:** this package is part of Starter Kit 0.3, released as a pilot (pre-release `0.3.0-pilot.3`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+**Pilot:** this package is part of Starter Kit 0.4, released as a pilot (pre-release `0.4.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
 
 ---
 
@@ -11,7 +11,7 @@ Shared foundation for the AETERNA Starter Kit (`aeterna_*` packages): structured
 - **Shared library (`@aeterna_core/import.lua`):** loaded by kit packages via `shared_script '@aeterna_core/import.lua'`, defining the global `AeternaCore` table on both server and client.
 - **Client runtime (`client/main.lua`):** coordinates NUI focus across resources (`requestFocus`, `releaseFocus`, `focusOwner`, `aeterna_core:focusLost`) so two panels never fight over `SetNuiFocus`, and exposes `themeHref` for CSS overrides.
 - **Server runtime (`server/main.lua`):** runs registered self-tests across kit resources (`addSelftest`, `reportSelftest`, `runSelftests`) via server-local events and the `aeterna_core_selftest` command.
-- **Deliberate limits:** `aeterna_core` has no UI page, no database tables, no HTTP calls, and no game or framework logic (it never reads jobs, money, or items).
+- **Deliberate limits:** `aeterna_core` has no UI page, no database tables, and no HTTP calls. It touches a framework (player, money, items, job) only through the bridge `AeternaCore.fw`, and only while that framework is started.
 
 ## Install
 
@@ -40,6 +40,7 @@ Shared foundation for the AETERNA Starter Kit (`aeterna_*` packages): structured
 | `aeterna_locale` | `en` | Active language for kit resources (`th` or `en`) |
 | `aeterna_timezone` | `+00:00` | UTC offset used by `AeternaCore.time`, format `±HH:MM` (for example `+07:00`, `-03:30`) |
 | `aeterna_theme` | empty | Optional `nui://<resource>/<path>.css` stylesheet override; empty uses each package's own `theme.css` |
+| `aeterna_framework` | empty | Forces the framework bridge: `qbx`, `esx` or `standalone`. Empty = detect the started one |
 | `aeterna_core_log_level` | `info` | Minimum log level: `debug`, `info`, `warn`, or `error` |
 | `aeterna_keys` | empty | Default keys of the kit's key mappings. Empty = the suggested defaults below; `off` = no default keys at all; `+aeterna_phonekit_open=F1, +aeterna_testkit_menu=` sets or clears single commands (key names as in FiveM's `RegisterKeyMapping`: `F1`, `M`, `PAGEUP`, …). Use `setr`: clients read it. A default reaches only players who never bound that command |
 
@@ -115,7 +116,7 @@ Prints `[aeterna_<res>] LEVEL msg key=value …`. Values in `fields` are stringi
 | `exports.aeterna_core:addSelftest(name)` | `string \| nil` | Registers self-test `<resource>.<name>` for the invoking resource |
 | `exports.aeterna_core:reportSelftest(runId, name, ok, detail)` | `boolean` | Reports the outcome of `<resource>.<name>` for `runId` |
 | `exports.aeterna_core:runSelftests()` | `table` | Runs all registered self-tests with a 5 s timeout and returns `{ { name, ok, detail, ms }, … }` |
-| `aeterna_core_selftest` | console output | Server console or players with ACE `aeterna.core.selftest` run all self-tests and print a summary |
+| `aeterna_core_selftest` | console output | Server console only: runs all self-tests and prints a summary |
 
 ### Framework money hooks (server, 0.3)
 
@@ -172,9 +173,9 @@ end)
 
 ## Support scope
 
-- **Tested on:** FXServer Enhanced (cerulean / `lua54`), standalone or alongside `qbx_core` 1.23+ and `ox_lib` 3.x (`ox_lib` is optional and never required).
+- **Tested on:** see the [support table](../../kits/starter/README.md#pilot); it is generated from test reports.
 - **Supported:** the documented `AeternaCore` API, exports, convars, and focus protocol on unmodified releases from this repository.
-- **Not supported:** custom modifications to internal tables, non-UTF-8 locales, or server-side framework bridges inside `aeterna_core`.
+- **Not supported:** custom modifications to internal tables, and non-UTF-8 locales.
 
 ---
 

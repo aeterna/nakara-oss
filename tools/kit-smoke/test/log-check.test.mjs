@@ -94,7 +94,31 @@ test('log-check CLI returns 0, 1 and 2', () => {
     const usage = run([join(dir, 'missing.log')]);
     assert.equal(usage.status, 2);
     assert.notEqual(usage.stderr, '');
+    const throttled = join(dir, 'throttled.log');
+    writeFileSync(throttled, '[fatal] Could not authenticate server license key: HTTP 429\n');
+    const rate = run([throttled, '--cfg', cfg]);
+    assert.deepEqual([rate.status, JSON.parse(rate.stdout).rateLimited], [3, true]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('checkLog flags HTTP 429 from the license server without flagging sv_licenseKey', () => {
+  const limited = checkLog('Could not authenticate server license key: HTTP 429', { expected: ['aeterna_core'] });
+  assert.deepEqual([limited.rateLimited, limited.ok], [true, false]);
+  const keyLine = checkLog('set sv_lic' + 'enseKey my-429-key\nStarted resource aeterna_core', { expected: ['aeterna_core'] });
+  assert.deepEqual([keyLine.rateLimited, keyLine.ok], [false, true]);
+});
+
+test('redact drops every kind of credential', () => {
+  const fake = 'invented';
+  for (const line of [`cfx${'k_'}${fake}123`, `license_key ${fake}`, `set mysql_connection_${'string'} "x"`,
+    `maria${'db'}://u:${fake}@h/d`, `Server=h;Pwd=${fake}`, `pass${'word'}=${fake}`, `set steam_webApi${'Key'} ${fake}`,
+    `set sv_tebex${'Secret'} ${fake}`, `rcon_pass${'word'} ${fake}`, `Authorization: Bear${'er'} ${fake}`,
+    `https://discord.com/api/web${'hooks'}/1/${fake}`]) assert.equal(redact(line), null, line);
+});
+
+test('a script error on a redacted line still counts', () => {
+  const result = checkLog(`SCRIPT ERROR: Pwd=invented\nCouldn't start resource x Pwd=invented`);
+  assert.deepEqual([result.scriptErrors, result.couldntStart, result.ok], [1, ['[redacted]'], false]);
 });

@@ -16,14 +16,14 @@ describe('aeterna_invkit', function()
 
         it('1a. builds character and account stash ids when a character is loaded', function()
             local charId = L.stashId('character', {
-                qbxStarted = true,
+                characterLoaded = true,
                 citizenid = 'CIT9001',
                 license = 'license:9f8e7d6c5b4a',
             })
             assert.are.equal('aeterna_stash:c:CIT9001', charId)
 
             local accId = L.stashId('account', {
-                qbxStarted = true,
+                characterLoaded = true,
                 citizenid = 'CIT9001',
                 license = 'license:9f8e7d6c5b4a',
             })
@@ -32,14 +32,14 @@ describe('aeterna_invkit', function()
 
         it('1b. uses license identifier for both scopes when no character is loaded', function()
             local charNoQbx = L.stashId('character', {
-                qbxStarted = false,
+                characterLoaded = false,
                 citizenid = 'CIT9001',
                 license = 'license:9f8e7d6c5b4a',
             })
             assert.are.equal('aeterna_stash:c:9f8e7d6c5b4a', charNoQbx)
 
             local accNoQbx = L.stashId('account', {
-                qbxStarted = false,
+                characterLoaded = false,
                 citizenid = nil,
                 license = 'license:9f8e7d6c5b4a',
             })
@@ -48,7 +48,7 @@ describe('aeterna_invkit', function()
 
         it('1c. rejects unknown scope or missing player identifiers', function()
             local badScope, errScope = L.stashId('clan', {
-                qbxStarted = true,
+                characterLoaded = true,
                 citizenid = 'CIT9001',
                 license = 'license:9f8e7d6c5b4a',
             })
@@ -56,7 +56,7 @@ describe('aeterna_invkit', function()
             assert.is_truthy(errScope)
 
             local missingId, errId = L.stashId('character', {
-                qbxStarted = false,
+                characterLoaded = false,
                 citizenid = nil,
                 license = nil,
             })
@@ -481,7 +481,7 @@ describe('aeterna_invkit', function()
             local res = resource.load_resource(DIR, 'server')
             local core = AeternaCore
 
-            -- standalone: citizenid is nil and qbxStarted is false, so both scopes keep the license key
+            -- standalone: citizenid is nil and characterLoaded is false, so both scopes keep the license key
             assert.are.equal('aeterna_stash:c:lic_1', res.exports.stashId(1, 'character'))
             assert.are.equal('aeterna_stash:a:lic_1', res.exports.stashId(1, 'account'))
 

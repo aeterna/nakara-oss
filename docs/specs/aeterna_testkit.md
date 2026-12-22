@@ -196,11 +196,11 @@ Every `detail` and `expected` string is scrubbed before it is stored, printed or
 A test that needs a value to explain a failure reports what it expected and what it saw in game terms (`screen is
 home`), not data about people or machines.
 
-### JSON schema (`aeterna_testkit.report/1`)
+### JSON schema (`aeterna_testkit.report/2`)
 
 ```json
 {
-  "schema": "aeterna_testkit.report/1",
+  "schema": "aeterna_testkit.report/2",
   "runId": "r1k-4f2a",
   "startedAt": "2026-11-21T14:02:11Z",
   "ms": 184230,
@@ -208,7 +208,14 @@ home`), not data about people or machines.
   "playerB": true,
   "destructive": "off",
   "cancelled": false,
-  "env": { "fxserver": "13068", "gameBuild": 3788, "resolution": "1920x1080" },
+  "complete": true,
+  "env": {
+    "fxserver": "13068",
+    "gameBuild": 3788,
+    "resolution": "1920x1080",
+    "gamename": "gta5enhanced",
+    "framework": { "name": "qbx_core", "version": "1.24.1" }
+  },
   "kit": { "aeterna_core": "0.2.0", "aeterna_uikit": "0.2.0", "aeterna_testkit": "0.1.0" },
   "counts": { "PASS": 41, "FAIL": 1, "SKIP": 2, "GAP": 3, "MOCK": 4, "MISSING": 0 },
   "ok": false,
@@ -220,8 +227,11 @@ home`), not data about people or machines.
 }
 ```
 
-`rows` ≤ 500; past that the report keeps the first 500 and sets `"truncated": true`. Keys are fixed; a consumer can
-reject unknown keys.
+`complete` is `true` only when the run was not cancelled, did not hit the run time limit and was not truncated.
+`env.gamename` comes from `pcall(AeternaCore.env.gamename)` (`""` when core has no `env`); `env.framework.name`
+maps `AeternaCore.fw.name()` (`qbx` → `qbx_core`, `esx` → `es_extended`, else `standalone`) and `version` comes from
+`GetResourceMetadata(resource, 'version', 0)` or `null`. `rows` ≤ 500; past that the report keeps the first 500 and
+sets `"truncated": true`. Keys are fixed; a consumer can reject unknown keys.
 
 ### Markdown layout
 

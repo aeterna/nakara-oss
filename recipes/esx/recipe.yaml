@@ -1,12 +1,11 @@
-# txAdmin recipe: ESX Legacy 1.16.4 + AETERNA Starter Kit 0.3 (pilot) on FXServer b177.
-# ESX 1.16.4 needs FXServer b177 and waits for an upstream ESX release that runs on Lua 5.5 (b180).
-# Kit version: 0.3.0-pilot.1 for the 0.3 packages; packages new in 0.3 use 0.1.0-pilot.1.
-# Newer: aeterna_core 0.3.0-pilot.3 and aeterna_firsthour 0.1.0-pilot.2 (framework bridge fix; keep the two together).
+# txAdmin recipe: ESX Legacy 1.16.4 + AETERNA Starter Kit 0.4 (pilot) on FXServer for FiveM Legacy 38435.
+# ESX 1.16.4 needs FXServer for FiveM Legacy 38435 and waits for an upstream ESX release that runs on Lua 5.5 (b180).
+# Kit version: 0.4.0-pilot.1. Packages that joined later keep their own numbers; the pins below are exact.
 # Upstream GPL/LGPL resources are downloaded from their own tagged releases; none is copied into this repo.
-name: ESX Legacy + AETERNA Starter Kit 0.3
+name: ESX Legacy + AETERNA Starter Kit 0.4
 author: AETERNA
-description: 'ESX Legacy 1.16.4 ([core] and [SQL]/legacy.sql) on FXServer b177, with oxmysql 2.14.3, ox_lib 3.40.3, the AETERNA Starter Kit 0.3 pilot and nakara_cargen_fix.'
-version: 0.3.0-pilot.1
+description: 'ESX Legacy 1.16.4 ([core] and [SQL]/legacy.sql) on FXServer for FiveM Legacy 38435, with oxmysql 2.14.3, ox_lib 3.40.3, the AETERNA Starter Kit 0.4 pilot and nakara_cargen_fix.'
+version: 0.4.0-pilot.1
 tags: [esx, aeterna, starter-kit]
 tasks:
   # ESX core (GPL-3.0) and libraries (LGPL-3.0): fetched from their upstream tags/releases.
@@ -17,24 +16,24 @@ tasks:
   # CFX server defaults (chat, spawnmanager, baseevents) at a pinned commit. ESX's resource_guard stops mapmanager.
   - { "action": "download_github", "src": "https://github.com/citizenfx/cfx-server-data", "ref": "c6afa3909c763e3327ed76825e78453286c99f05", "dest": "./recipe-cache/cfx" }
   - { "action": "move_path", "src": "./recipe-cache/cfx/resources", "dest": "./resources/[cfx-default]" }
-  # AETERNA Starter Kit 0.3 (MIT) and nakara_cargen_fix, from this repository's GitHub releases.
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_core@0.3.0-pilot.3/aeterna_core-0.3.0-pilot.3.zip", "path": "./recipe-cache/aeterna_core.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_uikit@0.3.0-pilot.1/aeterna_uikit-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_uikit.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_notify@0.3.0-pilot.1/aeterna_notify-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_notify.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_layout@0.3.0-pilot.1/aeterna_layout-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_layout.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_hudkit@0.3.0-pilot.1/aeterna_hudkit-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_hudkit.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_phonekit@0.3.0-pilot.1/aeterna_phonekit-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_phonekit.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_invkit@0.3.0-pilot.1/aeterna_invkit-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_invkit.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_radial@0.3.0-pilot.1/aeterna_radial-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_radial.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_phonecall@0.3.0-pilot.1/aeterna_phonecall-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_phonecall.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_camera@0.3.0-pilot.1/aeterna_camera-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_camera.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_loading@0.3.0-pilot.1/aeterna_loading-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_loading.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_testkit@0.3.0-pilot.1/aeterna_testkit-0.3.0-pilot.1.zip", "path": "./recipe-cache/aeterna_testkit.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_firsthour@0.1.0-pilot.2/aeterna_firsthour-0.1.0-pilot.2.zip", "path": "./recipe-cache/aeterna_firsthour.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_thai@0.1.0-pilot.1/aeterna_thai-0.1.0-pilot.1.zip", "path": "./recipe-cache/aeterna_thai.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_guard@0.1.0-pilot.1/aeterna_guard-0.1.0-pilot.1.zip", "path": "./recipe-cache/aeterna_guard.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_gate@0.1.0-pilot.1/aeterna_gate-0.1.0-pilot.1.zip", "path": "./recipe-cache/aeterna_gate.zip" }
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_pulse@0.1.0-pilot.1/aeterna_pulse-0.1.0-pilot.1.zip", "path": "./recipe-cache/aeterna_pulse.zip" }
+  # AETERNA Starter Kit 0.4 (MIT) and nakara_cargen_fix, from this repository's GitHub releases.
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_core@0.4.0-pilot.1/aeterna_core-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_core.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_uikit@0.4.0-pilot.1/aeterna_uikit-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_uikit.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_notify@0.4.0-pilot.1/aeterna_notify-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_notify.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_layout@0.4.0-pilot.1/aeterna_layout-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_layout.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_hudkit@0.4.0-pilot.1/aeterna_hudkit-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_hudkit.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_phonekit@0.4.0-pilot.1/aeterna_phonekit-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_phonekit.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_invkit@0.4.0-pilot.1/aeterna_invkit-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_invkit.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_radial@0.4.0-pilot.1/aeterna_radial-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_radial.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_phonecall@0.4.0-pilot.1/aeterna_phonecall-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_phonecall.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_camera@0.4.0-pilot.1/aeterna_camera-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_camera.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_loading@0.4.0-pilot.1/aeterna_loading-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_loading.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_testkit@0.4.0-pilot.1/aeterna_testkit-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_testkit.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_firsthour@0.2.0-pilot.1/aeterna_firsthour-0.2.0-pilot.1.zip", "path": "./recipe-cache/aeterna_firsthour.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_thai@0.1.0-pilot.2/aeterna_thai-0.1.0-pilot.2.zip", "path": "./recipe-cache/aeterna_thai.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_guard@0.2.1/aeterna_guard-0.2.1.zip", "path": "./recipe-cache/aeterna_guard.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_gate@0.1.0-pilot.2/aeterna_gate-0.1.0-pilot.2.zip", "path": "./recipe-cache/aeterna_gate.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_pulse@0.1.0-pilot.2/aeterna_pulse-0.1.0-pilot.2.zip", "path": "./recipe-cache/aeterna_pulse.zip" }
   - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/nakara_cargen_fix@1.0.0/nakara_cargen_fix-1.0.0.zip", "path": "./recipe-cache/nakara_cargen_fix.zip" }
   - { "action": "unzip", "src": "./recipe-cache/ox_lib.zip", "dest": "./resources/[ox]" }
   - { "action": "unzip", "src": "./recipe-cache/oxmysql.zip", "dest": "./resources/[ox]" }

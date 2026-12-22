@@ -5,7 +5,7 @@ lua54 'yes'
 name 'aeterna_uikit'
 author 'AETERNA'
 description 'Server-owned UI panels, client prompts (confirm, input, progress, skill check, key hints), and shared menu for the AETERNA Starter Kit.'
-version '0.3.0-pilot.1'
+version '0.4.0-pilot.1'
 repository 'https://github.com/aeterna/nakara-oss'
 
 dependencies {
@@ -29,6 +29,7 @@ server_scripts {
 }
 
 ui_page 'html/index.html'
+nui_callback_strict_mode 'true'
 
 files {
     'html/index.html',

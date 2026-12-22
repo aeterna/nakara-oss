@@ -12,9 +12,9 @@ const LIST_KEYS = {
   file: 'files', files: 'files',
   dependency: 'dependencies', dependencies: 'dependencies',
 };
-const SCALAR_KEYS = ['fx_version', 'game', 'lua54', 'name', 'author', 'description', 'version', 'ui_page', 'loadscreen'];
+const SCALAR_KEYS = ['fx_version', 'game', 'lua54', 'name', 'author', 'description', 'version', 'ui_page', 'loadscreen', 'nui_callback_strict_mode'];
 
-function stripComments(src) {
+export function stripManifestComments(src) {
   // remove --[[ ]] / --[==[ ]==] blocks then -- line comments (outside quotes, good enough for manifests)
   return src
     .replace(/--\[(=*)\[[\s\S]*?\]\1\]/g, (m) => m.replace(/[^\n]/g, ' '))
@@ -26,7 +26,7 @@ function strings(s) {
 }
 
 export function parseManifest(src) {
-  const text = stripComments(src);
+  const text = stripManifestComments(src);
   const m = { client: [], server: [], shared: [], files: [], dependencies: [] };
   const re = /\b([a-z_0-9]+)\s*\(?\s*(\{[\s\S]*?\}|'[^'\n]*'|"[^"\n]*")/g;
   for (const hit of text.matchAll(re)) {

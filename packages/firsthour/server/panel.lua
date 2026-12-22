@@ -8,8 +8,30 @@
 FirsthourPanel = {}
 local M = FirsthourPanel
 
--- panelId per player while this resource's checklist is the panel uikit has open.
+-- panelId and session per player while this resource's checklist is the panel uikit has open.
 local panels = {}
+
+local function sessionOf(src)
+    if type(AeternaCore) ~= 'table' or type(AeternaCore.session) ~= 'function' then
+        return nil
+    end
+    local ok, value = pcall(AeternaCore.session, src)
+    if ok and type(value) == 'string' and value ~= '' then
+        return value
+    end
+    return nil
+end
+
+local function sessionValid(src, session)
+    if type(AeternaCore) ~= 'table' or type(AeternaCore.session) ~= 'function' then
+        return true
+    end
+    if type(AeternaCore.sessionValid) ~= 'function' then
+        return false
+    end
+    local ok, valid = pcall(AeternaCore.sessionValid, src, session)
+    return ok and valid == true
+end
 
 local function selfName()
     return type(GetCurrentResourceName) == 'function' and GetCurrentResourceName() or 'aeterna_firsthour'
@@ -112,9 +134,24 @@ local META = {
     done = 'firsthour.step.done',
     current = 'firsthour.step.current',
     later = 'firsthour.step.later',
+    unavailable = 'firsthour.step.unavailable',
 }
 
+local function fwName()
+    local fw = type(AeternaCore) == 'table' and AeternaCore.fw or nil
+    if type(fw) == 'table' and type(fw.name) == 'function' then
+        local ok, name = pcall(fw.name)
+        if ok and type(name) == 'string' then
+            return name
+        end
+    end
+    return 'standalone'
+end
+
 local function stepState(record, step, index)
+    if FirsthourLogic.stepUnavailable(step.kind, fwName()) then
+        return 'unavailable'
+    end
     if type(record.done) == 'table' then
         for i = 1, #record.done do
             if record.done[i] == step.id then
@@ -182,7 +219,7 @@ function M.open(src)
         return exports.aeterna_uikit:open(src, spec)
     end)
     if ok and type(panelId) == 'string' and panelId ~= '' then
-        panels[src] = panelId
+        panels[src] = { id = panelId, session = sessionOf(src) }
         return panelId
     end
     return nil
@@ -194,10 +231,15 @@ function M.refresh(src)
     if not src then
         return false
     end
-    local panelId = panels[src]
-    if not panelId then
+    local panel = panels[src]
+    if not panel then
         return false
     end
+    if not sessionValid(src, panel.session) then
+        panels[src] = nil
+        return false
+    end
+    local panelId = panel.id
 
     local record = recordFor(src)
     if not record then
@@ -237,6 +279,7 @@ AddEventHandler('aeterna_uikit:menu', function(src, data)
         return
     end
     M.open(target)
+    if FirsthourMain then FirsthourMain.checklistOpened(target) end
 end)
 
 -- uikit reports a button or a close. Only this resource's own open panel may act; a skip is confirmed by the client
@@ -249,8 +292,8 @@ AddEventHandler('aeterna_uikit:action', function(src, data)
     if not target or target <= 0 then
         return
     end
-    local panelId = panels[target]
-    if not panelId or data.panelId ~= panelId then
+    local panel = panels[target]
+    if not panel or data.panelId ~= panel.id then
         return
     end
     if data.action == 'skip' then

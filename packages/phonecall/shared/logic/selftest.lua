@@ -23,15 +23,15 @@ T.ROWS = {
     { name = P .. 'call_busy', meta = { kind = 'ped', players = 2, destructive = false }, needsVoice = true },
 }
 
--- addSelftest metas by name. t = AeternaCore.t; backendKind = 'channels' | 'pma'. On `pma` the call tests skip
--- while pma-voice is not started; on `channels` the voice backend is always there.
+-- addSelftest metas by name. t = AeternaCore.t; backendKind = 'channels' | 'pma' | 'none'. Without `channels` the
+-- call tests skip while pma-voice is not started.
 function T.metas(t, backendKind)
     local out = {}
     for _, row in ipairs(T.ROWS) do
         local meta = {}
         for k, v in pairs(row.meta) do meta[k] = v end
         if row.expect then meta.expect = t(row.expect) end
-        if row.needsVoice and backendKind == 'pma' then meta.skipWhen = { resources = { 'pma-voice' } } end
+        if row.needsVoice and backendKind ~= 'channels' then meta.skipWhen = { resources = { 'pma-voice' } } end
         out[row.name] = meta
     end
     return out

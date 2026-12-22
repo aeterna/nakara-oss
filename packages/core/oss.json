@@ -9,12 +9,12 @@
     "convars": {
       "read": ["aeterna_locale", "aeterna_timezone", "aeterna_theme", "aeterna_core_log_level",
         "aeterna_keys", "aeterna_theme_preset", "aeterna_core_allow_destructive", "sv_master1",
-        "aeterna_framework"],
+        "aeterna_framework", "gamename"],
       "write": []
     },
     "netEvents": {
       "server": ["aeterna_core:sv:selftestResult", "aeterna_core:sv:eyeAnswer", "aeterna_core:sv:eyeReview"],
-      "client": ["aeterna_core:cl:selftest", "aeterna_core:cl:selftestEnd", "aeterna_core:cl:eyeReview"]
+      "client": ["aeterna_core:cl:selftest", "aeterna_core:cl:selftestEnd", "aeterna_core:cl:eyeReview", "aeterna_core:cl:selftestServer"]
     },
     "nui": true,
     "db": {

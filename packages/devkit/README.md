@@ -10,7 +10,7 @@ npx @aeterna_game/fivem-devkit scan ./some_script
 
 - **`scan`** — finds remote code loading, OS commands, obfuscation and other risky code in a third-party folder. It
   never calls a folder safe. See [docs/scan.md](docs/scan.md).
-- **`doctor`** — checks a server install, from the folder that holds `server.cfg`. See [docs/doctor.md](docs/doctor.md).
+- **`doctor`** — checks a server install, from the folder that holds `server.cfg` (`--target enhanced` checks readiness for FiveM Enhanced). See [docs/doctor.md](docs/doctor.md).
 - **`check`** — static checks for bugs that luacheck and the FiveM runtime stay silent about
   (missing exports, dead NUI callbacks, NUI focus with no way out, Lua's 200-locals limit, …).
   See [docs/checks.md](docs/checks.md).

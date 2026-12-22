@@ -4,6 +4,20 @@ All notable changes to `aeterna_invkit` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0-pilot.1] - 2026-12-22
+
+### Changed
+
+- **ESX with several characters: read this before you update.** All characters of one account shared one personal stash.
+  Each character now has its own. The existing stash stays with the first character that opens its stash after the
+  update; the others start with an empty one. Nothing is moved or deleted. Ask players to open the stash first on the
+  character that should keep the items. If you later turn multicharacter off, the account's old stash opens again.
+
+### Fixed
+
+- Without `ox_inventory` the player is told once that stashes are not available, and no stash key is registered.
+- Self-tests and the phone item check no longer touch a new player with the same server ID.
+
 ## [0.3.0-pilot.1] - 2026-12-06
 
 - Player identity for stash ids now comes from `AeternaCore.fw.player(src).citizenid` (ADR 0006 decisions 1-2); `ox_inventory` calls stay in the adapter and the stored `aeterna_stash:c:<citizenid>` / `aeterna_stash:a:<license>` ids are unchanged. Agent: OpenCode CLI - deepseek-v4.1-flash.

@@ -268,3 +268,13 @@ end)
 AddEventHandler('onResourceStart', function(name)
     if name == 'qbx_core' or name == 'es_extended' then current = nil end
 end)
+
+-- Players already in when core starts or restarts missed the framework's event: fire it for those with a character.
+if type(SetTimeout) == 'function' and type(GetPlayers) == 'function' then
+    SetTimeout(0, function()
+        for _, id in ipairs(GetPlayers()) do
+            local src = tonumber(id)
+            if src and AeternaCore.fw.player(src) then fireLoaded(src) end
+        end
+    end)
+end

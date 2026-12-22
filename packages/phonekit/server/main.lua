@@ -373,7 +373,11 @@ local function askGate(src, onDone)
         onDone(true)
         return
     end
+    local hasSession = type(AeternaCore.session) == 'function'
+    local session = hasSession and AeternaCore.session(src)
     local checkId = openingMgr:createCheck(src, function(target, allowed, reason, devices)
+        -- the server id may belong to another connection by now
+        if hasSession and not AeternaCore.sessionValid(target, session) then return end
         if items then
             if allowed and devices then
                 applyDevices(target, devices)
@@ -1321,13 +1325,19 @@ AddEventHandler('onResourceStop', function(resName)
 end)
 
 -- framework character unload: save under the old character key and forget it (the next request loads the next one).
-AddEventHandler('aeterna_core:fw:playerUnloaded', function(src)
+local function dropCharacter(src)
     local numSrc = tonumber(src or source)
     if numSrc then
         closeServerSide(numSrc)
         unloadPlayer(numSrc)
         TriggerClientEvent('aeterna_phonekit:cl:battery', numSrc, { none = true })
     end
+end
+AddEventHandler('aeterna_core:fw:playerUnloaded', dropCharacter)
+
+-- Another character loaded, maybe without an unload: drop a cached entry so the next request loads this one.
+AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
+    if players[tonumber(src)] then dropCharacter(src) end
 end)
 
 AddEventHandler('playerDropped', function()
@@ -1336,6 +1346,7 @@ AddEventHandler('playerDropped', function()
         playerScreens[src] = nil
         rings:stop(src, nil)
         unloadPlayer(src)
+        openingMgr:cancel(src)
         badgeMgr:removePlayer(src)
     end
 end)
