@@ -68,7 +68,7 @@ report may cover only some packages.
 | `pass`, `fail`, `missing` | this package's rows in that state |
 | `playerPass` | PASS rows of kind `ped` or `eye` in a run started from the menu (`by` is `menu`): these ran on the real client of the person who started it |
 | `requiredNotPassed` | this package's tests listed in `targets.json` `required` that have no PASS row. `fw_money_roundtrip` and `reward_give` change money, so they pass only in a run with destructive tests turned on; the guide for outside servers says so |
-| `notRun` | every SKIP, MOCK and GAP row, by name |
+| `notRun` | every SKIP, MOCK and GAP row, by name. The table prints how many; the names are in this file |
 | `level` | computed, never chosen. `none` when `pass` is 0, or `fail` or `missing` is above 0. `player` when `playerPass` is above 0 and `requiredNotPassed` is empty. Otherwise `console` |
 
 ```json
@@ -94,8 +94,8 @@ For each package and cell:
 2. Drop a `kit-smoke` entry whose `framework` or `fxserver` differs from `targets.json`. An `outside` entry may differ, and the
    table prints what it ran on, but its framework version must be in the "Full" column of ADR 0009 decision 2.
 3. If an entry that is left has `fail` or `missing` above 0, the cell shows "not tested" with the word "failed".
-4. Otherwise show the highest level left, its date, framework version and build, and the tests in `requiredNotPassed` in
-   words. With nothing left, show "not tested", or the `waits` reason.
+4. Otherwise show the highest level left, its date, framework version and build, the tests in `requiredNotPassed` in
+   words, and the number of rows in `notRun`. With nothing left, show "not tested", or the `waits` reason.
 
 **CI check.** It fails when a file breaks this contract, when `level` is not what the rule gives, or when a table on the
 site or in the kit README differs from what the files produce.

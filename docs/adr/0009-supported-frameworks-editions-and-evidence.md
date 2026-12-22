@@ -84,7 +84,7 @@ FiveM on the original GTA V, next to **FiveM Enhanced**. This ADR writes "ESX" f
    | `console` | Tested from the console | at least one passing test |
    | `none` | Not tested | everything else |
 
-   - Only PASS rows count. SKIP, MOCK and GAP rows never raise a level, and their names are listed next to it. A test on a
+   - Only PASS rows count. SKIP, MOCK and GAP rows never raise a level. The table prints how many there were. A test on a
      simulated player or a stub framework is a MOCK.
    - A package with a FAIL or MISSING row is `none` in that cell. A cancelled or incomplete run gives no evidence.
    - Some tests are **required** because "no failure" means little without them: reading a player and changing money for
