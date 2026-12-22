@@ -37,23 +37,23 @@
 <!-- kit-evidence:start -->
 | Resource | Qbox · Enhanced (`qbox-gta5enhanced`) | ESX · Enhanced (`esx-gta5enhanced`) | Qbox · Legacy (`qbox-gta5`) | ESX · Legacy (`esx-gta5`) |
 | --- | --- | --- | --- | --- |
-| `aeterna_core` 0.3.0-pilot.3 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_uikit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_notify` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_layout` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_hudkit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_phonekit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_invkit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_radial` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_phonecall` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_camera` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_loading` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_firsthour` 0.1.0-pilot.2 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_guard` 0.2.0 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_thai` 0.1.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_testkit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_gate` 0.1.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
-| `aeterna_pulse` 0.1.0-pilot.1 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_core` 0.3.0-pilot.3 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_uikit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_notify` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_layout` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_hudkit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_phonekit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_invkit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_radial` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_phonecall` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_camera` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_loading` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_firsthour` 0.1.0-pilot.2 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_guard` 0.2.0 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_thai` 0.1.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_testkit` 0.3.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_gate` 0.1.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
+| `aeterna_pulse` 0.1.0-pilot.1 | ยังไม่ทดสอบ · Not tested | รออัปสตรีม (an ESX release that runs on Lua 5.5) · Waits: an ESX release that runs on Lua 5.5 | ยังไม่ทดสอบ · Not tested | ยังไม่ทดสอบ · Not tested |
 <!-- kit-evidence:end -->
 
 #### บันทึกการทดสอบ 2026-12-06 · 2026-12-06 record
