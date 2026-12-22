@@ -11,6 +11,13 @@ local function warn(msg, fields)
     end
 end
 
+local function info(msg, fields)
+    if type(AeternaCore) == 'table' and type(AeternaCore.log) == 'table'
+        and type(AeternaCore.log.info) == 'function' then
+        AeternaCore.log.info(msg, fields)
+    end
+end
+
 local function hasReward(reward)
     if type(reward) ~= 'table' then return false end
     if type(reward.money) == 'table' then return true end
@@ -72,6 +79,22 @@ function M.give(src, who, record, id, reward, save)
 
     status = FirsthourProgress.endReward(record, id, firstErr == nil, firstErr)
     if type(save) == 'function' then save(who, record) end
+    return status
+end
+
+-- Repair a reward that failed only because the framework bridge was broken before the fix (§ Reward).
+-- Pays only the money part: items may already have been given with ox_inventory, so they are never re-given.
+function M.repair(src, who, record, id, reward, save)
+    if type(reward) ~= 'table' or type(reward.money) ~= 'table' then return nil end
+    if not FirsthourProgress.beginRepair(record, id) then return nil end
+    if type(save) == 'function' then save(who, record) end
+
+    local ok, err = addMoney(src, reward.money, id)
+    local status = FirsthourProgress.endReward(record, id, ok, err)
+    if type(save) == 'function' then save(who, record) end
+    if status == 'given' then
+        info('aeterna_firsthour: reward repaired', { who = who, id = id })
+    end
     return status
 end
 

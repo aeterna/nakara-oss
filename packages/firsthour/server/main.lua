@@ -271,7 +271,11 @@ AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
     end
     local at = now()
     local installedAt = FirsthourStore.installedAt(at)
-    local action, record = FirsthourProgress.startDecision(FirsthourStore.load(who), {
+    local stored = FirsthourStore.load(who)
+    if not stored then
+        stored = FirsthourStore.adopt(src, who)
+    end
+    local action, record = FirsthourProgress.startDecision(stored, {
         startFor = cfg.startFor,
         installedAt = installedAt,
         now = at,
@@ -292,6 +296,15 @@ AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
 
     FirsthourStore.save(who, record)
     online[src] = { who = who, record = record }
+
+    -- Repair any pre-fix framework failure once, for records in any state (done and expired included).
+    for i = 1, #cfg.steps do
+        local step = cfg.steps[i]
+        if type(step) == 'table' and type(step.reward) == 'table' then
+            FirsthourReward.repair(src, who, record, step.id, step.reward, FirsthourStore.save)
+        end
+    end
+    FirsthourReward.repair(src, who, record, nil, cfg.reward, FirsthourStore.save)
     sendState(src)
 end)
 

@@ -475,6 +475,45 @@ describe('aeterna_firsthour server main', function()
             assert.are.equal('unavailable', lastClient('aeterna_firsthour:cl:done').args[1].reward)
             assert.is_truthy(lastLocal('aeterna_firsthour:finished'))
         end)
+
+        it('repairs a finished record when the character loads', function()
+            local h = setup({ now = 1000 * 1000 })
+            local paid = {}
+            h.core.fw.money.add = function(src, account, amount, reason)
+                paid[#paid + 1] = { src, account, amount, reason }
+                return true
+            end
+            Config.existingGraceHours = 0
+            Config.steps = {
+                { id = 'one', title = 'firsthour.sample.arrive.title', kind = 'time',
+                    args = { seconds = 10 }, reward = { money = { account = 'cash', amount = 50 } } },
+            }
+            Config.reward = { money = { account = 'cash', amount = 500 }, items = {} }
+            local record = FirsthourProgress.create(0, Config.steps)
+            record.state = 'done'
+            record.done = { 'one' }
+            record.rewarded.one = 'failed:framework'
+            record.rewarded._final = 'failed:framework'
+            record.rewardRev = nil
+            FirsthourStore.save(who(1), record)
+
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+
+            local loaded = FirsthourStore.load(who(1))
+            assert.are.equal('done', loaded.state)
+            assert.are.equal('given', loaded.rewarded.one)
+            assert.are.equal('given', loaded.rewarded._final)
+            assert.are.equal(2, loaded.rewardRev.one)
+            assert.are.equal(2, loaded.rewardRev._final)
+            assert.are.equal(2, #paid)
+            assert.are.same({ 1, 'cash', 50, 'aeterna_firsthour:one' }, paid[1])
+            assert.are.same({ 1, 'cash', 500, 'aeterna_firsthour:_final' }, paid[2])
+            assert.are.equal(2, #h.logs.info)
+
+            natives.fire('aeterna_core:fw:playerUnloaded', 1)
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+            assert.are.equal(2, #paid)
+        end)
     end)
 
     describe('exports and commands (§ Exports, § Commands and keys)', function()

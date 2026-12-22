@@ -153,6 +153,14 @@ Same schema as a step's `reward`. Amounts are default values the owner edits.
   …) is stored and shown to the player as the locale line `firsthour.reward.unavailable`; the path still finishes.
 - The reward is given only when the player is online and loaded at the moment the last step completes. Steps never
   complete offline, so there is no offline reward.
+- Repair: a reward stored as `'failed:framework'` before the bridge fix is repaired once when the character next
+  loads, for records in any state (`done` and `expired` included). `rewardRev[id] = 2` marks the attempt, the status
+  moves to `'giving'`, and only the money part is paid again — items are never re-given, since they may already have
+  been given. A framework failure recorded after the fix already has `rewardRev`, and a crash during repair stays
+  unpaid.
+- Adopt: when a character key `cid:<citizenid>` has no record, a record stored under `lic:<license>` (from before
+  `AeternaCore.fw.player` worked) is moved to the character key and the license record deleted. Its state is kept
+  (`existing` stays `existing`), and only the first character loading on that license can adopt it.
 
 ## Exports (server)
 

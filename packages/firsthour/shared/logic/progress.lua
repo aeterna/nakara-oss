@@ -11,6 +11,7 @@
 --   startDecision(record, opts)                      start/existing/resume/expired/none on a load
 --   beginReward(record, id) / endReward(...)         the giving -> given/failed:<err> machine
 --                                                    (the server persists between the two calls)
+--   beginRepair(record, id)                          one-time repair of a pre-fix failed:framework reward
 
 FirsthourProgress = {}
 local M = FirsthourProgress
@@ -66,6 +67,7 @@ function M.create(now, steps)
         stepPlayed = 0,
         done = {},
         rewarded = {},
+        rewardRev = {},
     }
 end
 
@@ -337,8 +339,30 @@ function M.beginReward(record, id)
         record.rewarded[key] = 'failed:unknown'
         return false, 'failed:unknown', true
     end
+    record.rewardRev = type(record.rewardRev) == 'table' and record.rewardRev or {}
+    record.rewardRev[key] = 2
     record.rewarded[key] = 'giving'
     return true, 'giving', false
+end
+
+-- Repair a reward that failed only because the framework bridge was broken before the fix (§ Reward).
+-- Returns true only for a stored 'failed:framework' with no revision yet; it then marks revision 2 and
+-- moves the status to 'giving', so a repair happens at most once and a crash during it never pays again.
+function M.beginRepair(record, id)
+    if type(record) ~= 'table' or type(record.rewarded) ~= 'table' then
+        return false
+    end
+    local key = M.rewardKey(id)
+    if record.rewarded[key] ~= 'failed:framework' then
+        return false
+    end
+    if type(record.rewardRev) == 'table' and record.rewardRev[key] ~= nil then
+        return false
+    end
+    record.rewardRev = type(record.rewardRev) == 'table' and record.rewardRev or {}
+    record.rewardRev[key] = 2
+    record.rewarded[key] = 'giving'
+    return true
 end
 
 -- Finish a started reward as 'given' or 'failed:<err>' (§ Reward). Only a record still in 'giving'
