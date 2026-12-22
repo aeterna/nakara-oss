@@ -107,6 +107,14 @@ FiveM on the original GTA V, next to **FiveM Enhanced**. This ADR writes "ESX" f
    tables, which rule 5 does not allow today, so it needs its own ADR. It is planned for 0.5, after at least one outside
    server runs 0.4.
 
+10. **Two ESX details, from the package audit of 2026-12-22.**
+    - `aeterna_hudkit` may listen to the local client event `esx_status:onTick` for hunger and thirst. ESX core sets no
+      state bag for them. It is read only, there is no dependency and no export call, and a state bag value wins when
+      both exist.
+    - On ESX with `esx_multicharacter`, `aeterna_invkit` gave all characters of one account the same personal stash,
+      because it refused the `:` in the identifier. Each character now gets its own. The stash that already exists stays
+      with the first character that opens its personal stash afterwards; no item is moved or deleted.
+
 ## Consequences
 
 - `AGENTS.md` rule 5 points here for the supported versions.
