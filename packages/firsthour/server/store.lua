@@ -78,6 +78,31 @@ function M.delete(who)
     return true
 end
 
+-- Move an old record stored under the license key to the character key on the first character load
+-- that has a citizen id (§ Progress, § Reward). Returns the adopted record, or nil and changes nothing.
+function M.adopt(src, who)
+    if type(who) ~= 'string' or who:sub(1, 4) ~= 'cid:' then
+        return nil
+    end
+    if M.load(who) ~= nil then
+        return nil
+    end
+    local ok, license = pcall(GetPlayerIdentifierByType, src, 'license')
+    if not ok or type(license) ~= 'string' or license == '' then
+        return nil
+    end
+    local oldWho = 'lic:' .. license
+    local record = M.load(oldWho)
+    if type(record) ~= 'table' then
+        return nil
+    end
+    if not M.save(who, record) then
+        return nil
+    end
+    M.delete(oldWho)
+    return record
+end
+
 -- Write the install time the first time only, then keep it forever (§ New characters).
 function M.installedAt(now)
     local stored = tonumber(M.kv.get(M.INSTALLED))

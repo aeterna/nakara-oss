@@ -36,22 +36,39 @@ local function fake_player(src, inventory)
         inventory = inventory or {},
         group = 'user',
     }
-    function player:getName() return self.name end
-    function player:getJob() return self.job end
-    function player:getGroup() return self.group end
-    function player:getAccount(account) return { money = self.money[account] or 0 } end
-    function player:addAccountMoney(account, amount) self.money[account] = (self.money[account] or 0) + amount end
-    function player:removeAccountMoney(account, amount) self.money[account] = (self.money[account] or 0) - amount end
-    function player:getInventoryItem(name) return { count = self.inventory[name] or 0 } end
-    function player:canCarryItem(name, count) return (self.inventory[name] or 0) + count <= 10 end
-    function player:addInventoryItem(name, count)
-        self.inventory[name] = (self.inventory[name] or 0) + count
+    player.getName = function() return player.name end
+    player.getJob = function() return player.job end
+    player.getGroup = function() return player.group end
+    player.getAccount = function(account)
+        if type(account) ~= 'string' then return nil end
+        return { money = player.money[account] or 0 }
+    end
+    player.addAccountMoney = function(account, amount)
+        if type(account) ~= 'string' then error('account must be a string') end
+        player.money[account] = (player.money[account] or 0) + amount
+    end
+    player.removeAccountMoney = function(account, amount)
+        if type(account) ~= 'string' then error('account must be a string') end
+        player.money[account] = (player.money[account] or 0) - amount
+    end
+    player.getInventoryItem = function(name)
+        if type(name) ~= 'string' then return nil end
+        return { count = player.inventory[name] or 0 }
+    end
+    player.canCarryItem = function(name, count)
+        if type(name) ~= 'string' then return nil end
+        return (player.inventory[name] or 0) + count <= 10
+    end
+    player.addInventoryItem = function(name, count)
+        if type(name) ~= 'string' then error('item name must be a string') end
+        player.inventory[name] = (player.inventory[name] or 0) + count
         return true
     end
-    function player:removeInventoryItem(name, count)
-        local have = self.inventory[name] or 0
+    player.removeInventoryItem = function(name, count)
+        if type(name) ~= 'string' then error('item name must be a string') end
+        local have = player.inventory[name] or 0
         if have < count then return false end
-        self.inventory[name] = have - count
+        player.inventory[name] = have - count
         return true
     end
     return player
@@ -82,6 +99,29 @@ local function fake_ox(items)
             return true
         end,
     }
+end
+
+-- Deep-copies a value the way a FiveM export does: functions become callable funcref tables whose __index raises,
+-- and results are exported again.
+local function as_export(value)
+    local function wrap(fn)
+        local ref = { __cfx_functionReference = true }
+        return setmetatable(ref, {
+            __call = function(_, ...)
+                return as_export(fn(...))
+            end,
+            __index = function(_, key)
+                error('Cannot index a funcref: ' .. tostring(key), 2)
+            end,
+        })
+    end
+    if type(value) == 'function' then return wrap(value) end
+    if type(value) ~= 'table' then return value end
+    local copy = {}
+    for k, v in pairs(value) do
+        copy[k] = as_export(v)
+    end
+    return copy
 end
 
 describe('aeterna_core fw esx adapter', function()
@@ -208,5 +248,159 @@ describe('aeterna_core fw esx adapter', function()
         emptyPlayer.group = ''
         local fw2 = load_fw({ esx = fake_esx({ [2] = emptyPlayer }) })
         assert.is_nil(fw2.group(2))
+    end)
+
+    it('reads and changes money when the ESX object crossed an export', function()
+        local player = fake_player(1)
+        local fw = load_fw({ esx = as_export(fake_esx({ [1] = player })) })
+        assert.are.equal(100, fw.money.get(1, 'cash'))
+        assert.are.equal(500, fw.money.get(1, 'bank'))
+        assert.are.same({ true }, { fw.money.add(1, 'cash', 25, 'test') })
+        assert.are.equal(125, player.money.money)
+        assert.are.same({ true }, { fw.money.remove(1, 'bank', 100, 'test') })
+        assert.are.equal(400, player.money.bank)
+    end)
+
+    it('counts, adds and removes ESX inventory items when the object crossed an export', function()
+        local player = fake_player(1, { water = 1 })
+        local fw = load_fw({ esx = as_export(fake_esx({ [1] = player })) })
+        assert.are.equal(1, fw.item.count(1, 'water'))
+        assert.are.same({ true }, { fw.item.add(1, 'water', 2) })
+        assert.are.equal(3, player.inventory.water)
+        assert.are.same({ false, 'full' }, { fw.item.add(1, 'water', 8) })
+        assert.are.same({ false, 'insufficient' }, { fw.item.remove(1, 'water', 4) })
+        assert.are.same({ true }, { fw.item.remove(1, 'water', 3) })
+        assert.are.equal(0, player.inventory.water)
+    end)
+
+    it('maps a player when the ESX object crossed an export', function()
+        local player = fake_player(1)
+        local fw = load_fw({ esx = as_export(fake_esx({ [1] = player })) })
+        assert.are.same({
+            src = 1,
+            citizenid = 'char1:abc',
+            name = 'Alice Doe',
+            job = { name = 'police', label = 'Police', grade = 2, gradeLabel = 'Sergeant', onDuty = true },
+        }, fw.player(1))
+    end)
+
+    it('reads the group when the ESX object crossed an export', function()
+        local player = fake_player(1)
+        player.group = 'admin'
+        local fw = load_fw({ esx = as_export(fake_esx({ [1] = player })) })
+        assert.are.equal('admin', fw.group(1))
+    end)
+
+    it('treats nil from addAccountMoney as success and false as a framework failure', function()
+        local player = fake_player(1)
+        local fw = load_fw({ esx = fake_esx({ [1] = player }) })
+        assert.are.same({ true }, { fw.money.add(1, 'cash', 25) })
+        assert.are.equal(125, player.money.money)
+        player.addAccountMoney = function(account, amount)
+            if type(account) ~= 'string' then error('account must be a string') end
+            return false
+        end
+        local fwFalse = load_fw({ esx = fake_esx({ [1] = player }) })
+        assert.are.same({ false, 'framework' }, { fwFalse.money.add(1, 'cash', 25) })
+        player.removeAccountMoney = function(account, amount)
+            if type(account) ~= 'string' then error('account must be a string') end
+            return false
+        end
+        local fwRemoveFalse = load_fw({ esx = fake_esx({ [1] = player }) })
+        assert.are.same({ false, 'framework' }, { fwRemoveFalse.money.remove(1, 'bank', 100) })
+        local player2 = fake_player(2)
+        local fw2 = load_fw({ esx = fake_esx({ [2] = player2 }) })
+        assert.are.same({ true }, { fw2.money.remove(2, 'cash', 25) })
+        assert.are.equal(75, player2.money.money)
+    end)
+
+    it('passes the reason to addAccountMoney and removeAccountMoney', function()
+        local player = fake_player(1)
+        local seen = {}
+        player.addAccountMoney = function(account, amount, reason)
+            if type(account) ~= 'string' then error('account must be a string') end
+            seen.add = { account = account, amount = amount, reason = reason }
+        end
+        player.removeAccountMoney = function(account, amount, reason)
+            if type(account) ~= 'string' then error('account must be a string') end
+            seen.remove = { account = account, amount = amount, reason = reason }
+        end
+        local fw = load_fw({ esx = fake_esx({ [1] = player }) })
+        assert.are.same({ true }, { fw.money.add(1, 'cash', 25, 'salary') })
+        assert.are.same({ true }, { fw.money.remove(1, 'bank', 100, 'rent') })
+        assert.are.same({ account = 'money', amount = 25, reason = 'salary' }, seen.add)
+        assert.are.same({ account = 'bank', amount = 100, reason = 'rent' }, seen.remove)
+    end)
+
+    it('does not accept a plain table as a method', function()
+        local player = fake_player(1)
+        local fw = load_fw({ esx = fake_esx({ [1] = player }) })
+        assert.are.equal(100, fw.money.get(1, 'cash'))
+        player.getGroup = {}
+        player.getAccount = { __cfx_functionReference = true }
+        player.addAccountMoney = {}
+        assert.is_nil(fw.group(1))
+        local balance, berr = fw.money.get(1, 'cash')
+        assert.is_nil(balance)
+        assert.are.equal('framework', berr)
+        assert.are.same({ false, 'framework' }, { fw.money.add(1, 'cash', 25) })
+    end)
+
+    it('is ready only after ox_inventory has the player inventory', function()
+        local hasInv = false
+        local fw = load_fw({
+            esx = fake_esx({ [1] = fake_player(1) }),
+            started = { 'ox_inventory' },
+            ox = { GetInventory = function() return hasInv and {} or nil end },
+        })
+        assert.is_false(fw.ready(9)) -- no player found
+        assert.is_false(fw.ready(1)) -- player found, but the ox inventory is not created yet
+        hasInv = true
+        assert.is_true(fw.ready(1))
+
+        local fwNoOx = load_fw({ esx = fake_esx({ [1] = fake_player(1) }) })
+        assert.is_true(fwNoOx.ready(1))
+    end)
+
+    it('accepts a numeric string source with ox_inventory', function()
+        -- ox_inventory keys inventories by number, so the adapter must hand it a number.
+        local fw = load_fw({
+            esx = fake_esx({ [1] = fake_player(1) }),
+            started = { 'ox_inventory' },
+            ox = { GetInventory = function(src) return type(src) == 'number' and {} or nil end },
+        })
+        assert.is_true(fw.ready('1'))
+        assert.are.same({ true }, { fw.money.add('1', 'cash', 5) })
+        assert.is_false(fw.ready('abc')) -- not a number: not ready, no raise
+    end)
+
+    it('does not touch cash while the ox inventory is missing', function()
+        local player = fake_player(1)
+        local esxCalls = 0
+        player.addAccountMoney = function() esxCalls = esxCalls + 1 end
+        player.removeAccountMoney = function() esxCalls = esxCalls + 1 end
+        local fw = load_fw({
+            esx = fake_esx({ [1] = player }),
+            started = { 'ox_inventory' },
+            ox = { GetInventory = function() return nil end },
+        })
+        assert.are.same({ false, 'no_player' }, { fw.money.add(1, 'cash', 25) })
+        assert.are.same({ false, 'no_player' }, { fw.money.remove(1, 'cash', 25) })
+        assert.are.equal(0, esxCalls)
+        -- bank is unaffected by the missing inventory
+        assert.are.same({ true }, { fw.money.add(1, 'bank', 100) })
+        assert.are.same({ true }, { fw.money.remove(1, 'bank', 100) })
+        assert.are.equal(2, esxCalls)
+    end)
+
+    it('fetches ESX again after es_extended restarts', function()
+        local fw = load_fw({ esx = fake_esx({ [1] = fake_player(1) }) })
+        assert.are.equal(100, fw.money.get(1, 'cash'))
+
+        natives.fire('onResourceStop', 'es_extended')
+        local restarted = fake_player(1)
+        restarted.money.money = 250
+        natives.stub_export('es_extended', 'getSharedObject', function() return fake_esx({ [1] = restarted }) end)
+        assert.are.equal(250, fw.money.get(1, 'cash'))
     end)
 end)

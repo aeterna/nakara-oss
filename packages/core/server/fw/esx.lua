@@ -18,6 +18,13 @@ local function warn(msg, fields)
     end
 end
 
+local function callable(value)
+    if type(value) == 'function' then return true end
+    if type(value) ~= 'table' then return false end
+    local mt = getmetatable(value)
+    return type(mt) == 'table' and mt.__call ~= nil
+end
+
 -- One warn per minute per call site, as the 0.3 spec asks.
 local function fail(call, err)
     local now = type(GetGameTimer) == 'function' and GetGameTimer() or 0
@@ -52,16 +59,16 @@ local function esx()
 end
 
 local function playerOf(ESX, src)
-    if type(ESX.GetPlayerFromId) ~= 'function' then return nil, 'framework' end
-    local ok, xPlayer = pcall(ESX.GetPlayerFromId, src) -- verify in live test: called with a dot, as ESX documents
+    if not callable(ESX.GetPlayerFromId) then return nil, 'framework' end
+    local ok, xPlayer = pcall(ESX.GetPlayerFromId, src)
     if not ok then return nil, fail('GetPlayerFromId', xPlayer) end
     if type(xPlayer) ~= 'table' then return nil, 'no_player' end
     return xPlayer
 end
 
 local function nameOf(xPlayer, src)
-    if type(xPlayer.getName) == 'function' then -- verify in live test
-        local ok, value = pcall(xPlayer.getName, xPlayer)
+    if callable(xPlayer.getName) then
+        local ok, value = pcall(xPlayer.getName)
         if ok and type(value) == 'string' then return value end
     end
     if type(xPlayer.name) == 'string' then return xPlayer.name end
@@ -74,8 +81,8 @@ end
 
 local function jobOf(xPlayer)
     local job = xPlayer.job
-    if type(xPlayer.getJob) == 'function' then -- verify in live test: ESX 1.16.x exposes getJob()
-        local ok, value = pcall(xPlayer.getJob, xPlayer)
+    if callable(xPlayer.getJob) then
+        local ok, value = pcall(xPlayer.getJob)
         if ok and type(value) == 'table' then job = value end
     end
     if type(job) ~= 'table' then
@@ -103,8 +110,8 @@ local function validItem(name)
 end
 
 local function balanceOf(xPlayer, account)
-    if type(xPlayer.getAccount) ~= 'function' then return nil, 'framework' end
-    local ok, value = pcall(xPlayer.getAccount, xPlayer, account) -- verify in live test
+    if not callable(xPlayer.getAccount) then return nil, 'framework' end
+    local ok, value = pcall(xPlayer.getAccount, account)
     if not ok then return nil, fail('getAccount', value) end
     if type(value) ~= 'table' or type(value.money) ~= 'number' then return nil, 'framework' end
     return value.money
@@ -112,6 +119,26 @@ end
 
 local function oxStarted()
     return resourceStarted('ox_inventory')
+end
+
+-- True when the player can receive money/items right now: without ox_inventory it is always true once a player is
+-- found; with ox_inventory it needs the player's inventory to exist (ESX fires esx:playerLoaded before ox creates
+-- it, and a nil answer, a raise or false means the inventory is not there yet).
+local function canReceive(src)
+    if not oxStarted() then return true end
+    -- ox_inventory keys inventories by number; callers may pass a numeric string.
+    local id = tonumber(src)
+    if not id then return false end
+    local ok, inv = pcall(function() return exports.ox_inventory:GetInventory(id) end)
+    return ok and type(inv) == 'table'
+end
+
+function Adapter.ready(src)
+    local ESX = esx()
+    if not ESX then return false end
+    local xPlayer = playerOf(ESX, src)
+    if not xPlayer then return false end
+    return canReceive(src)
 end
 
 local function oxCount(src, name)
@@ -138,8 +165,8 @@ function Adapter.group(src)
     if not ESX then return nil end
     local xPlayer = playerOf(ESX, src)
     if not xPlayer then return nil end
-    if type(xPlayer.getGroup) ~= 'function' then return nil end
-    local ok, group = pcall(xPlayer.getGroup, xPlayer) -- verify in live test
+    if not callable(xPlayer.getGroup) then return nil end
+    local ok, group = pcall(xPlayer.getGroup)
     if not ok then
         fail('getGroup', group)
         return nil
@@ -162,14 +189,16 @@ function Adapter.moneyAdd(src, account, amount, reason)
     local acct = ACCOUNT[account]
     if not acct then return false, 'bad_account' end
     if not validAmount(amount, MAX_MONEY) then return false, 'bad_amount' end
+    -- Cash goes through ox_inventory on ESX; it must not call ESX while the inventory is missing (bank is unaffected).
+    if account == 'cash' and not canReceive(src) then return false, 'no_player' end
     local ESX, ferr = esx()
     if not ESX then return false, ferr end
     local xPlayer, perr = playerOf(ESX, src)
     if not xPlayer then return false, perr end
-    if type(xPlayer.addAccountMoney) ~= 'function' then return false, 'framework' end
-    -- ESX 1.16.x addAccountMoney takes (account, amount); it has no reason argument (verify in live test).
-    local ok, err = pcall(xPlayer.addAccountMoney, xPlayer, acct, amount)
-    if not ok then return false, fail('addAccountMoney', err) end
+    if not callable(xPlayer.addAccountMoney) then return false, 'framework' end
+    local ok, result = pcall(xPlayer.addAccountMoney, acct, amount, reason)
+    if not ok then return false, fail('addAccountMoney', result) end
+    if result == false then return false, 'framework' end
     return true
 end
 
@@ -177,6 +206,7 @@ function Adapter.moneyRemove(src, account, amount, reason)
     local acct = ACCOUNT[account]
     if not acct then return false, 'bad_account' end
     if not validAmount(amount, MAX_MONEY) then return false, 'bad_amount' end
+    if account == 'cash' and not canReceive(src) then return false, 'no_player' end
     local ESX, ferr = esx()
     if not ESX then return false, ferr end
     local xPlayer, perr = playerOf(ESX, src)
@@ -184,10 +214,10 @@ function Adapter.moneyRemove(src, account, amount, reason)
     local balance, berr = balanceOf(xPlayer, acct)
     if balance == nil then return false, berr end
     if balance < amount then return false, 'insufficient' end
-    if type(xPlayer.removeAccountMoney) ~= 'function' then return false, 'framework' end
-    -- ESX 1.16.x removeAccountMoney takes (account, amount); it has no reason argument (verify in live test).
-    local ok, err = pcall(xPlayer.removeAccountMoney, xPlayer, acct, amount)
-    if not ok then return false, fail('removeAccountMoney', err) end
+    if not callable(xPlayer.removeAccountMoney) then return false, 'framework' end
+    local ok, result = pcall(xPlayer.removeAccountMoney, acct, amount, reason)
+    if not ok then return false, fail('removeAccountMoney', result) end
+    if result == false then return false, 'framework' end
     return true
 end
 
@@ -205,8 +235,8 @@ function Adapter.itemCount(src, name)
         if perr == 'no_player' then return 0 end
         return 0, perr
     end
-    if type(xPlayer.getInventoryItem) ~= 'function' then return 0, 'framework' end
-    local ok, item = pcall(xPlayer.getInventoryItem, xPlayer, name) -- verify in live test
+    if not callable(xPlayer.getInventoryItem) then return 0, 'framework' end
+    local ok, item = pcall(xPlayer.getInventoryItem, name)
     if not ok then return 0, fail('getInventoryItem', item) end
     if type(item) ~= 'table' then return 0 end
     return tonumber(item.count) or 0
@@ -229,13 +259,13 @@ function Adapter.itemAdd(src, name, count, metadata)
     local xPlayer, perr = playerOf(ESX, src)
     if not xPlayer then return false, perr end
     -- The ESX inventory has no metadata: metadata is ox_inventory only (spec 0.3).
-    if type(xPlayer.canCarryItem) == 'function' then -- verify in live test: not present on every ESX fork
-        local okCan, can = pcall(xPlayer.canCarryItem, xPlayer, name, count)
+    if callable(xPlayer.canCarryItem) then
+        local okCan, can = pcall(xPlayer.canCarryItem, name, count)
         if not okCan then return false, fail('canCarryItem', can) end
         if not can then return false, 'full' end
     end
-    if type(xPlayer.addInventoryItem) ~= 'function' then return false, 'framework' end
-    local okAdd, added = pcall(xPlayer.addInventoryItem, xPlayer, name, count) -- verify in live test
+    if not callable(xPlayer.addInventoryItem) then return false, 'framework' end
+    local okAdd, added = pcall(xPlayer.addInventoryItem, name, count)
     if not okAdd then return false, fail('addInventoryItem', added) end
     if added == false then return false, 'framework' end
     return true
@@ -257,16 +287,22 @@ function Adapter.itemRemove(src, name, count)
     if not ESX then return false, ferr end
     local xPlayer, perr = playerOf(ESX, src)
     if not xPlayer then return false, perr end
-    if type(xPlayer.getInventoryItem) ~= 'function' then return false, 'framework' end
-    local okGet, item = pcall(xPlayer.getInventoryItem, xPlayer, name) -- verify in live test
+    if not callable(xPlayer.getInventoryItem) then return false, 'framework' end
+    local okGet, item = pcall(xPlayer.getInventoryItem, name)
     if not okGet then return false, fail('getInventoryItem', item) end
     if type(item) ~= 'table' or (tonumber(item.count) or 0) < count then return false, 'insufficient' end
-    if type(xPlayer.removeInventoryItem) ~= 'function' then return false, 'framework' end
-    local okRemove, removed = pcall(xPlayer.removeInventoryItem, xPlayer, name, count) -- verify in live test
+    if not callable(xPlayer.removeInventoryItem) then return false, 'framework' end
+    local okRemove, removed = pcall(xPlayer.removeInventoryItem, name, count)
     if not okRemove then return false, fail('removeInventoryItem', removed) end
     if removed == false then return false, 'framework' end
     return true
 end
+
+-- ESX may restart (server owners restart es_extended after a config change); drop the cached shared object so a
+-- restarted ESX is fetched again on the next call.
+AddEventHandler('onResourceStop', function(name)
+    if name == 'es_extended' then shared = nil end
+end)
 
 AeternaCore._fwAdapters.esx = Adapter
 return Adapter
