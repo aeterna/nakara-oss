@@ -62,7 +62,8 @@ jobs:
           if [ -z "$BASE_SHA" ] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
             echo "run=true" >> "$GITHUB_OUTPUT"; echo "no usable base; running"; exit 0
           fi
-          if git diff --name-only "$BASE_SHA" HEAD | grep -qE "^(${IMAGE}/|\.github/workflows/vuln\.yml$)"; then
+          changed="$(git diff --name-only "$BASE_SHA" HEAD)"
+          if grep -qE "^(${IMAGE}/|\.github/workflows/vuln\.yml$)" <<< "$changed"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"; echo "${IMAGE}/ unchanged; skipping the image build"
