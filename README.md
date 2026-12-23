@@ -1,5 +1,20 @@
 # nakara-oss
 
+## Nakara Guard: stop trusting every event a client sends
+
+[<img alt="Animated diagram of Nakara Guard: an event from a client passes five gates on the server (source, schema, ACE, rate, distance) before it reaches your handler. A bad amount stops at the schema gate, a fake source at the first gate, and a flood at the rate gate. Each stop leaves a record with a code." src="docs/assets/guard-en.svg" width="100%">](https://aeterna.github.io/nakara-oss/en/guard/)
+
+[`aeterna_guard`](packages/guard) checks events on your server before your code runs: who sent it, what is in it,
+whether they may, how often and from where. It also limits explosions, entity creation and money moved through the kit.
+
+- **Observe first.** Rate, distance and limit checks only record until you turn on `enforce`.
+- **Every stop has a reason.** Staff run `aeterna_guard_why <code>` to see what happened and which setting to change.
+- **Honest scope.** An event is covered only when you register it through Guard, and Guard is [not an anticheat](docs/guard-is-not-an-anticheat.md).
+
+**[Fire events at it in your browser](https://aeterna.github.io/nakara-oss/en/guard/)** · [Download 0.2.1](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_guard%400.2.1) · [Read the guide](packages/guard/README.md) · needs [`aeterna_core`](packages/core) (pilot)
+
+---
+
 **Pool Full crashes, messy Discord tickets, scripts you can't trust? Free tools that fix all three, and you can check them yourself before they touch your server.**
 
 ```bash
@@ -41,11 +56,15 @@ release asset with a provenance attestation.
 
 | Script | What it does | Latest release |
 |---|---|---|
+| [`aeterna_guard`](packages/guard) | **Nakara Guard:** checks server events before your handler runs, limits explosions, entities and money, and records every stop with a code | [`aeterna_guard@0.2.1`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_guard%400.2.1) |
 | [`nakara_tickets`](packages/tickets) + [server](tickets/deploy/README.md) | Self-hosted Discord ticket system: private-thread tickets, a Thai/English web dashboard, and staff actions in game (player info, teleport, revive, give item) over a bridge that opens no port | [`nakara-tickets@0.1.2`](https://github.com/aeterna/nakara-oss/releases/tag/nakara-tickets%400.1.2) · image `ghcr.io/aeterna/nakara-tickets:0.1.2` |
 | [`nakara_cargen_fix`](packages/cargen-fix) | Guards against the `CNetworkCarGenWorldStateData Pool Full` client crash, and explains why the popular `GAMECONFIG_FILE` fix does nothing ([what is verified](packages/cargen-fix/README.md#what-we-have-verified)) | [`nakara_cargen_fix@1.0.0`](https://github.com/aeterna/nakara-oss/releases/tag/nakara_cargen_fix%401.0.0) |
-| [`nakara_rongroi`](packages/rongroi) | Server side of [aeterna-rongroi](https://github.com/aeterna/aeterna-rongroi) | [`nakara_rongroi@0.2.0`](https://github.com/aeterna/nakara-oss/releases/tag/nakara_rongroi%400.2.0) |
+| [`nakara_rongroi`](packages/rongroi) | Server side of [aeterna-rongroi](https://github.com/aeterna/aeterna-rongroi) | [`nakara_rongroi@0.3.0`](https://github.com/aeterna/nakara-oss/releases/tag/nakara_rongroi%400.3.0) |
 
-### AETERNA Starter Kit · twelve base resources, five of them new in 0.2 ([guide](https://aeterna.github.io/nakara-oss/en/starter-kit/) · [theme playground](https://aeterna.github.io/nakara-oss/en/starter-kit/theme/))
+### AETERNA Starter Kit · seventeen base resources ([guide](https://aeterna.github.io/nakara-oss/en/starter-kit/) · [theme playground](https://aeterna.github.io/nakara-oss/en/starter-kit/theme/))
+
+The versions below are the latest stable ones. [Starter Kit 0.4](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.4.0-pilot.1) with all seventeen, `aeterna_guard`
+included, is a pilot (pre-release): [what was tested](kits/starter/README.md#pilot).
 
 | Script | What it does | Latest release |
 |---|---|---|
@@ -61,13 +80,19 @@ release asset with a provenance attestation.
 | [`aeterna_testkit`](packages/testkit) | One button that runs every kit self-test on your server and writes a report you can attach to an issue | [`0.1.0`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_testkit%400.1.0) |
 | [`aeterna_phonecall`](docs/specs/aeterna_phonecall.md) | Phone numbers, text messages and voice calls as two apps inside the phone | [`0.1.0`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_phonecall%400.1.0) |
 | [`aeterna_camera`](docs/specs/aeterna_camera.md) | Camera and gallery apps inside the phone; photos stay on your own server | [`0.1.0`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_camera%400.1.0) |
+| [`aeterna_firsthour`](packages/firsthour) | First-hour path for new players: steps, hints and a small reward | [`0.2.0-pilot.1`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_firsthour%400.2.0-pilot.1) pilot |
+| [`aeterna_thai`](packages/thai) | Thai fonts for NUI pages and a Thai word breaker | [`0.1.0-pilot.2`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_thai%400.1.0-pilot.2) pilot |
+| [`aeterna_gate`](packages/gate) | Whitelist by Discord application (needs `nakara_tickets`) | [`0.1.0-pilot.2`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_gate%400.1.0-pilot.2) pilot |
+| [`aeterna_pulse`](packages/pulse) | Play-session retention numbers sent to Tickets (needs `nakara_tickets`) | [`0.1.0-pilot.2`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_pulse%400.1.0-pilot.2) pilot |
 
 ### Tools
 
 | Tool | What it does | Latest release |
 |---|---|---|
-| [`fivem-devkit`](packages/devkit) · npm `@aeterna_game/fivem-devkit` | Finds dangerous code and silent bugs in anyone's FiveM Lua/JS, plus a busted test harness | [npm](https://www.npmjs.com/package/@aeterna_game/fivem-devkit) · `npx @aeterna_game/fivem-devkit check` |
+| [`fivem-devkit`](packages/devkit) · npm `@aeterna_game/fivem-devkit` | Finds dangerous code and silent bugs in anyone's FiveM Lua/JS, plus a busted test harness. [`guard-migrate`](packages/devkit/docs/guard-migrate.md) prints a diff that moves old events onto Guard | [npm](https://www.npmjs.com/package/@aeterna_game/fivem-devkit) · `npx @aeterna_game/fivem-devkit check` |
 | [AETERNA Game Launcher](docs/adr/0002-aeterna-game-launcher.md) | Your server's own game launcher, written in Rust · [install](launcher/docs/install.md) · [for server owners](launcher/docs/server-owners.md) | [`launcher-v0.2.0`](https://github.com/aeterna/nakara-oss/releases/tag/launcher-v0.2.0) |
+| [txAdmin recipes](recipes) | Install Qbox (FXServer b180) or ESX (FiveM Legacy) with the kit from txAdmin | in this repo, uses the 0.4 pilot |
+| [Rongroi envelope SDK](sdk/rongroi-envelope) | For servers that receive aeterna-rongroi results with their own code | in this repo |
 
 Download a **release asset**, not the repository ZIP: the repo contains tests and tooling you do not
 need on a server. All releases: [Releases](https://github.com/aeterna/nakara-oss/releases).
