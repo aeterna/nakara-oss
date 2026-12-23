@@ -6,6 +6,21 @@ All notable changes to `nakara_tickets` are documented here. The format follows
 
 ## Unreleased
 
+## 0.1.2 - 2026-12-23
+
+### Changed
+
+- Image `ghcr.io/aeterna/nakara-tickets`: updated to Node 22.24.0, with the Debian 12 package updates available on the
+  release day. Updating is recommended for every 0.1 installation.
+
+### Removed
+
+- Image: `npm` and `npx` are no longer included. The server does not use them. If you run them inside the container or
+  build your own image on top of this one, install them yourself.
+
+The `nakara_tickets` resource has no code changes since 0.1.1; its version moves together with the image. There are no
+new database migrations and no new settings. The features of the 0.2.0 pilots are not part of this release.
+
 ## 0.1.1 - 2026-11-22
 
 ### Fixed
