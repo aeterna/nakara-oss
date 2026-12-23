@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Owner-only Nakara Tickets release (ADR 0003 decision 11): one tag `nakara-tickets@<version>` covers the
 # container image `ghcr.io/aeterna/nakara-tickets:<version>` and the resource zip `nakara_tickets-<version>.zip`.
-# Triggered by hand from `main`. The build job has read access only; the publish job runs in the `release`
+# This copy releases the 0.1 line. Triggered by hand from `release/tickets-0.1`. The build job has read access only; the publish job runs in the `release`
 # environment, which requires the owner's approval before it can push the image, tag or release.
 # Every asset and the image carry a build-provenance attestation. Anyone can check them with:
 #   gh attestation verify <zip> --repo aeterna/nakara-oss --signer-workflow aeterna/nakara-oss/.github/workflows/tickets-release.yml
@@ -28,10 +28,10 @@ jobs:
       version: ${{ steps.meta.outputs.version }}
       tag: ${{ steps.meta.outputs.tag }}
     steps:
-      - name: Only from main
-        if: github.ref != 'refs/heads/main'
+      - name: Only from release/tickets-0.1
+        if: github.ref != 'refs/heads/release/tickets-0.1'
         run: |
-          echo "::error::releases run from main only (got $GITHUB_REF)"
+          echo "::error::0.1 releases run from release/tickets-0.1 only (got $GITHUB_REF)"
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -111,6 +111,26 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
+      # AETERNA AGENTS.md §11.6: build once locally and refuse any fixable HIGH/CRITICAL before anything is pushed.
+      # APT_REFRESH = today's UTC date, so the runtime's `apt-get upgrade` layer is never an old cached one.
+      # The push below reuses this build's cache, so the pushed image is the one that was scanned.
+      - name: date for APT_REFRESH
+        id: date
+        run: echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - name: build image for the vuln gate (local, not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: tickets
+          platforms: linux/amd64
+          load: true
+          push: false
+          provenance: false
+          build-args: APT_REFRESH=${{ steps.date.outputs.today }}
+          tags: nakara-tickets:gate
+      - uses: aeterna/.github/actions/vuln-scan@0aa1add909f45746327b2f25b213f8cc6d8214e0
+        with:
+          scan-type: image
+          target: nakara-tickets:gate
       # The image build runs `npm ci` inside the build container; no token is passed into it.
       - id: image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -119,6 +139,7 @@ jobs:
           platforms: linux/amd64
           push: true
           provenance: false
+          build-args: APT_REFRESH=${{ steps.date.outputs.today }}
           tags: ${{ env.IMAGE }}:${{ env.VERSION }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
@@ -146,7 +167,11 @@ jobs:
             # build-release.mjs writes the verify line for release.yml; this release is signed by this workflow.
             sed 's#workflows/release\.yml#workflows/tickets-release.yml#' out/RELEASE_NOTES.md
           } > notes.md
+          # A version with a pre-release part (0.2.0-pilot.1) is published as a GitHub pre-release.
+          PRE=()
+          case "$VERSION" in *-*) PRE=(--prerelease --latest=false) ;; esac
           gh release create "$TAG" out/*.zip out/SHA256SUMS \
             --target "$GITHUB_SHA" \
             --title "$TAG" \
-            --notes-file notes.md
+            --notes-file notes.md \
+            "${PRE[@]}"
