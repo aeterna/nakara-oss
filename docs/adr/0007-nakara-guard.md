@@ -2,6 +2,7 @@
 
 - Status: accepted (the owner passed the plan's G0 and decision D6 on 2026-12-05 and merged it in PR #115 on 2026-12-06)
 - Date: 2026-12-05
+- Amended: 2026-12-23, decision 2 (devkit lints: what exists and what was not built); Claude Code - Claude Opus 5.6
 - Related: ADR 0006 (bridge, edges, pilot); `SECURITY.md`; `packages/devkit/docs/safety.md`; `docs/specs/aeterna_guard.md`
 - Written by: Claude Code - Claude Opus 5.5
 
@@ -37,7 +38,7 @@ secret stays out.
    | Integrity watchdog | Warns when a listed resource stops, or a listed resource's file list changes at runtime. |
    | Observe and enforce | Rate limits, distance and routing-bucket checks, explosion and entity limits and the money detector have `observe` (record only) and `enforce` (block or drop). The default is `observe`. The switch is a convar the owner sets. The real-source check, payload validation and ACE checks are always enforced: a handler never sees an invalid payload, and an ACE check guards access that existed before Guard. |
    | Recommended convars | A documented `server.cfg` block: `sv_entityLockdown relaxed` and `sv_scriptHookAllowed 0`, with what each one breaks (checked in the lane N live test). `sv_authMinTrust` stays out until measured. |
-   | Devkit lints | `guard-required` (a server net event with no rate limit or validation) and `client-surface` (a server event name a client can call that changes money or items). |
+   | Devkit lints | The existing rule `net-event-rate-limit` (`fivem-devkit safety`): a server net event with no rate limit. The two lints first planned here, `guard-required` (no rate limit or validation) and `client-surface` (a client-callable event that changes money or items), were not built (amended 2026-12-23). |
 
 3. **What stays private** (never in this repo, its issues, pull requests or docs): anticheat heuristics and
    thresholds; combat and damage forensics; the team's entity census; bait or decoy names of any kind; ban scoring;

@@ -26,7 +26,7 @@ enforce.
 - **Money caps cover only money moved through `AeternaCore.fw.money`.** A resource that calls the framework directly
   (`AddMoney`, `addAccountMoney`, …) is not blocked, and Guard does not see that change at all in 0.1.
 - **`guard.event` protects only events registered through it.** Events registered with `RegisterNetEvent` directly are
-  untouched; the devkit lint `guard-required` lists them.
+  untouched; `fivem-devkit safety` lists the ones with no rate limit (rule `net-event-rate-limit`).
 - **Limits are neutral defaults, not tuned against any attack.** A busy server may need higher values.
 - The integrity watchdog records and warns only. It never starts or stops a resource and never runs a console command.
 - What Guard is for and what to run beside it: [Guard is not an anticheat](../../docs/guard-is-not-an-anticheat.md).

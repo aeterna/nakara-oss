@@ -32,14 +32,15 @@ check. Every record has a code that staff can explain with `aeterna_guard_why <c
   in `config.lua` are neutral defaults that the owner sets.
 - **It does not check accounts or identities.** No hardware ids, no ban list, no shared list between servers.
 - **It does not protect what bypasses it.** Events registered with `RegisterNetEvent` directly, and money moved by
-  calling the framework directly, are outside Guard. The devkit lint `guard-required` lists those events.
+  calling the framework directly, are outside Guard. `fivem-devkit safety` lists the events
+  that have no rate limit (rule `net-event-rate-limit`).
 
 ## What to run beside it
 
 | Need | Use |
 | --- | --- |
 | Catch cheats that run on the player's PC | A runtime anticheat that runs on the client. Many are paid services; pick one that fits your server and its rules |
-| Find events that are not guarded | `fivem-devkit check` (lint `guard-required`) and `fivem-devkit guard-migrate`, which prints a diff you review |
+| Find events that are not guarded | `fivem-devkit safety` (rule `net-event-rate-limit`: events with no rate limit; a resource without `oss.json` also gets capability errors) and `fivem-devkit guard-migrate`, which prints a diff you review |
 | Decide what to do about a player | Your staff and your server's own tools. Guard gives them a record code and its explanation, not a verdict |
 | Watch counts and get alerts | Nakara Tickets: the Guard page counts records per check, and a Discord digest can post them |
 

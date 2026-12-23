@@ -27,7 +27,8 @@ Guard changes nothing for players until the owner turns `enforce` on for a check
   directly (`AddMoney`, `addAccountMoney`, …) is not blocked, and in 0.1 Guard does not see that change at all: core's
   `aeterna_core:fw:moneyChanged` fires only for moves made through `AeternaCore.fw.money` (decided 2026-12-05, Orchestrator).
 - `guard.event` protects only events registered through it. Events a resource registers with `RegisterNetEvent`
-  directly are untouched (the devkit lint `guard-required` finds them).
+  directly are untouched (`fivem-devkit safety` finds the ones with no rate
+  limit, rule `net-event-rate-limit`).
 - Limits and caps below are **defaults, owner-editable**. They are neutral starting points, not tuned against any
   attack, and a busy server may need higher values. Start in `observe`, read the audit, then raise or enforce.
 - What stays private and is never part of this package, its issues or docs (ADR 0007 decision 3): anticheat
@@ -300,12 +301,11 @@ add_principal group.admin group.mod
 
 ## Devkit
 
-Two lints in `fivem-devkit` (ADR 0007 decision 2), and one scanner change this spec needs:
+One existing rule and one scanner change (ADR 0007 decision 2, amended 2026-12-23):
 
-- `guard-required` (warn): a server-side `RegisterNetEvent` handler with neither a rate-limit call nor an
-  `AeternaCore.validate` call.
-- `client-surface` (warn): a server net event whose handler calls `AeternaCore.fw.money.add`, `fw.item.add` or a
-  framework money/item export.
+- `net-event-rate-limit` (warn, `fivem-devkit safety`): a server net event handler with no rate-limit call. It does not
+  look for a missing `AeternaCore.validate` call.
+- Not built: the planned lints `guard-required` and `client-surface` (a net event whose handler moves money or items).
 - **Scanner change, lane N (decided 2026-12-05, Orchestrator):** events and commands registered through
   `AeternaGuard.event('<literal>', …)` and `AeternaGuard.command('<literal>', …)` must be counted as
   `RegisterNetEvent` / `RegisterCommand` for `undeclared-net-event` and `undeclared-registered-command`, and
@@ -797,7 +797,7 @@ lines to repeat it. Numbers come only from a run on a real FXServer (workspace A
   so the README and `aeterna_guard_why` say the same thing.
 - New page `docs/guard-is-not-an-anticheat.md` (English, Thai summary at the top): what Guard checks (what reaches the
   server), what it does not (client-side cheats), what to run beside it (a paid runtime anticheat, the server's own
-  staff tools, the devkit `guard-required` lint), and why Guard is free and open: no cloud, no licence key, no
+  staff tools, the devkit rule `net-event-rate-limit`), and why Guard is free and open: no cloud, no licence key, no
   automatic changes to other resources, observe before enforce. It names no other product. Linked from the guard
   README's Honest limits and from the kit README.
 - Both are public copy: the owner reviews them in the PR (AGENTS §6).
