@@ -129,16 +129,16 @@ function InvkitSelftest.stashIdCheck(L)
     local hex = '0123456789abcdef'
     local lic = 'license:' .. hex -- the id keeps the part after 'license:'
     local bad = firstMismatch({
-        { 'character with qbx', (L.stashId('character', { qbxStarted = true, citizenid = 'ABC123', license = lic })),
+        { 'character with qbx', (L.stashId('character', { characterLoaded = true, citizenid = 'ABC123', license = lic })),
             'aeterna_stash:c:ABC123' },
-        { 'character without qbx', (L.stashId('character', { qbxStarted = false, license = lic })),
+        { 'character without qbx', (L.stashId('character', { characterLoaded = false, license = lic })),
             'aeterna_stash:c:' .. hex },
-        { 'account with qbx', (L.stashId('account', { qbxStarted = true, citizenid = 'ABC123', license = lic })),
+        { 'account with qbx', (L.stashId('account', { characterLoaded = true, citizenid = 'ABC123', license = lic })),
             'aeterna_stash:a:' .. hex },
-        { 'account without qbx', (L.stashId('account', { qbxStarted = false, license = lic })),
+        { 'account without qbx', (L.stashId('account', { characterLoaded = false, license = lic })),
             'aeterna_stash:a:' .. hex },
-        { 'no identifier', (L.stashId('character', { qbxStarted = false })), nil },
-        { 'unknown scope', (L.stashId('house', { qbxStarted = false, license = lic })), nil },
+        { 'no identifier', (L.stashId('character', { characterLoaded = false })), nil },
+        { 'unknown scope', (L.stashId('house', { characterLoaded = false, license = lic })), nil },
     })
     if bad then return 'fail', bad end
     return 'pass', 'stash ids are right for both scopes, with and without qbx'
@@ -219,7 +219,8 @@ function InvkitSelftest.newStashWatch(anywhere)
     function w.needs(canOpen)
         if failed then return false end
         if canOpen == false and anywhere then return false end
-        return not seen[canOpen == true]
+        local key = canOpen == true
+        return not seen[key]
     end
 
     function w.record(canOpen, outcome, reason)

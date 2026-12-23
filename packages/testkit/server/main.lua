@@ -24,6 +24,8 @@ local notes = {}   -- [src] = one line for the menu head (invite refused or decl
 local current = nil -- the run this resource started: { id, by, starter, b, names, rows, startedAt, env, json }
 local last = nil   -- { report, plain, rows, file }
 local flushScheduled = false
+local sessions = {} -- [src] = the connection that was A or B; on Enhanced a server id is reused at once
+local sweep -- drops every kept player whose id now belongs to someone else
 
 local function t(key, vars)
     return AeternaCore.t(key, vars)
@@ -143,6 +145,7 @@ local function refresh(src)
 end
 
 local function refreshAll()
+    sweep()
     local list = {}
     for src in pairs(menus) do list[#list + 1] = src end
     for _, src in ipairs(list) do refresh(src) end
@@ -164,6 +167,34 @@ end
 
 local function setRole(src, role)
     if src and src > 0 then TriggerClientEvent('aeterna_testkit:cl:role', src, { role = role }) end
+end
+
+-- Without AeternaCore.session (older core) nothing is kept.
+local function keep(src)
+    if src and src > 0 and AeternaCore.session then sessions[src] = AeternaCore.session(src) end
+end
+
+-- True when the id of a kept player now belongs to someone else. A stopping core calls every session invalid.
+local function stale(src)
+    return sessions[src] ~= nil and GetResourceState('aeterna_core') == 'started'
+        and not AeternaCore.sessionValid(src, sessions[src])
+end
+
+-- Player `src` is gone: no role, menu or invite of theirs may reach the next owner of the id.
+local function drop(src)
+    menus[src], notes[src], sessions[src] = nil, nil, nil
+    if current and current.starter == src then current.starter = -1 end
+    if current and current.b == src then current.b = -1 end
+    for _, pair in ipairs(invites:leave(src)) do
+        if pair.b ~= src and not stale(pair.b) then setRole(pair.b, 'none') end
+        if pair.a ~= src and not stale(pair.a) then refresh(pair.a) end
+    end
+end
+
+sweep = function()
+    for src in pairs(sessions) do
+        if stale(src) then drop(src) end
+    end
 end
 
 local function nowIso()
@@ -191,6 +222,8 @@ local function startMenuRun(src)
         return
     end
     local b = invites:bOf(src)
+    keep(src)
+    keep(b)
     notes[src] = nil
     local id = beginRun({
         by = 'menu', starter = src, b = b, rows = {}, startedAt = nowIso(),
@@ -252,6 +285,8 @@ local function invite(src, payload)
         return
     end
     notes[src] = nil
+    keep(src)
+    keep(p.target)
     TriggerClientEvent('aeterna_testkit:cl:invite', p.target, { seconds = inviteSeconds })
 end
 
@@ -275,7 +310,32 @@ local function say(line)
     print(line)
 end
 
+local function readGamename()
+    if type(AeternaCore) ~= 'table' or type(AeternaCore.env) ~= 'table'
+        or type(AeternaCore.env.gamename) ~= 'function' then
+        return ''
+    end
+    local ok, gn = pcall(AeternaCore.env.gamename)
+    if ok and type(gn) == 'string' then return gn end
+    return ''
+end
+
+local function readFramework()
+    local fwName = nil
+    if type(AeternaCore) == 'table' and type(AeternaCore.fw) == 'table'
+        and type(AeternaCore.fw.name) == 'function' then
+        local ok, n = pcall(AeternaCore.fw.name)
+        if ok and type(n) == 'string' then fwName = n end
+    end
+    local info = Report.frameworkInfo(fwName)
+    if info.name ~= 'standalone' then
+        info = Report.frameworkInfo(info.name, GetResourceMetadata(info.name, 'version', 0))
+    end
+    return info
+end
+
 local function finish(summary)
+    sweep()
     local run = current
     current = nil
     summary = type(summary) == 'table' and summary or {}
@@ -283,8 +343,12 @@ local function finish(summary)
     local env = run.env or {}
     local report = Report.build({
         runId = run.id, startedAt = run.startedAt, ms = summary.ms, by = run.by, playerB = run.b ~= nil,
-        destructive = summary.destructive, cancelled = summary.cancelled, kit = kit, rows = run.rows,
-        env = { fxserver = Report.parseBuild(GetConvar('version', '')), gameBuild = env.gameBuild, resolution = env.resolution },
+        destructive = summary.destructive, cancelled = summary.cancelled, timedOut = summary.timedOut,
+        kit = kit, rows = run.rows,
+        env = {
+            fxserver = Report.parseBuild(GetConvar('version', '')), gameBuild = env.gameBuild,
+            resolution = env.resolution, gamename = readGamename(), framework = readFramework(),
+        },
     })
     local json = Report.encode(report)
     local md = Report.markdown(report, t('testkit.report.footer'))
@@ -340,6 +404,7 @@ end)
 RegisterNetEvent('aeterna_testkit:sv:open', function()
     local src = tonumber(source)
     if not src or src <= 0 or not AeternaCore.rateLimit(src, 'aeterna_testkit:sv:open', 2, 1000) then return end
+    sweep()
     openFor(src)
 end)
 
@@ -348,6 +413,7 @@ RegisterNetEvent('aeterna_testkit:sv:inviteAnswer', function(payload)
     if not src or src <= 0 or not AeternaCore.rateLimit(src, 'aeterna_testkit:sv:inviteAnswer', 3, 10000) then return end
     local ok, _, p = AeternaCore.validate(payload, ANSWER_SCHEMA)
     if not ok then return end
+    sweep()
     local result, a = invites:answer(src, p.accept)
     if not result then return end
     if result == 'accepted' then
@@ -372,6 +438,7 @@ RegisterNetEvent('aeterna_testkit:sv:env', function(payload)
     local src = tonumber(source)
     if not src or src <= 0 or not AeternaCore.rateLimit(src, 'aeterna_testkit:sv:env', 2, 10000) then return end
     local ok, _, p = AeternaCore.validate(payload, Selftest.ENV_SCHEMA)
+    sweep()
     if not ok or not current or current.by ~= 'menu' or current.starter ~= src or current.env then return end
     current.env = { gameBuild = p.gameBuild, resolution = ('%dx%d'):format(p.w, p.h) }
 end)
@@ -382,6 +449,7 @@ AddEventHandler('aeterna_uikit:action', function(src, data)
     if inv and inv ~= 'aeterna_uikit' then return end
     src = tonumber(src)
     if not src or type(data) ~= 'table' or data.owner ~= RES then return end
+    sweep()
     local m = menus[src]
     if not m or m.panelId ~= data.panelId then return end
     local action = tostring(data.action or '')
@@ -434,17 +502,13 @@ end)
 
 AddEventHandler('playerDropped', function()
     local src = tonumber(source)
-    if not src then return end
-    menus[src], notes[src] = nil, nil
-    for _, pair in ipairs(invites:leave(src)) do
-        if pair.b ~= src then setRole(pair.b, 'none') end
-        if pair.a ~= src then refresh(pair.a) end
-    end
+    if src then drop(src) end
 end)
 
 CreateThread(function()
     while true do
         Wait(1000)
+        sweep()
         for _, gone in ipairs(invites:expire()) do
             notes[gone.a] = t('testkit.invite.declined')
             refresh(gone.a)
@@ -479,7 +543,7 @@ end
 -- there is no report yet.
 
 local function readSchema()
-    local raw = LoadResourceFile(RES, 'schema/report-1.schema.json')
+    local raw = LoadResourceFile(RES, 'schema/report-2.schema.json')
     if type(raw) ~= 'string' then return nil end
     local ok, schema = pcall(json.decode, raw)
     return ok and schema or nil

@@ -127,26 +127,36 @@ local function writeKvp(key, value)
     end
 end
 
-local function qbxStarted()
-    return type(GetResourceState) == 'function' and GetResourceState('qbx_core') == 'started'
+local function fwPlayer(src)
+    local fw = AeternaCore and AeternaCore.fw
+    if not fw or type(fw.player) ~= 'function' then return nil end
+    local ok, player = pcall(fw.player, src)
+    if ok and type(player) == 'table' then return player end
+    return nil
 end
 
--- `<who>`: nil while qbx_core runs and no character is loaded yet.
+local function fwName()
+    local fw = AeternaCore and AeternaCore.fw
+    if not fw or type(fw.name) ~= 'function' then return nil end
+    local ok, name = pcall(fw.name)
+    if ok and type(name) == 'string' then return name end
+    return nil
+end
+
+-- `<who>`: in standalone the bridge's citizenid is the license, so ignore it and keep the 0.2 `lic:` key.
+-- Otherwise a framework character keys by citizenid; nil while no character is loaded (never the license).
 local function whoOf(src)
-    local cid
-    if qbxStarted() then
-        local ok, player = pcall(function() return exports.qbx_core:GetPlayer(src) end)
-        if ok and type(player) == 'table' and type(player.PlayerData) == 'table' then
-            cid = player.PlayerData.citizenid
+    if fwName() == 'standalone' then
+        local license
+        if type(GetPlayerIdentifierByType) == 'function' then
+            local ok, id = pcall(GetPlayerIdentifierByType, src, 'license')
+            if ok then license = id end
         end
-        if type(cid) ~= 'string' or cid == '' then return nil end
+        return D.whoKey(nil, license)
     end
-    local license
-    if type(GetPlayerIdentifierByType) == 'function' then
-        local ok, id = pcall(GetPlayerIdentifierByType, src, 'license')
-        if ok then license = id end
-    end
-    return D.whoKey(cid, license)
+    local player = fwPlayer(src)
+    if not player then return nil end
+    return D.whoKey(player.citizenid, nil)
 end
 
 local function activeOf(p)
@@ -363,7 +373,11 @@ local function askGate(src, onDone)
         onDone(true)
         return
     end
+    local hasSession = type(AeternaCore.session) == 'function'
+    local session = hasSession and AeternaCore.session(src)
     local checkId = openingMgr:createCheck(src, function(target, allowed, reason, devices)
+        -- the server id may belong to another connection by now
+        if hasSession and not AeternaCore.sessionValid(target, session) then return end
         if items then
             if allowed and devices then
                 applyDevices(target, devices)
@@ -1310,14 +1324,20 @@ AddEventHandler('onResourceStop', function(resName)
     end
 end)
 
--- qbx_core character logout: save under the old character key and forget it (the next request loads the next one).
-AddEventHandler('QBCore:Server:OnPlayerUnload', function(src)
+-- framework character unload: save under the old character key and forget it (the next request loads the next one).
+local function dropCharacter(src)
     local numSrc = tonumber(src or source)
     if numSrc then
         closeServerSide(numSrc)
         unloadPlayer(numSrc)
         TriggerClientEvent('aeterna_phonekit:cl:battery', numSrc, { none = true })
     end
+end
+AddEventHandler('aeterna_core:fw:playerUnloaded', dropCharacter)
+
+-- Another character loaded, maybe without an unload: drop a cached entry so the next request loads this one.
+AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
+    if players[tonumber(src)] then dropCharacter(src) end
 end)
 
 AddEventHandler('playerDropped', function()
@@ -1326,6 +1346,7 @@ AddEventHandler('playerDropped', function()
         playerScreens[src] = nil
         rings:stop(src, nil)
         unloadPlayer(src)
+        openingMgr:cancel(src)
         badgeMgr:removePlayer(src)
     end
 end)

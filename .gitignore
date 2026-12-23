@@ -14,3 +14,6 @@ dist/
 /packages/camera/photos/*
 !/packages/camera/photos/README.txt
 /packages/testkit/reports/latest.*
+
+# Upstream framework source, read at test time only (GPL; never committed)
+tools/fw-upstream/.cache/

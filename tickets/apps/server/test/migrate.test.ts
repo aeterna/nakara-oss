@@ -24,12 +24,20 @@ const EXPECTED_TABLES = [
   'data_requests',
   'audit_log',
   'sessions',
+  'gate_settings',
+  'gate_applications',
+  'gate_link_codes',
+  'gate_consents',
+  'pulse_settings',
+  'pulse_events',
+  'pulse_players',
+  'sla_settings',
 ] as const;
 
 describe('migrate acceptance tests', () => {
   const migrationsFolder = fileURLToPath(new URL('../../../packages/db/migrations', import.meta.url));
 
-  it('(m1) all 18 tables exist after migrating with pglite, and migrating twice is a no-op', async () => {
+  it('(m1) all 26 tables exist after migrating with pglite, and migrating twice is a no-op', async () => {
     const client = new PGlite();
     const db = drizzle(client);
 
@@ -42,7 +50,7 @@ describe('migrate acceptance tests', () => {
       expect(preTables).not.toContain(table);
     }
 
-    // First migration run: creates all 18 tables
+    // First migration run: creates all 26 tables
     await migrate(db, { migrationsFolder });
 
     const postCheck = await client.query<{ table_name: string }>(
@@ -50,7 +58,7 @@ describe('migrate acceptance tests', () => {
     );
     const postTables = postCheck.rows.map((r) => r.table_name);
 
-    expect(postTables.length).toBeGreaterThanOrEqual(18);
+    expect(postTables.length).toBeGreaterThanOrEqual(26);
     for (const table of EXPECTED_TABLES) {
       expect(postTables, `table ${table} must exist after migration`).toContain(table);
     }
@@ -71,7 +79,7 @@ describe('migrate acceptance tests', () => {
 
     expect(migrationCountAfterSecond).toBe(migrationCountAfterFirst);
 
-    // Verify all 18 tables are still present and intact
+    // Verify all 26 tables are still present and intact
     const finalCheck = await client.query<{ table_name: string }>(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public';"
     );

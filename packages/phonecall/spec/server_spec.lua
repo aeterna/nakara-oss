@@ -1,5 +1,6 @@
 -- spec/server_spec.lua -- loads the real server scripts of aeterna_phonecall against the devkit harness with a
--- fake aeterna_phonekit and fake voice natives: tiles, a text from A to B, and a call from A to B on Enhanced.
+-- fake aeterna_phonekit, a fake AeternaCore.fw player and fake voice natives: tiles, a text from A to B, and a
+-- call from A to B on Enhanced.
 
 local natives = require('helpers.natives')
 local resource = require('helpers.resource')
@@ -7,7 +8,8 @@ local resource = require('helpers.resource')
 local HERE = debug.getinfo(1, 'S').source:match('^@(.*)/[^/]*$') or '.'
 local DIR = HERE .. '/..'
 
--- opts = { qbx = true, createResult = n, ringError = 'busy', mayWrite = boolean, noLicense = { [src] = true } }
+-- opts = { fw = true, fwName = 'qbx'|'standalone', createResult = n, ringError = 'busy', mayWrite = boolean,
+--          noLicense = { [src] = true } }
 local function boot(gamename, pmaStarted, opts)
     local o = opts or {}
     natives.reset({
@@ -19,7 +21,6 @@ local function boot(gamename, pmaStarted, opts)
         badges = {}, updates = {}, stopped = {} }
     natives.stub('GetResourceState', function(name)
         if name == 'pma-voice' and pmaStarted then return 'started' end
-        if name == 'qbx_core' and o.qbx then return 'started' end
         if name == 'aeterna_phonekit' or name == 'aeterna_core' then return 'started' end
         return 'missing'
     end)
@@ -28,6 +29,15 @@ local function boot(gamename, pmaStarted, opts)
         return 'license:' .. tostring(src)
     end)
     natives.stub('IsPlayerAceAllowed', function() return false end)
+    local sessions = { [1] = 's1', [2] = 's2' }
+    natives.stub_export('aeterna_core', 'env_edition', function()
+        return gamename == 'gta5enhanced' and 'enhanced' or 'legacy'
+    end)
+    natives.stub_export('aeterna_core', 'env_voice', function()
+        return o.voice or (gamename == 'gta5enhanced' and 'channels') or (pmaStarted and 'pma') or 'none'
+    end)
+    natives.stub_export('aeterna_core', 'session', function(src) return sessions[src] end)
+    natives.stub_export('aeterna_core', 'session_valid', function(src, s) return sessions[src] == s end)
     local invoker = { name = 'aeterna_core' } -- core's local events come from aeterna_core unless a test says otherwise
     natives.stub('GetInvokingResource', function() return invoker.name end)
     local commands = {}
@@ -44,8 +54,13 @@ local function boot(gamename, pmaStarted, opts)
     natives.stub('DeleteVoiceChannel', function(ch) voice.delete[#voice.delete + 1] = ch end)
     local pmaCalls = {}
     natives.stub_export('pma-voice', 'setPlayerCall', function(src, ch) pmaCalls[#pmaCalls + 1] = { src, ch } end)
-    natives.stub_export('qbx_core', 'GetPlayer', function(src)
-        return { PlayerData = { citizenid = 'CID' .. tostring(src), source = src } }
+    natives.stub_export('aeterna_core', 'fw_player', function(src)
+        if not o.fw then return nil end
+        return { src = src, citizenid = 'CID' .. tostring(src) }
+    end)
+    natives.stub_export('aeterna_core', 'fw_name', function()
+        if o.fwNameError then error('fw_name failed') end
+        return o.fwName or (o.fw and 'qbx' or 'standalone')
     end)
     natives.stub_export('aeterna_phonekit', 'addTile', function(app) kit.tiles[app.id] = app return true end)
     natives.stub_export('aeterna_phonekit', 'showApp', function(src, id, spec)
@@ -97,7 +112,8 @@ local function boot(gamename, pmaStarted, opts)
     })
     natives.advance(0)
     return { res = res, commands = commands, kit = kit, voice = voice, pmaCalls = pmaCalls, selftests = selftests,
-        reports = reports, mayWriteCalls = mayWriteCalls, invoker = invoker }
+        reports = reports, mayWriteCalls = mayWriteCalls, invoker = invoker,
+        sessions = sessions }
 end
 
 local function as(src, name, ...)
@@ -252,6 +268,35 @@ describe('aeterna_phonecall server', function()
         assert.are.equal('unavailable', ev.args[1].reason)
     end)
 
+    it('chooses the voice backend from env.voice', function()
+        local opts = { voice = 'channels' }
+        local w = boot('gta5', true, opts)
+        local numB = callB(w)
+        act(2, 'ring_1', '__answer')
+        assert.are.equal(1, w.voice.create)
+        natives.fire_net('aeterna_phonecall:sv:hangup', 1)
+        opts.voice = 'pma'
+        natives.advance(10000)
+        local _, homeId = lastSpec(w.kit, 1, 'phone')
+        act(1, homeId, 'call', { number = numB })
+        act(2, 'ring_2', '__answer')
+        assert.are.equal(1, w.voice.create)
+        assert.are.equal(2, #w.pmaCalls)
+    end)
+
+    it('has no voice and warns once when core has no env', function()
+        local w = boot('gta5enhanced', true)
+        local warns = {}
+        local core = _G.AeternaCore
+        core.env = nil
+        core.log.warn = function(msg) warns[#warns + 1] = msg end
+        callB(w)
+        openApp(1, 'phone')
+        assert.are.equal(0, #w.kit.rings)
+        assert.are.equal(1, #warns)
+        assert.is_truthy(warns[1]:find('update aeterna_core', 1, true))
+    end)
+
     it('server self-tests report pass, mock (restored) or skip', function()
         local w = boot('gta5enhanced')
         for _, n in ipairs({ 'number_format', 'number_unique', 'sms_store_cap', 'sms_rate_limit', 'voice_detect',
@@ -337,16 +382,61 @@ describe('aeterna_phonecall server', function()
             assert.are.same({ 3 }, w.voice.delete)
         end)
 
-        it('qbx: PlayerLoaded keys the character by citizenid; OnPlayerUnload ends a call dropped', function()
-            local w = boot('gta5enhanced', false, { qbx = true })
-            natives.fire('QBCore:Server:PlayerLoaded', { PlayerData = { source = 1, citizenid = 'CID1' } })
-            natives.fire('QBCore:Server:PlayerLoaded', { PlayerData = { source = 2, citizenid = 'CID2' } })
+        it('fw: playerLoaded keys the character by citizenid; playerUnloaded ends a call dropped', function()
+            local w = boot('gta5enhanced', false, { fw = true })
+            natives.fire('aeterna_core:fw:playerLoaded', 1)
+            natives.fire('aeterna_core:fw:playerLoaded', 2)
             callB(w)
             assert.is_truthy(natives.get_kvp('aeterna_phonecall:number:v1:cid:CID2'))
             assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC2))
             act(2, 'ring_1', '__answer')
-            natives.fire('QBCore:Server:OnPlayerUnload', 2)
+            natives.fire('aeterna_core:fw:playerUnloaded', 2)
             assert.are.equal('dropped', stateTo(1).reason)
+        end)
+
+        it('a framework player with no character has no key and stores nothing', function()
+            local w = boot('gta5enhanced', false, { fwName = 'qbx' })
+            natives.fire('aeterna_phonekit:app', 1, { owner = 'aeterna_phonecall', id = 'phone' })
+            assert.is_nil(w.res.exports.getNumber(1))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC1))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:cid:CID1'))
+            assert.are.equal(0, #w.kit.shown)
+        end)
+
+        it('a failing framework name check is not standalone', function()
+            local w = boot('gta5enhanced', false, { fwNameError = true })
+            natives.fire('aeterna_phonekit:app', 1, { owner = 'aeterna_phonecall', id = 'phone' })
+            assert.is_nil(w.res.exports.getNumber(1))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC1))
+            assert.are.equal(0, #w.kit.shown)
+        end)
+
+        it('standalone falls back to the license key', function()
+            local w = boot('gta5enhanced', false, { fwName = 'standalone' })
+            natives.fire('aeterna_phonekit:app', 1, { owner = 'aeterna_phonecall', id = 'phone' })
+            assert.is_truthy(w.res.exports.getNumber(1))
+            assert.is_truthy(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC1))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:cid:CID1'))
+        end)
+
+        it('a loaded framework character keys by citizenid, not the license', function()
+            local w = boot('gta5enhanced', false, { fw = true, fwName = 'qbx' })
+            natives.fire('aeterna_phonekit:app', 1, { owner = 'aeterna_phonecall', id = 'phone' })
+            assert.is_truthy(natives.get_kvp('aeterna_phonecall:number:v1:cid:CID1'))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC1))
+        end)
+
+        it('standalone ignores the bridge citizenid, and qbx without a character has no key', function()
+            local standalone = boot('gta5enhanced', false, { fw = true, fwName = 'standalone' })
+            natives.fire('aeterna_phonekit:app', 1, { owner = 'aeterna_phonecall', id = 'phone' })
+            assert.is_truthy(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC1))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:cid:CID1'))
+
+            local nochar = boot('gta5enhanced', false, { fwName = 'qbx' })
+            natives.fire('aeterna_phonekit:app', 1, { owner = 'aeterna_phonecall', id = 'phone' })
+            assert.is_nil(nochar.res.exports.getNumber(1))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:cid:CID1'))
+            assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC1))
         end)
 
         it('sms_ab: A and B come from selftestStarted; the write waits for mayWrite', function()
@@ -410,6 +500,15 @@ describe('aeterna_phonecall server', function()
             natives.advance(600)
             assert.are.equal('st-nosession', stateTo(1).callId)
             assert.is_nil(natives.get_kvp('aeterna_phonecall:number:v1:' .. LIC1))
+        end)
+
+        it('a self-test pair does nothing once a player is another session', function()
+            local w = boot('gta5enhanced', false, { mayWrite = true })
+            natives.fire('aeterna_core:selftestStarted', 'r1', 'aeterna_phonecall.sms_ab', { a = 1, b = 2 })
+            w.sessions[2] = 'other'
+            natives.advance(600)
+            assert.are.equal(0, #w.mayWriteCalls)
+            assert.are.equal(0, #w.kit.notified)
         end)
 
         it('sms_ab assigns numbers only after mayWrite', function()

@@ -46,6 +46,7 @@
     <p class="kicker">MIT · Qbox · ox_lib</p>
     <h1>AETERNA Starter Kit</h1>
     <p class="lede">ชุดพื้นฐาน 12 ตัวสำหรับเปิดเซิร์ฟ FiveM ของคุณเอง ใช้ตัวเดียวหรือทั้งชุดก็ได้ 0.2 เพิ่มมาอีก 5 ตัว (<a href="#v02">ดูด้านล่าง</a>)</p>
+    <div class="cta"><a class="btn btn-p" href="https://github.com/aeterna/nakara-oss/releases/download/aeterna-starter-kit%400.2.0/aeterna-starter-kit-0.2.0.zip">ดาวน์โหลด Starter Kit 0.2.0</a><a class="btn btn-s" href="#install">วิธีติดตั้ง</a></div>
     <div class="prose">
       <h2>มีอะไรบ้าง</h2>
       <ul>
@@ -57,6 +58,35 @@
         <li><strong>aeterna_phonekit:</strong> โทรศัพท์พร้อมแอปในตัว 4 แอป และ API สำหรับเพิ่มแอปเอง</li>
         <li><strong>aeterna_invkit:</strong> stash ส่วนตัวและการใช้ไอเทมแบบมีเวลา บน ox_inventory</li>
       </ul>
+      <h2 id="v04-pilot">Starter Kit 0.4 · pilot</h2>
+      <div class="callout"><p><strong>Pilot (pre-release)</strong> 0.4 ใช้ได้กับ Qbox และ ESX ทั้งบน FiveM Legacy และ Enhanced (ESX บน Enhanced ต้องรอ ESX รุ่นที่รันบน Lua 5.5) รวม 17 แพ็กเกจ ทดสอบบนเซิร์ฟจริงจากคอนโซลแล้ว แต่ยังไม่ได้ทดสอบกับผู้เล่นจริง ตัวดาวน์โหลดหลักของหน้านี้ยังเป็น 0.2</p></div>
+      <p>ดาวน์โหลด <a href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.4.0-pilot.1">aeterna-starter-kit 0.4.0-pilot.1</a> หรือลงด้วย <a href="https://github.com/aeterna/nakara-oss/tree/main/recipes">txAdmin recipe</a> · <a href="https://github.com/aeterna/nakara-oss/tree/main/docs/guides/packages">คู่มือแยกแพ็กเกจ (15 ตัว)</a> · ถ้าใช้ 0.3 อยู่ อ่าน <a href="https://github.com/aeterna/nakara-oss/blob/main/kits/starter/CHANGELOG.md">สิ่งที่ต้องรู้ก่อนอัปเดต</a> ก่อน</p>
+      <p>แจ้งปัญหาด้วยแบบฟอร์ม <a href="https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml">Pilot bug</a> ส่วนช่องโหว่แจ้งผ่าน <a href="https://github.com/aeterna/nakara-oss/blob/main/SECURITY.md">SECURITY.md</a> เท่านั้น ห้ามเปิด issue สาธารณะ</p>
+      <h3 id="support">ทดสอบอะไรแล้วบ้าง</h3>
+      <p>ตารางนี้สร้างจากรายงานทดสอบของแต่ละเวอร์ชัน รายละเอียดเต็มอยู่ใน <a href="https://github.com/aeterna/nakara-oss/blob/main/kits/starter/README.md#pilot">README ของชุด</a></p>
+      <!-- kit-evidence:start -->
+      <div class="table-scroll"><table class="kit-support">
+        <tr><th>แพ็กเกจ</th><th>Qbox · Enhanced</th><th>ESX · Enhanced</th><th>Qbox · Legacy</th><th>ESX · Legacy</th></tr>
+        <tr><td><code>aeterna_core</code> 0.4.0-pilot.1</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 2 ข้อ</span><br><span class="part">บางส่วนยังไม่ทดสอบ</span></td><td>รออัปสตรีม</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 2 ข้อ</span><br><span class="part">บางส่วนยังไม่ทดสอบ</span></td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 2 ข้อ</span><br><span class="part">บางส่วนยังไม่ทดสอบ</span></td></tr>
+        <tr><td><code>aeterna_uikit</code> 0.4.0-pilot.1</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 6 ข้อ</span></td><td>รออัปสตรีม</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 6 ข้อ</span></td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 6 ข้อ</span></td></tr>
+        <tr><td><code>aeterna_notify</code> 0.4.0-pilot.1</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 7 ข้อ</span></td><td>รออัปสตรีม</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 7 ข้อ</span></td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 7 ข้อ</span></td></tr>
+        <tr><td><code>aeterna_layout</code> 0.4.0-pilot.1</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 6 ข้อ</span></td><td>รออัปสตรีม</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 6 ข้อ</span></td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 6 ข้อ</span></td></tr>
+        <tr><td><code>aeterna_hudkit</code> 0.4.0-pilot.1</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 6 ข้อ</span></td><td>รออัปสตรีม</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 6 ข้อ</span></td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 6 ข้อ</span></td></tr>
+        <tr><td><code>aeterna_phonekit</code> 0.4.0-pilot.1</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 22 ข้อ</span></td><td>รออัปสตรีม</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 22 ข้อ</span></td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 22 ข้อ</span></td></tr>
+        <tr><td><code>aeterna_invkit</code> 0.4.0-pilot.1</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 7 ข้อ</span></td><td>รออัปสตรีม</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 7 ข้อ</span></td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 7 ข้อ</span></td></tr>
+        <tr><td><code>aeterna_radial</code> 0.4.0-pilot.1</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 4 ข้อ</span></td><td>รออัปสตรีม</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 4 ข้อ</span></td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 4 ข้อ</span></td></tr>
+        <tr><td><code>aeterna_phonecall</code> 0.4.0-pilot.1</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 6 ข้อ</span></td><td>รออัปสตรีม</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 7 ข้อ</span></td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 7 ข้อ</span></td></tr>
+        <tr><td><code>aeterna_camera</code> 0.4.0-pilot.1</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 5 ข้อ</span></td><td>รออัปสตรีม</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 5 ข้อ</span></td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 5 ข้อ</span></td></tr>
+        <tr><td><code>aeterna_loading</code> 0.4.0-pilot.1</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 2 ข้อ</span></td><td>รออัปสตรีม</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 2 ข้อ</span></td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 2 ข้อ</span></td></tr>
+        <tr><td><code>aeterna_firsthour</code> 0.2.0-pilot.1</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 3 ข้อ</span><br><span class="part">บางส่วนยังไม่ทดสอบ</span></td><td>รออัปสตรีม</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 3 ข้อ</span><br><span class="part">บางส่วนยังไม่ทดสอบ</span></td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 3 ข้อ</span><br><span class="part">บางส่วนยังไม่ทดสอบ</span></td></tr>
+        <tr><td><code>aeterna_guard</code> 0.2.1</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 2 ข้อ</span></td><td>รออัปสตรีม</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 2 ข้อ</span></td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 2 ข้อ</span></td></tr>
+        <tr><td><code>aeterna_thai</code> 0.1.0-pilot.2</td><td><span class="st st-ok">ทดสอบจากคอนโซล</span></td><td>รออัปสตรีม</td><td><span class="st st-ok">ทดสอบจากคอนโซล</span></td><td><span class="st st-ok">ทดสอบจากคอนโซล</span></td></tr>
+        <tr><td><code>aeterna_testkit</code> 0.4.0-pilot.1</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 4 ข้อ</span></td><td>รออัปสตรีม</td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 4 ข้อ</span></td><td><span class="st st-warn">ทดสอบจากคอนโซล</span><br><span class="part">ไม่ได้รัน 4 ข้อ</span></td></tr>
+        <tr><td><code>aeterna_gate</code> 0.1.0-pilot.2</td><td>ยังไม่ทดสอบ</td><td>รออัปสตรีม</td><td>ยังไม่ทดสอบ</td><td>ยังไม่ทดสอบ</td></tr>
+        <tr><td><code>aeterna_pulse</code> 0.1.0-pilot.2</td><td>ยังไม่ทดสอบ</td><td>รออัปสตรีม</td><td>ยังไม่ทดสอบ</td><td>ยังไม่ทดสอบ</td></tr>
+      </table></div>
+      <p><small>ทดสอบบน Qbox · Enhanced: qbx_core 1.24.1, b180, 2026-12-22; Qbox · Legacy: qbx_core 1.24.1, b38435, 2026-12-22; ESX · Legacy: es_extended 1.16.3, b38435, 2026-12-22</small></p>
+      <!-- kit-evidence:end -->
       <h2 id="v02">มาใน 0.2</h2>
       <p>0.2 ขึ้นแพ็กเกจเดิม 7 ตัวเป็น 0.2.0 และเพิ่มแพ็กเกจใหม่ 5 ตัวที่ 0.1.0 รวมเป็น 12 ตัว ทดสอบกับผู้เล่นหนึ่งคนบน FXServer Enhanced b177 ส่วนที่ต้องใช้ผู้เล่นสองคน (ข้อความ การโทร สายไม่ว่าง และการ์ดผู้เล่น B ของเมนูทดสอบ) ยังไม่ได้ตรวจบนเซิร์ฟจริง</p>
       <h3 id="radial">aeterna_radial · เมนูวงกลม</h3>
@@ -71,7 +101,7 @@
       <p>แอปกล้อง (กล้องหน้า กล้องหลัง ปุ่มถ่าย) และแกลเลอรีในโทรศัพท์ ถ่ายรูปเมื่อเปิด <code>screenshot-basic</code> รูปเก็บบนดิสก์ของเซิร์ฟคุณในโฟลเดอร์ของ resource เอง ชุดไม่อัปโหลดรูปไปที่ไหน ถ้าอยากส่งต่อ ให้ resource ของคุณฟัง event <code>aeterna_camera:saved</code></p>
       <h3 id="presets">ธีมสำเร็จรูป 3 แบบ</h3>
       <p>0.2 เพิ่มธีม <code>asphalt</code> (ค่าเริ่มต้น) <code>paper</code> (สว่าง) และ <code>night-market</code> (มืด สีส้ม) เลือกด้วย <code>setr aeterna_theme_preset</code> <a href="theme/">ลองกดเปลี่ยนธีมดู</a></p>
-      <h2>ติดตั้ง</h2>
+      <h2 id="install">ติดตั้ง</h2>
       <p>ดาวน์โหลด <code>aeterna-starter-kit-0.2.0.zip</code> แล้วแตกลง <code>resources/</code> จะได้โฟลเดอร์ <code>resources/[aeterna_kit]/</code> ที่มี resource ทั้ง 12 ตัวกับ <code>resources.cfg</code> ใส่เนื้อหาของมันต่อจาก framework ในไฟล์ server.cfg หรือโหลดทีละแพ็กเกจแล้วแตกลง <code>resources/[aeterna_kit]/</code> ตัวอย่างบรรทัดที่ต้องมี:</p>
       <pre><code># server.cfg
 setr aeterna_locale "th"
@@ -97,9 +127,17 @@ ensure aeterna_testkit</code></pre>
     </div>
   </article>
 
+  <nav class="next" aria-label="ไปต่อ">
+    <a href="https://github.com/aeterna/nakara-oss/releases"><b>ติดตาม release</b><span>กด Watch → Custom → Releases บน GitHub แล้วรู้เมื่อมีเวอร์ชันใหม่</span></a>
+    <a href="../free/#support"><b>ขอความช่วยเหลือ</b><span>ของฟรียังฟรีเสมอ · ถามได้ที่ไหน และเราตอบแค่ไหน</span></a>
+    <a href="https://nakara-city.com/"><b>ทีมนี้คือใคร</b><span>ทีม dev ของ Nakara City ใช้ของชุดนี้ในเมืองของตัวเอง</span></a>
+  </nav>
+
   <footer>
     <span>MIT · สร้างโดยทีม Nakara City</span>
     <span><a href="https://github.com/aeterna/nakara-oss">GitHub</a> · อัปเดต {{site.date}}</span>
+    <span>อยากได้ระบบเฉพาะสำหรับเซิร์ฟของคุณ? → <a href="https://aeterna.github.io/works/?ref=nakara-oss">AETERNA Works</a></span>
+    <span>ให้ผู้เล่นตรวจเครื่องตัวเองก่อนเข้าเซิร์ฟ → <a href="https://aeterna.github.io/aeterna-rongroi/">Rongroi โปรแกรมเช็คโปร FiveM ฟรี</a></span>
   </footer>
 </main>
 </body>

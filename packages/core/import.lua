@@ -673,7 +673,12 @@ function AeternaCore.can(src, action)
     if numSrc == nil or numSrc < 0 then
         return false
     end
-    return AeternaCore.yes(IsPlayerAceAllowed(src, action))
+    -- IsPlayerAceAllowed throws on FXServer when src is not a connected player; an unconnected id has no ACE.
+    local ok, allowed = pcall(IsPlayerAceAllowed, src, action)
+    if not ok then
+        return false
+    end
+    return AeternaCore.yes(allowed)
 end
 
 --------------------------------------------------------------------------------
@@ -891,6 +896,55 @@ function AeternaCore.themeMessage()
     local okH, href = pcall(function() return exports.aeterna_core:themeHref() end)
     local okP, preset = pcall(function() return exports.aeterna_core:themePreset() end)
     return { type = 'aeterna:theme', href = okH and href or nil, preset = okP and preset or 'asphalt' }
+end
+
+-- Framework bridge (server only): thin wrappers over aeterna_core's exports, multi-value returns kept.
+if IsDuplicityVersion() then
+    AeternaCore.fw = {
+        name = function() return exports.aeterna_core:fw_name() end,
+        player = function(src) return exports.aeterna_core:fw_player(src) end,
+        ready = function(src) return exports.aeterna_core:fw_ready(src) end,
+        money = {
+            get = function(src, account) return exports.aeterna_core:fw_money_get(src, account) end,
+            add = function(src, account, amount, reason) return exports.aeterna_core:fw_money_add(src, account, amount, reason) end,
+            remove = function(src, account, amount, reason) return exports.aeterna_core:fw_money_remove(src, account, amount, reason) end,
+        },
+        item = {
+            count = function(src, name) return exports.aeterna_core:fw_item_count(src, name) end,
+            add = function(src, name, count, metadata) return exports.aeterna_core:fw_item_add(src, name, count, metadata) end,
+            remove = function(src, name, count) return exports.aeterna_core:fw_item_remove(src, name, count) end,
+        },
+    }
+
+    -- Environment & connection session (server only): thin wrappers over aeterna_core's exports.
+    AeternaCore.env = {
+        edition = function()
+            local ok, val = pcall(function() return exports.aeterna_core:env_edition() end)
+            if ok and type(val) == 'string' then return val end
+            return 'unknown'
+        end,
+        gamename = function()
+            local ok, val = pcall(function() return exports.aeterna_core:env_gamename() end)
+            if ok and type(val) == 'string' then return val end
+            return ''
+        end,
+        voice = function()
+            local ok, val = pcall(function() return exports.aeterna_core:env_voice() end)
+            if ok and type(val) == 'string' then return val end
+            return 'none'
+        end,
+    }
+
+    function AeternaCore.session(src)
+        local ok, val = pcall(function() return exports.aeterna_core:session(src) end)
+        if ok and type(val) == 'string' then return val end
+        return nil
+    end
+
+    function AeternaCore.sessionValid(src, sess)
+        local ok, val = pcall(function() return exports.aeterna_core:session_valid(src, sess) end)
+        return ok and val == true
+    end
 end
 
 return AeternaCore

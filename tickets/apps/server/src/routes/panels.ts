@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { and, eq, asc, inArray } from 'drizzle-orm';
-import { panels, categories, inGuild, type TicketsDb } from '@nakara-tickets/db';
+import { panels, categories, inGuild, writeAudit, type TicketsDb } from '@nakara-tickets/db';
 import { buildPanelMessage } from '../panel-message.js';
 
 const snowflakeRegex = /^[0-9]{17,20}$/;
@@ -182,6 +182,13 @@ export default async function (app: FastifyInstance) {
         })
         .returning();
 
+      await writeAudit(db, {
+        guildId: req.guildId,
+        actorId: req.user.id,
+        kind: 'panel.create',
+        target: created.id,
+      });
+
       return reply.code(201).send(toApiPanel(created));
     }
   );
@@ -280,6 +287,24 @@ export default async function (app: FastifyInstance) {
         .where(and(eq(panels.id, panelId), inGuild(panels, req.guildId)))
         .returning();
 
+      const changedFields: string[] = [];
+      if (input.channelId !== panelRow.channel_id) changedFields.push('channelId');
+      if (JSON.stringify(input.embed) !== JSON.stringify(panelRow.embed ?? null)) {
+        changedFields.push('embed');
+      }
+      if (input.kind !== panelRow.kind) changedFields.push('kind');
+      if (JSON.stringify(input.buttons) !== JSON.stringify(panelRow.buttons ?? null)) {
+        changedFields.push('buttons');
+      }
+
+      await writeAudit(db, {
+        guildId: req.guildId,
+        actorId: req.user.id,
+        kind: 'panel.update',
+        target: panelId,
+        detail: { fields: changedFields },
+      });
+
       return reply.send(toApiPanel(updated));
     }
   );
@@ -320,6 +345,13 @@ export default async function (app: FastifyInstance) {
       await db
         .delete(panels)
         .where(and(eq(panels.id, panelId), inGuild(panels, req.guildId)));
+
+      await writeAudit(db, {
+        guildId: req.guildId,
+        actorId: req.user.id,
+        kind: 'panel.delete',
+        target: panelId,
+      });
 
       return reply.code(204).send();
     }
@@ -409,16 +441,27 @@ export default async function (app: FastifyInstance) {
       }
 
       const newMsgId = sentMsg?.id ?? sentMsg?.message_id ?? currentMessageId;
+      let result: ReturnType<typeof toApiPanel>;
       if (newMsgId && newMsgId !== panelRow.message_id) {
         const [updated] = await db
           .update(panels)
           .set({ message_id: newMsgId })
           .where(and(eq(panels.id, panelId), inGuild(panels, req.guildId)))
           .returning();
-        return reply.send(toApiPanel(updated));
+        result = toApiPanel(updated);
+      } else {
+        result = toApiPanel({ ...panelRow, message_id: newMsgId });
       }
 
-      return reply.send(toApiPanel({ ...panelRow, message_id: newMsgId }));
+      await writeAudit(db, {
+        guildId: req.guildId,
+        actorId: req.user.id,
+        kind: 'panel.send',
+        target: panelId,
+        detail: { channelId: panelRow.channel_id },
+      });
+
+      return reply.send(result);
     }
   );
 }

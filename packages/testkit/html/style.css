@@ -57,6 +57,12 @@ body {
     color: var(--text-3);
 }
 
+.eye-watch {
+    margin-top: 8px !important;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+}
+
 .eye-actions {
     display: flex;
     gap: 8px;
@@ -99,6 +105,106 @@ body {
 .btn-secondary:hover,
 .btn-danger:hover {
     border-color: var(--track);
+}
+
+/* Review card: centred, 480 px, one scrolling row per look, eight rows visible at most. */
+.review {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 480px;
+    max-height: 80vh;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    padding: var(--pad);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-l);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+    animation: review-enter var(--enter) var(--ease);
+}
+
+.review-title,
+.review-body,
+.review-head,
+.review-expect {
+    margin: 0;
+}
+
+.review-title {
+    font-size: var(--fs-4);
+    font-weight: 600;
+}
+
+.review-body {
+    margin-top: 6px !important;
+    color: var(--text-2);
+}
+
+.review-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    list-style: none;
+    margin: var(--pad) 0 0;
+    padding: 0;
+    max-height: calc(8 * 64px);
+    overflow-y: auto;
+}
+
+.review-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-height: 64px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+}
+
+.review-row:first-child {
+    border-top: 0;
+}
+
+.review-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.review-head {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.review-suite {
+    color: var(--text-3);
+    font-size: var(--fs-2);
+}
+
+.review-ask {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.review-expect {
+    margin-top: 4px !important;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+}
+
+.review-state {
+    flex: 0 0 120px;
+}
+
+.review-actions {
+    display: flex;
+    margin-top: var(--pad);
+}
+
+.review-actions .btn {
+    width: 100%;
 }
 
 /* Now-testing strip: one line in the eye card's spot; it ignores the mouse so the game keeps it. */
@@ -144,8 +250,20 @@ body {
     }
 }
 
+@keyframes review-enter {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -50%) translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .eye {
+    .eye,
+    .review {
         animation: none;
     }
 }

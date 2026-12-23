@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { writeAudit } from '@nakara-tickets/db';
 import { deleteUserData, exportGuild } from '../privacy.js';
 
 export default async function (app: FastifyInstance) {
@@ -52,6 +53,14 @@ export default async function (app: FastifyInstance) {
       }
 
       const exportedData = await exportGuild(db, dataKey, guildId);
+
+      await writeAudit(db, {
+        guildId,
+        actorId: req.user.id,
+        kind: 'guild.export',
+        target: guildId,
+        detail: null,
+      });
 
       return reply
         .header('Content-Disposition', `attachment; filename="nakara-tickets-${guildId}.json"`)

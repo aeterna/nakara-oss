@@ -1,4 +1,4 @@
--- Isolated adapter for optional external resources (ox_inventory and qbx_core).
+-- Isolated adapter for the optional ox_inventory resource; player identity comes from AeternaCore.fw.
 -- Every ox_inventory export listed in docs/specs/aeterna_invkit.md lives here so signatures
 -- stay in one module and are called only when GetResourceState reports 'started'.
 
@@ -29,8 +29,27 @@ function A.isOxStarted()
     return type(GetResourceState) == 'function' and GetResourceState('ox_inventory') == 'started'
 end
 
-function A.isQbxStarted()
-    return type(GetResourceState) == 'function' and GetResourceState('qbx_core') == 'started'
+local function fwPlayer(src)
+    local fw = AeternaCore and AeternaCore.fw
+    if not fw or type(fw.player) ~= 'function' then return nil end
+    local ok, player = pcall(fw.player, src)
+    if ok and type(player) == 'table' then return player end
+    return nil
+end
+
+--- This connection's session id, or nil with an older aeterna_core.
+function A.session(src)
+    if not AeternaCore or type(AeternaCore.session) ~= 'function' then return nil end
+    local ok, value = pcall(AeternaCore.session, src)
+    if ok and type(value) == 'string' and value ~= '' then return value end
+    return nil
+end
+
+--- false when `src` no longer is the connection `session` was read from. A nil session behaves as before.
+function A.sameSession(src, session)
+    if session == nil then return true end
+    local ok, valid = pcall(AeternaCore.sessionValid, src, session)
+    return ok and valid == true
 end
 
 function A.ensureOxStarted()
@@ -57,24 +76,21 @@ end
 function A.getPlayerIdentifiers(src)
     local citizenid = nil
     local license = nil
-    local qbxStarted = A.isQbxStarted()
+    local player = fwPlayer(src)
+    local fw = AeternaCore and AeternaCore.fw
+    local standalone = false
+    if fw and type(fw.name) == 'function' then
+        local okName, name = pcall(fw.name)
+        standalone = okName and name == 'standalone'
+    end
 
-    if qbxStarted then
-        local ok, player = pcall(function()
-            return exports.qbx_core:GetPlayer(src)
-        end)
-        if ok and type(player) == 'table' then
-            local pdata = player.PlayerData
-            if type(pdata) == 'table' then
-                if type(pdata.citizenid) == 'string' and pdata.citizenid ~= '' then
-                    citizenid = pdata.citizenid
-                end
-                if type(pdata.license) == 'string' and pdata.license ~= '' then
-                    license = pdata.license
-                end
-            elseif type(player.citizenid) == 'string' and player.citizenid ~= '' then
-                citizenid = player.citizenid
-            end
+    if player then
+        -- Standalone's bridge citizenid is the license: leave it nil so stashId keeps the license account key.
+        if not standalone and type(player.citizenid) == 'string' and player.citizenid ~= '' then
+            citizenid = player.citizenid
+        end
+        if type(player.license) == 'string' and player.license ~= '' then
+            license = player.license
         end
     end
 
@@ -93,9 +109,10 @@ function A.getPlayerIdentifiers(src)
     end
 
     return {
-        qbxStarted = qbxStarted,
+        characterLoaded = not standalone and player ~= nil,
         citizenid = citizenid,
         license = license,
+        standalone = standalone,
     }
 end
 

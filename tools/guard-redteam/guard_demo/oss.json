@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../oss.schema.json",
+  "name": "guard_demo",
+  "resource": "aeterna_guard_demo",
+  "capabilities": {
+    "http": [],
+    "commands": [],
+    "registeredCommands": ["aeterna_guard_demo_mod"],
+    "convars": { "read": [], "write": [] },
+    "netEvents": { "server": ["aeterna_guard_demo:sv:action"], "client": [] },
+    "nui": false,
+    "db": { "tables": [], "ddl": false },
+    "files": { "write": [] }
+  }
+}

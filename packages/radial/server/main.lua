@@ -21,28 +21,39 @@ local function sendSlot(src, msg)
     TriggerClientEvent('aeterna_radial:cl:slot', src, msg)
 end
 
-local function qbxJob(src)
-    if GetResourceState('qbx_core') ~= 'started' then return nil end
-    local ok, player = pcall(function() return exports.qbx_core:GetPlayer(src) end)
-    local job = ok and type(player) == 'table' and player.PlayerData and player.PlayerData.job
-    if type(job) ~= 'table' then return nil end
-    return job.name, type(job.grade) == 'table' and tonumber(job.grade.level) or 0
+-- The framework bridge is server-only: this is the one place radial reads a job, and the pick re-check and the
+-- client cache both use it.
+local function playerInfo(src)
+    local info = { hasFramework = false, job = nil, grade = 0, onDuty = false }
+    if not AeternaCore or type(AeternaCore.fw) ~= 'table' then return info end
+    if type(AeternaCore.fw.name) == 'function' then
+        local okName, name = pcall(AeternaCore.fw.name)
+        info.hasFramework = okName and name ~= nil and name ~= 'standalone'
+    end
+    if type(AeternaCore.fw.player) ~= 'function' then return info end
+    local ok, player = pcall(AeternaCore.fw.player, src)
+    local job = ok and type(player) == 'table' and player.job
+    if type(job) == 'table' then
+        info.job = type(job.name) == 'string' and job.name ~= '' and job.name or nil
+        info.grade = tonumber(job.grade) or 0
+        info.onDuty = job.onDuty == true
+    end
+    return info
 end
 
 local function pickContext(src)
     local ped = GetPlayerPed(src)
     local veh = ped ~= 0 and GetVehiclePedIsIn(ped, false) or 0
-    local ctx = {
+    local info = playerInfo(src)
+    return {
         inVehicle = veh ~= 0,
         isDriver = veh ~= 0 and GetPedInVehicleSeat(veh, -1) == ped,
         can = AeternaCore.can,
-        hasQbx = false,
+        hasFramework = info.hasFramework,
+        job = info.job,
+        grade = info.grade,
+        onDuty = info.onDuty,
     }
-    local job, grade = qbxJob(src)
-    if job then
-        ctx.hasQbx, ctx.job, ctx.grade = true, job, grade
-    end
-    return ctx
 end
 
 -- Sends one stored slot to every client that may see it. `hadAce` says an earlier copy was ACE-limited,
@@ -106,6 +117,12 @@ RegisterNetEvent('aeterna_radial:sv:hello', function()
     TriggerClientEvent('aeterna_radial:cl:slots', src, { slots = slots })
 end)
 
+RegisterNetEvent('aeterna_radial:sv:player', function()
+    local src = source
+    if not AeternaCore.rateLimit(src, 'radial:player', 5, 5000) then return end
+    TriggerClientEvent('aeterna_radial:cl:player', src, playerInfo(src))
+end)
+
 RegisterNetEvent('aeterna_radial:sv:select', function(payload)
     local src = source
     if not AeternaCore.rateLimit(src, 'radial:select', 4, 1000) then return end
@@ -120,6 +137,14 @@ RegisterNetEvent('aeterna_radial:sv:select', function(payload)
         return
     end
     TriggerEvent('aeterna_radial:select', src, result)
+end)
+
+-- 0.3: the client clears its cached job on load, then asks again for the new one.
+AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
+    local target = tonumber(src)
+    if not target then return end
+    if not AeternaCore.rateLimit(target, 'radial:loaded', 5, 1000) then return end
+    TriggerClientEvent('aeterna_radial:cl:loaded', target)
 end)
 
 AddEventHandler('onResourceStop', function(resource)

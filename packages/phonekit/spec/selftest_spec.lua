@@ -333,6 +333,12 @@ describe('aeterna_phonekit self-tests under the harness', function()
             lang = function() return 'en' end,
             can = function() return true end,
             rateLimit = function() return true end,
+            fw = {
+                player = function(src)
+                    if tonumber(src) == 1 then return { citizenid = 'CID1' } end
+                    return nil
+                end,
+            },
         }
         for k, v in pairs(extra or {}) do core[k] = v end
         natives.stub('AeternaCore', core)
@@ -404,7 +410,7 @@ describe('aeterna_phonekit self-tests under the harness', function()
             assert.is_true(zeroSaved)
             assert.are.equal(64, api.battery(1))
             assert.is_true(natives.last_emitted('client', 'aeterna_phonekit:cl:power').args[1].on)
-            assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'):find('"battery":64', 1, true))
+            assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1'):find('"battery":64', 1, true))
         end)
 
         it('battery_zero_closes_all skips with no presser and on a phone that is already dead', function()
@@ -420,12 +426,12 @@ describe('aeterna_phonekit self-tests under the harness', function()
         it('battery_kvp_roundtrip writes the presser KVP and puts the old value back', function()
             bootServer()
             natives.fire_net('aeterna_phonekit:sv:battery', 1)
-            natives.set_kvp('aeterna_phonekit:device:v1:lic:license:abc', '{"battery":77,"fold":null}')
-            local before = natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc')
+            natives.set_kvp('aeterna_phonekit:device:v1:cid:CID1', '{"battery":77,"fold":null}')
+            local before = natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1')
             local r = run('battery_kvp_roundtrip', { kind = 'mock', side = 'server', a = 1, destructive = true })
             assert.are.equal('mock', r.ok, r.detail)
             assert.is_true(r.extra.restored)
-            assert.are.equal(before, natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'))
+            assert.are.equal(before, natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1'))
         end)
 
         it('items mode: the KVP roundtrip skips and silence on the gate is a denial', function()
@@ -469,11 +475,11 @@ describe('aeterna_phonekit self-tests under the harness', function()
         it('battery_kvp_roundtrip deletes the key again when it was absent before', function()
             bootServer()
             natives.fire_net('aeterna_phonekit:sv:battery', 1)
-            assert.is_nil(natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'))
+            assert.is_nil(natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1'))
             local r = run('battery_kvp_roundtrip', { kind = 'mock', side = 'server', a = 1, destructive = true })
             assert.are.equal('mock', r.ok, r.detail)
             assert.is_true(r.extra.restored)
-            assert.is_nil(natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'))
+            assert.is_nil(natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1'))
         end)
 
         it('a failed reportSelftest is logged at warn', function()
@@ -491,13 +497,13 @@ describe('aeterna_phonekit self-tests under the harness', function()
             natives.fire('aeterna_core:selftestStarted', 'r1-abcd', OWNER .. '.eye_battery_dead', ctx)
             assert.are.equal(0, api.battery(1))
             assert.is_false(natives.last_emitted('client', 'aeterna_phonekit:cl:power').args[1].on)
-            assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'):find('"battery":0', 1, true))
+            assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1'):find('"battery":0', 1, true))
             assert.are.same({ { 'r1-abcd', 'aeterna_phonekit.eye_battery_dead' } }, guardCalls)
             assert.are.equal(0, #reports) -- the client reports; the server only prepares
             natives.fire('aeterna_core:selftestEnd', 'r1-abcd', OWNER .. '.eye_battery_dead')
             assert.are.equal(64, api.battery(1))
             assert.is_true(natives.last_emitted('client', 'aeterna_phonekit:cl:power').args[1].on)
-            assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'):find('"battery":64', 1, true))
+            assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1'):find('"battery":64', 1, true))
             -- a second end changes nothing
             api.setBattery(1, 50)
             natives.fire('aeterna_core:selftestEnd', 'r1-abcd', OWNER .. '.eye_battery_dead')
@@ -513,7 +519,7 @@ describe('aeterna_phonekit self-tests under the harness', function()
         end
 
         local function savedBattery()
-            return natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'):match('"battery":([%d%.]+)')
+            return natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1'):match('"battery":([%d%.]+)')
         end
 
         it('eye_battery_dead: selftestEnd restores the device that was zeroed, even after a switch', function()
@@ -547,7 +553,7 @@ describe('aeterna_phonekit self-tests under the harness', function()
         it('eye_battery_dead: a character unload mid-test saves the old value', function()
             local api = bootServer()
             prepareDead(api)
-            natives.fire('QBCore:Server:OnPlayerUnload', 1)
+            natives.fire('aeterna_core:fw:playerUnloaded', 1)
             assert.are.equal('64', savedBattery())
         end)
 

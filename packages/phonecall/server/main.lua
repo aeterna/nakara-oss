@@ -123,22 +123,20 @@ local sessions = {}
 local whoOnline = {}
 local gone = {}
 
-local function qbxStarted()
-    return GetResourceState('qbx_core') == 'started'
-end
-
--- `cid:<citizenid>` with qbx_core, else `lic:<license>`; nil while qbx_core has no character loaded.
+-- In standalone the bridge's citizenid is the license, so ignore it and keep the 0.2 `lic:<license>` key. Otherwise
+-- `cid:<citizenid>`, and nil while no character is loaded (never the license). The key shape stays the same so
+-- existing data loads.
 local function whoOf(src)
-    if qbxStarted() then
-        local ok, player = pcall(function() return exports.qbx_core:GetPlayer(src) end)
-        local cid = ok and type(player) == 'table' and type(player.PlayerData) == 'table'
-            and player.PlayerData.citizenid or nil
-        if type(cid) ~= 'string' or cid == '' then return nil end
-        return 'cid:' .. cid
+    local okName, fwName = pcall(function() return AeternaCore.fw.name() end)
+    if okName and fwName == 'standalone' then
+        local okLicense, license = pcall(GetPlayerIdentifierByType, src, 'license')
+        if okLicense and type(license) == 'string' and license ~= '' then return 'lic:' .. license end
+        return nil
     end
-    local ok, license = pcall(GetPlayerIdentifierByType, src, 'license')
-    if not ok or type(license) ~= 'string' or license == '' then return nil end
-    return 'lic:' .. license
+    local ok, player = pcall(function() return AeternaCore.fw.player(src) end)
+    local cid = ok and type(player) == 'table' and player.citizenid or nil
+    if type(cid) == 'string' and cid ~= '' then return 'cid:' .. cid end
+    return nil
 end
 
 local function session(src)
@@ -195,8 +193,19 @@ end
 -- Voice backend and calls
 --------------------------------------------------------------------------------
 
+local warnedNoEnv = false
+
+local function voiceKind()
+    if AeternaCore.env then return AeternaCore.env.voice() end
+    if not warnedNoEnv then
+        warnedNoEnv = true
+        logWarn('phonecall calls are off: update aeterna_core')
+    end
+    return 'none'
+end
+
 local backend = V.create({
-    gamename = GetConvar('gamename', ''),
+    voice = voiceKind,
     natives = {
         CreateVoiceChannel = CreateVoiceChannel,
         AddPlayerToVoiceChannel = AddPlayerToVoiceChannel,
@@ -204,7 +213,6 @@ local backend = V.create({
         SetPlayerMutedInVoiceChannel = SetPlayerMutedInVoiceChannel,
         DeleteVoiceChannel = DeleteVoiceChannel,
     },
-    resourceState = GetResourceState,
     setPlayerCall = function(src, channel) exports['pma-voice']:setPlayerCall(src, channel) end,
     channelBase = Cfg.call.channelBase,
     warn = logWarn,
@@ -785,13 +793,14 @@ local function dropSession(src, reason)
     sessions[src] = nil
 end
 
-AddEventHandler('QBCore:Server:OnPlayerUnload', function(src)
-    dropSession(tonumber(src) or source, 'dropped')
+AddEventHandler('aeterna_core:fw:playerUnloaded', function(src)
+    dropSession(tonumber(src), 'dropped')
 end)
 
-AddEventHandler('QBCore:Server:PlayerLoaded', function(player)
-    local src = type(player) == 'table' and type(player.PlayerData) == 'table' and player.PlayerData.source or nil
+AddEventHandler('aeterna_core:fw:playerLoaded', function(src)
+    src = tonumber(src)
     if not src then return end
+    gone[src] = nil
     dropSession(src, 'dropped')
     if session(src) then refreshBadge(src) end
 end)
@@ -800,7 +809,6 @@ AddEventHandler('playerJoining', function()
     local src = tonumber(source)
     if not src then return end
     gone[src] = nil
-    if not qbxStarted() then session(src) end
 end)
 
 AddEventHandler('playerDropped', function()
@@ -812,7 +820,7 @@ AddEventHandler('playerDropped', function()
 end)
 
 AddEventHandler('onResourceStop', function(name)
-    if name == 'pma-voice' and backend.kind == 'pma' then
+    if name == 'pma-voice' and backend:name() ~= 'channels' then
         for _, call in ipairs(calls:all()) do endCall(call, 'voice_off') end
     elseif name == RES then
         for _, call in ipairs(calls:all()) do
@@ -1048,7 +1056,13 @@ AddEventHandler('aeterna_core:selftestStarted', function(runId, name, ctx)
     if not fromCore() then return end
     local pair = tracker:start(runId, name, ctx)
     if not pair then return end
+    local hasSession = type(AeternaCore.session) == 'function'
+    local sa = hasSession and AeternaCore.session(pair.a)
+    local sb = hasSession and AeternaCore.session(pair.b)
     SetTimeout(500, function()
+        if hasSession and not (AeternaCore.sessionValid(pair.a, sa) and AeternaCore.sessionValid(pair.b, sb)) then
+            return
+        end
         if tracker:active(runId, name) then selftestPair(runId, name, pair.a, pair.b) end
     end)
 end)
@@ -1064,7 +1078,7 @@ AddEventHandler('onResourceStop', function(name)
 end)
 
 local function registerSelftests()
-    local metas = T.metas(t, backend.kind)
+    local metas = T.metas(t, backend:name())
     for _, row in ipairs(T.ROWS) do
         local name, meta = row.name, metas[row.name]
         local ok, res, err = pcall(function() return exports.aeterna_core:addSelftest(name, meta) end)
@@ -1078,7 +1092,7 @@ end
 -- Start
 --------------------------------------------------------------------------------
 
-if backend.kind == 'channels' and not backend:available() then
+if AeternaCore.env and AeternaCore.env.edition() == 'enhanced' and not backend:available() then
     logWarn('phonecall voice-channel natives are missing on this server; calls are off', {})
 end
 registerTiles()

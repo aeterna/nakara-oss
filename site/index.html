@@ -74,30 +74,34 @@
   <section class="hero">
     <div>
       <span class="eyebrow"><span class="dot"></span>MIT · open source · จากทีม Nakara City</span>
-      <h1>สคริปต์ FiveM ฟรี ที่<span class="hl">ตรวจได้</span> ก่อนลง server</h1>
-      <p class="lead">ทุก resource บอกไว้ใน <code>oss.json</code> ว่าจะแตะอะไรบ้าง ทุก PR ถูกสแกน ทุก release build ใน CI พร้อมหลักฐานว่ามาจากไหน และคุณรันการตรวจชุดเดียวกันซ้ำเองได้</p>
+      <h1 class="q">เซิร์ฟเด้ง Pool Full? ticket ใน Discord วุ่น? ไม่แน่ใจว่าสคริปต์มีแบ็คดอร์?</h1>
+      <p class="lead">ของฟรีที่แก้ทั้งสามเรื่อง และคุณตรวจเองได้ก่อนลงเซิร์ฟ</p>
       <div class="cta">
-        <a class="btn btn-p" href="#scan">ตรวจสคริปต์ของคุณ <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <a class="btn btn-s" href="#trust">ดูว่าตรวจอะไรบ้าง</a>
+        <a class="btn btn-p" href="starter-kit/">เปิดเซิร์ฟใหม่ด้วย Starter Kit <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>
+      <div class="cta">
+        <a class="btn btn-c" href="cargen-crash/">แก้ Pool Full <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn-c" href="discord-tickets/">ระบบ ticket <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn-c" href="safety-scanner/">สแกนสคริปต์ <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <h2 class="hero-sub">สคริปต์ FiveM ฟรี ที่ตรวจได้ ก่อนลง server</h2>
+      <p class="hero-note">ทุก resource บอกไว้ใน <code>oss.json</code> ว่าจะแตะอะไรบ้าง ทุก PR ถูกสแกน ทุก release build ใน CI พร้อมหลักฐานว่ามาจากไหน และคุณรันการตรวจชุดเดียวกันซ้ำเองได้</p>
       <div class="facts">
         <span><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/></svg>อ่านโค้ด ไม่รันโค้ด</span>
         <span><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="12" rx="2"/><path d="M8 21h8"/></svg>รันในเครื่องคุณ</span>
         <span><svg viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V7l-8-4Z"/></svg>release มี attestation</span>
       </div>
     </div>
-    <figure class="term" aria-label="ผลจริงของ fivem-devkit safety บน resource ทดสอบ" style="margin:0">
+    <figure class="term" aria-label="ผลจริงของ fivem-devkit scan บน resource ทดสอบ" style="margin:0">
       <div class="term-bar"><i></i><i></i><i></i><span>ผลจริง · resource ทดสอบ</span></div>
 <pre><span class="ln c" style="animation-delay:.1s"># สคริปต์ที่โหลดมา ไม่มี oss.json</span>
-<span class="ln" style="animation-delay:.2s"><span class="p">$</span> <span class="s">npx @aeterna_game/fivem-devkit safety</span></span>
-<span class="ln" style="animation-delay:.45s"><span class="x">✗</span> [safety/dynamic-load] server/main.lua:2</span>
-<span class="ln c" style="animation-delay:.55s">    load called — loads code at runtime that nobody reviewed</span>
-<span class="ln" style="animation-delay:.7s"><span class="x">✗</span> [safety/host-exec] server/main.lua:3</span>
-<span class="ln c" style="animation-delay:.8s">    os.execute — runs or changes things on the host machine</span>
-<span class="ln" style="animation-delay:.95s"><span class="x">✗</span> [safety/secret-convar] server/main.lua:4</span>
-<span class="ln c" style="animation-delay:1.05s">    GetConvar('mysql_connection_string') reads a secret convar</span>
-<span class="ln" style="animation-delay:1.25s">&nbsp;</span>
-<span class="ln s" style="animation-delay:1.3s">safety: 3 error(s), 0 warning(s)</span></pre>
+<span class="ln" style="animation-delay:.2s"><span class="p">$</span> <span class="s">npx @aeterna_game/fivem-devkit scan ./some_script</span></span>
+<span class="ln" style="animation-delay:.45s"><span class="x">✗</span> [dynamic-load] some_script/server/main.lua:2</span>
+<span class="ln c" style="animation-delay:.55s">    load() of text fetched at runtime (HTTP response) — remote code was never reviewed</span>
+<span class="ln" style="animation-delay:.7s"><span class="x">✗</span> [host-exec] some_script/server/main.lua:3</span>
+<span class="ln c" style="animation-delay:.8s">    os.execute() runs a command on the machine hosting the server</span>
+<span class="ln" style="animation-delay:.95s">&nbsp;</span>
+<span class="ln s" style="animation-delay:1.0s">scan: 2 error(s), 0 warning(s), 0 files not scanned</span></pre>
     </figure>
   </section>
 
@@ -113,22 +117,22 @@
     <h2>สามขั้น ก่อน <code style="font-size:.8em">ensure</code> สคริปต์ที่โหลดมา</h2>
     <div class="steps">
       <div class="step">
-        <div class="step-h"><span class="num">01</span><h3>บอกว่าไม่มี oss.json</h3></div>
-        <p>สคริปต์จากที่อื่นไม่ได้ประกาศสิทธิ์ ใส่ไฟล์นี้ในโฟลเดอร์ที่จะรันคำสั่ง</p>
-        <div class="snip">// .fivem-devkit.json
-{ "safety": { "requireManifest": false } }</div>
+        <div class="step-h"><span class="num">01</span><h3>แตกไฟล์ไว้นอก server ก่อน</h3></div>
+        <p>แตก zip ของสคริปต์ไว้ในโฟลเดอร์ว่างบนเครื่องคุณ ยังไม่ต้องลงใน resources</p>
+        <div class="snip">some_script/
+  fxmanifest.lua</div>
       </div>
       <div class="step">
         <div class="step-h"><span class="num">02</span><h3>สแกน</h3></div>
-        <p>ต้องมี Node.js 22 ขึ้นไป เครื่องมืออ่านไฟล์อย่างเดียว ไม่รันโค้ดของสคริปต์</p>
+        <p>คำสั่งเดียว ไม่ต้องสร้างไฟล์ config ต้องมี Node.js 22 ขึ้นไป เครื่องมืออ่านไฟล์อย่างเดียว ไม่รันโค้ดของสคริปต์</p>
         <div class="snip">npx @aeterna_game/fivem-devkit \
-  safety ./ชื่อโฟลเดอร์</div>
+  scan ./ชื่อโฟลเดอร์</div>
       </div>
       <div class="step">
         <div class="step-h"><span class="num">03</span><h3>อ่านทีละจุด</h3></div>
         <p>แต่ละบรรทัดบอกไฟล์ เลขบรรทัด และเหตุผล เป็นจุดที่ต้องเปิดอ่าน ไม่ใช่คำตัดสิน</p>
-        <div class="snip"><span style="color:var(--bad)">✗</span> [safety/host-exec]
-  server/main.lua:3</div>
+        <div class="snip"><span style="color:var(--bad)">✗</span> [host-exec]
+  some_script/server/main.lua:3</div>
       </div>
     </div>
   </section>
@@ -289,9 +293,17 @@
     </div>
   </section>
 
+  <nav class="next" aria-label="ไปต่อ">
+    <a href="https://github.com/aeterna/nakara-oss/releases"><b>ติดตาม release</b><span>กด Watch → Custom → Releases บน GitHub แล้วรู้เมื่อมีเวอร์ชันใหม่</span></a>
+    <a href="free/#support"><b>ขอความช่วยเหลือ</b><span>ของฟรียังฟรีเสมอ · ถามได้ที่ไหน และเราตอบแค่ไหน</span></a>
+    <a href="https://nakara-city.com/"><b>ทีมนี้คือใคร</b><span>ทีม dev ของ Nakara City ใช้ของชุดนี้ในเมืองของตัวเอง</span></a>
+  </nav>
+
   <footer>
     <span>MIT · สร้างโดยทีม Nakara City</span>
     <span><a href="https://github.com/aeterna/nakara-oss">GitHub</a> · อัปเดต {{site.date}}</span>
+    <span>อยากได้ระบบเฉพาะสำหรับเซิร์ฟของคุณ? → <a href="https://aeterna.github.io/works/?ref=nakara-oss">AETERNA Works</a></span>
+    <span>ให้ผู้เล่นตรวจเครื่องตัวเองก่อนเข้าเซิร์ฟ → <a href="https://aeterna.github.io/aeterna-rongroi/">Rongroi โปรแกรมเช็คโปร FiveM ฟรี</a></span>
   </footer>
 </main>
 

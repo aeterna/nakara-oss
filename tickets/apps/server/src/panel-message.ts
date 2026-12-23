@@ -19,6 +19,16 @@ export interface PanelMessageData {
   embed: PanelEmbedInput;
   kind?: 'buttons' | 'select' | string;
   buttons: PanelButtonInput[];
+  locale?: string | null;
+}
+
+const FALLBACK_LABELS = {
+  th: 'ตั๋ว',
+  en: 'Ticket',
+} as const;
+
+function fallbackLabel(locale?: string | null): string {
+  return locale === 'en' ? FALLBACK_LABELS.en : FALLBACK_LABELS.th;
 }
 
 export interface CategoryReference {
@@ -103,8 +113,10 @@ function mapStyleToNumber(style?: string | number): number {
 
 export function buildPanelMessage(
   panel: PanelMessageData,
-  categories?: CategoryReference[]
+  categories?: CategoryReference[],
+  locale?: string | null
 ): DiscordMessagePayload {
+  const language = locale ?? panel.locale;
   const embedOut: DiscordEmbedOutput = {
     title: panel.embed.title,
   };
@@ -129,7 +141,7 @@ export function buildPanelMessage(
     const options: DiscordSelectOption[] = buttonsList.map((btn) => {
       const catId = btn.categoryId ?? btn.category_id ?? '';
       const cat = Array.isArray(categories) ? categories.find((c) => c.id === catId) : undefined;
-      const label = (btn.label || cat?.name || 'Ticket').slice(0, 100);
+      const label = (btn.label || cat?.name || fallbackLabel(language)).slice(0, 100);
       const emojiRaw = btn.emoji || cat?.emoji;
       const opt: DiscordSelectOption = {
         label,
@@ -169,7 +181,7 @@ export function buildPanelMessage(
       const comp: DiscordButtonComponent = {
         type: 2,
         style: mapStyleToNumber(btn.style),
-        label: btn.label || 'Ticket',
+        label: btn.label || fallbackLabel(language),
         custom_id: `nt:open:${catId}`,
       };
       const emojiObj = parseEmoji(btn.emoji);

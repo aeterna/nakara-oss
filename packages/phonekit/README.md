@@ -2,6 +2,8 @@
 
 A modular phone shell with built-in utility apps, client KVP storage, and an app API for the AETERNA Starter Kit ([ADR 0004](../../docs/adr/0004-aeterna-starter-kit.md) · [spec](../../docs/specs/aeterna_phonekit.md)).
 
+**Pilot:** this package is part of Starter Kit 0.4, released as a pilot (pre-release `0.4.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 ระบบโทรศัพท์พื้นฐานสำหรับเซิร์ฟเวอร์ FiveM ในชุด AETERNA Starter Kit มาพร้อมหน้าจอหลัก, แถบสถานะ, แอปพลิเคชันพื้นฐานในเครื่อง 4 ตัว (เครื่องคิดเลข, บันทึกข้อความ, รายชื่อผู้ติดต่อ, การตั้งค่า) และ App API สำหรับให้นักพัฒนาสร้างแอปพลิเคชันเพิ่มเติมลงในโทรศัพท์โดยไม่ต้องแก้ไขโค้ดของโทรศัพท์
 
 ---
@@ -21,12 +23,12 @@ A modular phone shell with built-in utility apps, client KVP storage, and an app
   - **Contacts (รายชื่อผู้ติดต่อ):** Up to 100 contacts, name ≤ 40 chars, number ≤ 20 chars, stored in client KVP `aeterna_phonekit:contacts:v1`.
   - **Settings (การตั้งค่า):** Text size (Normal / Large), 24-hour clock toggle, and "Edit layout" trigger when `aeterna_layout` runs. Stored in client KVP `aeterna_phonekit:settings:v1`.
 - **App API for other resources (ระบบเชื่อมต่อแอปภายนอก):** Resources register app tiles and render server-owned UI screens using `aeterna_uikit` panel specs inside the phone frame without writing custom HTML.
-- **Opening Check (ระบบตรวจสอบสิทธิ์ก่อนเปิด):** When `Config.ask = true`, the server fires `aeterna_phonekit:asking` and allows other resources (e.g. item checks) to allow or deny opening within 1000 ms.
+- **Opening Check (ระบบตรวจสอบสิทธิ์ก่อนเปิด):** When `Config.ask = true`, the server fires `aeterna_phonekit:asking` and allows other resources (e.g. item checks) to allow or deny opening within 1000 ms. An answer that arrives after the player left is ignored.
 - **Optional `aeterna_layout` integration (รองรับการจัดวางผ่าน `aeterna_layout`):** Registers element `phone` (the held model's frame size, `scalable = true`, `hideable = false`) through local client events, allowing players to drag and scale the phone across the screen. 0.2: the element is re-added with the new size on a model switch, fold or unfold; without layout 0.2 phonekit keeps the frame inside the viewport itself and saves nothing.
 
 ### Device modes and battery (0.2) / โหมดอุปกรณ์และแบตเตอรี่
 
-- `Config.devices = 'single'`: every player holds one phone of `Config.singleModel`; battery and fold live in server resource KVP `aeterna_phonekit:device:v1:<who>` (`cid:<character id>` with `qbx_core`, else `lic:<license>`).
+- `Config.devices = 'single'`: every player holds one phone of `Config.singleModel`; battery and fold live in server resource KVP `aeterna_phonekit:device:v1:<who>` (`cid:<citizenid>` from `AeternaCore.fw`, else `lic:<license>`).
 - `Config.devices = 'items'`: the phone is an inventory item. Phonekit never touches an inventory; the resource that owns the items (for example `aeterna_invkit`) answers the open gate with the phones the player carries and stores battery and fold in item metadata when phonekit fires `aeterna_phonekit:deviceSave`. Item definitions and images are added by the server owner in the inventory (see `aeterna_invkit`'s README). With `aeterna_invkit`, turn on both settings together: `Config.devices = 'items'` here and `Config.phone.enabled = true` in invkit; with only one of them on, players get no phone (`Config.ask = true` treats no answer as refused).
 - The server counts the battery: standby drain, more while a screen is on, a call or a camera is up, divided by the model's multiplier; charging in a vehicle or from chargers other resources add. At 0 % every phone surface closes and opening is refused until it is charged.
 
@@ -152,8 +154,8 @@ What this resource is allowed to do to your server, from [`oss.json`](oss.json):
 
 ## Support scope / ขอบเขตการรองรับ
 
-- **Tested on / ทดสอบบน:** FXServer Enhanced & Legacy (cerulean, Lua 5.4), standalone with `aeterna_core`, `aeterna_uikit`, and `aeterna_notify`.
-- **Supported / รองรับ:** Standalone FiveM servers, optional draggable/scalable positioning with `aeterna_layout`, client KVP persistence, custom CSS theme overrides via `setr aeterna_theme`, and Thai/English locales.
+- **Tested on / ทดสอบบน:** see the [support table](../../kits/starter/README.md#pilot); it is generated from test reports / ดูตารางรองรับ ซึ่งสร้างจากรายงานการทดสอบ
+- **Supported / รองรับ:** Standalone FiveM servers, Qbox 1.23 and ESX Legacy 1.16 through `aeterna_core` 0.3's `AeternaCore.fw`, optional draggable/scalable positioning with `aeterna_layout`, client KVP persistence, custom CSS theme overrides via `setr aeterna_theme`, and Thai/English locales.
 - **Not supported / ไม่รองรับ:** Voice or call streaming, server-side SMS databases, or execution without `aeterna_core`.
 
 ---

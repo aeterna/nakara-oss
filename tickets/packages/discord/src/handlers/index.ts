@@ -6,4 +6,5 @@ export * from './archive.js';
 export * from './data.js';
 export * from './rating.js';
 export * from './tag.js';
+export * from './rongroi.js';
 export * from './close-hooks.js';

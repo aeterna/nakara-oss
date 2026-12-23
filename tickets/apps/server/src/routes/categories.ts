@@ -3,12 +3,14 @@ import { z } from 'zod';
 import { and, eq } from 'drizzle-orm';
 import {
   listCategories,
+  getCategory,
   createCategory,
   updateCategory,
   deleteCategory,
   TicketError,
   gameServers,
   inGuild,
+  writeAudit,
   type TicketsDb,
 } from '@nakara-tickets/db';
 
@@ -107,6 +109,13 @@ export default async function (app: FastifyInstance) {
       }
 
       const created = await createCategory(db, req.guildId, parsed.data);
+      await writeAudit(db, {
+        guildId: req.guildId,
+        actorId: req.user.id,
+        kind: 'category.create',
+        target: created.id,
+        detail: { fields: Object.keys(parsed.data) },
+      });
       return reply.code(201).send(formatCategory(created));
     }
   );
@@ -143,7 +152,46 @@ export default async function (app: FastifyInstance) {
       }
 
       try {
+        const before = await getCategory(db, req.guildId, categoryId);
         const updated = await updateCategory(db, req.guildId, categoryId, parsed.data);
+
+        const changedFields: string[] = [];
+        if (before.name !== updated.name) changedFields.push('name');
+        if ((before.emoji ?? null) !== (updated.emoji ?? null)) changedFields.push('emoji');
+        if (
+          JSON.stringify(before.staff_role_ids ?? []) !==
+          JSON.stringify(updated.staff_role_ids ?? [])
+        ) {
+          changedFields.push('staffRoleIds');
+        }
+        if (before.mode !== updated.mode) changedFields.push('mode');
+        if (before.parent_channel_id !== updated.parent_channel_id) {
+          changedFields.push('parentChannelId');
+        }
+        if (before.name_template !== updated.name_template) changedFields.push('nameTemplate');
+        if ((before.welcome_message ?? null) !== (updated.welcome_message ?? null)) {
+          changedFields.push('welcomeMessage');
+        }
+        if (JSON.stringify(before.form ?? null) !== JSON.stringify(updated.form ?? null)) {
+          changedFields.push('form');
+        }
+        if ((before.auto_close_hours ?? null) !== (updated.auto_close_hours ?? null)) {
+          changedFields.push('autoCloseHours');
+        }
+        if (before.max_open_per_user !== updated.max_open_per_user) {
+          changedFields.push('maxOpenPerUser');
+        }
+        if ((before.game_server_id ?? null) !== (updated.game_server_id ?? null)) {
+          changedFields.push('gameServerId');
+        }
+
+        await writeAudit(db, {
+          guildId: req.guildId,
+          actorId: req.user.id,
+          kind: 'category.update',
+          target: categoryId,
+          detail: { fields: changedFields },
+        });
         return reply.send(formatCategory(updated));
       } catch (err: any) {
         if (
@@ -166,6 +214,12 @@ export default async function (app: FastifyInstance) {
 
       try {
         await deleteCategory(db, req.guildId, categoryId);
+        await writeAudit(db, {
+          guildId: req.guildId,
+          actorId: req.user.id,
+          kind: 'category.delete',
+          target: categoryId,
+        });
         return reply.code(204).send();
       } catch (err: any) {
         if (err instanceof TicketError || err?.name === 'TicketError') {

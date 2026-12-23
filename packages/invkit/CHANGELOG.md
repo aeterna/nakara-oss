@@ -4,7 +4,23 @@ All notable changes to `aeterna_invkit` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [0.4.0-pilot.1] - 2026-12-22
+
+### Changed
+
+- **ESX with several characters: read this before you update.** All characters of one account shared one personal stash.
+  Each character now has its own. The existing stash stays with the first character that opens its stash after the
+  update; the others start with an empty one. Nothing is moved or deleted. Ask players to open the stash first on the
+  character that should keep the items. If you later turn multicharacter off, the account's old stash opens again.
+
+### Fixed
+
+- Without `ox_inventory` the player is told once that stashes are not available, and no stash key is registered.
+- Self-tests and the phone item check no longer touch a new player with the same server ID.
+
+## [0.3.0-pilot.1] - 2026-12-06
+
+- Player identity for stash ids now comes from `AeternaCore.fw.player(src).citizenid` (ADR 0006 decisions 1-2); `ox_inventory` calls stay in the adapter and the stored `aeterna_stash:c:<citizenid>` / `aeterna_stash:a:<license>` ids are unchanged. Agent: OpenCode CLI - deepseek-v4.1-flash.
 
 ## [0.2.0] - 2026-11-23
 
@@ -37,7 +53,7 @@ Agent: Claude Code - Claude Opus 5.5 (agent engineer)
 - Initial `aeterna_invkit` package for the AETERNA Starter Kit (ADR 0004).
 - Personal stash support (`openStash`, `stashId`, `+aeterna_invkit_open`, `aeterna_stash`) with `character` and `account` scopes, OneSync server-side distance verification, and `aeterna_uikit` proximity key hints.
 - Item-use registry (`registerUsable`, `unregisterUsable`, `allowUse`, `denyUse`) with `aeterna_uikit:progress` integration, animation and prop support, `ask = true` 1000 ms pre-use check (`aeterna_invkit:asking`), server-side duration and item removal verification (`aeterna_invkit:used`), and automatic cleanup on resource stop.
-- Isolated `ox_inventory` and `qbx_core` adapter (`server/ox_adapter.lua`) guarded by `GetResourceState`, Thai and English locales (`locales/th.lua`, `locales/en.lua`), capability manifest (`oss.json`), and busted unit/harness specs (`spec/invkit_spec.lua`).
+- Isolated `ox_inventory` and framework player adapter (`server/ox_adapter.lua`) guarded by `GetResourceState`, Thai and English locales (`locales/th.lua`, `locales/en.lua`), capability manifest (`oss.json`), and busted unit/harness specs (`spec/invkit_spec.lua`).
 
 ### Fixed
 

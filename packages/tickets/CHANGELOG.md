@@ -6,6 +6,24 @@ All notable changes to `nakara_tickets` are documented here. The format follows
 
 ## Unreleased
 
+## 0.2.0-pilot.2 - 2026-12-10
+
+### Added
+
+- Optional forwarding of `nakara_rongroi:caseOpened` and `nakara_rongroi:caseSubmitted` to the Tickets event
+  bridge (`rongroi.forward`, `rongroi.sendReason`, `nakara_tickets_rongroi_retention_days`; ADR 0008).
+- Image `ghcr.io/aeterna/nakara-tickets`: Rongroi case notices in a Discord channel the server owner picks on the
+  dashboard (posted once, edited in place when evidence arrives, reposted if deleted, retried with backoff), the
+  `/rongroi case` slash command, and migration `0004` (`rongroi_cases`, purged after at most 30 days).
+
+## 0.2.0-pilot.1 - 2026-12-06
+
+### Changed
+
+- `player.info` reads character data through `aeterna_core`'s `fw_player` export instead of calling a framework
+  directly. When `aeterna_core` is started, the result adds `citizenid` and the full `job` table (`name`, `label`,
+  `grade`, `gradeLabel`, `onDuty`); without it the result is unchanged.
+
 ## 0.1.1 - 2026-11-22
 
 ### Fixed

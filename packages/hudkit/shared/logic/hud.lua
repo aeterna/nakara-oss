@@ -11,6 +11,24 @@ function HudLogic.mapHealth(rawHealth)
     return math.floor((rawHealth - 100) + 0.5)
 end
 
+--- ESX esx_status tick: a list of { name, val, percent } -> hunger/thirst bars 0-100.
+function HudLogic.parseEsxStatusTick(list)
+    local updates = {}
+    if type(list) ~= 'table' then return updates end
+    for _, entry in ipairs(list) do
+        if type(entry) == 'table' and (entry.name == 'hunger' or entry.name == 'thirst') then
+            local value = entry.percent
+            if value == nil then
+                value = type(entry.val) == 'number' and entry.val / 10000 or nil
+            end
+            if type(value) == 'number' and value == value and value ~= math.huge and value ~= -math.huge then
+                updates[entry.name] = math.max(0, math.min(100, value))
+            end
+        end
+    end
+    return updates
+end
+
 --- Speed conversions: m/s -> km/h and mph rounded to whole numbers.
 function HudLogic.speedToKmh(mps)
     local s = tonumber(mps) or 0

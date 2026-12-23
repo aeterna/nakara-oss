@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { randomBytes } from 'node:crypto';
 import { eq, and, sql } from 'drizzle-orm';
-import { gameServers, pairCodes, auditLog, inGuild } from '@nakara-tickets/db';
+import { gameServers, pairCodes, auditLog, inGuild, writeAudit } from '@nakara-tickets/db';
 import '../bridge/staff-types.js';
 import { normalizePairCode, sha256hex } from '../bridge/pair-code.js';
 
@@ -81,6 +81,13 @@ export default async function (app: FastifyInstance) {
         expires_at: expiresAt,
       });
 
+      await writeAudit(app.db, {
+        guildId,
+        actorId: (req as any).user?.id ?? 'staff',
+        kind: 'server.pair_code',
+        detail: null,
+      });
+
       return reply.code(201).send({
         code,
         expiresAt: expiresAt.toISOString(),
@@ -122,6 +129,22 @@ export default async function (app: FastifyInstance) {
         .set(updateData)
         .where(and(eq(gameServers.id, serverId), inGuild(gameServers, guildId)))
         .returning();
+
+      const changedFields: string[] = [];
+      if (updateData.name !== undefined && updateData.name !== server.name) {
+        changedFields.push('name');
+      }
+      if (updateData.confirmed !== undefined && updateData.confirmed !== server.confirmed) {
+        changedFields.push('confirmed');
+      }
+
+      await writeAudit(app.db, {
+        guildId,
+        actorId: (req as any).user?.id ?? 'staff',
+        kind: 'server.update',
+        target: serverId,
+        detail: { fields: changedFields },
+      });
 
       return reply.code(200).send(formatServer(updated));
     }

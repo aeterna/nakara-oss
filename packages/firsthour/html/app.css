@@ -1,0 +1,172 @@
+/* aeterna_firsthour NUI — corner tracker and hint toast.
+   Uses only the tokens declared in html/theme.css (ADR 0004 decision 6). */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    font-family: var(--font);
+    color: var(--text);
+    font-size: var(--fs-3);
+    line-height: var(--lh);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-font-smoothing: antialiased;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.firsthour-root {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+}
+
+/* Corner tracker: top right, never wider than the screen. */
+.tracker {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    width: 288px;
+    max-width: calc(100vw - 48px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-m);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+}
+
+.tracker.is-done {
+    border-left-color: var(--good);
+}
+
+.tracker-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.tracker-eyebrow {
+    font-size: var(--fs-1);
+    font-weight: 600;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    word-break: break-word;
+}
+
+.tracker-count {
+    font-size: var(--fs-1);
+    font-weight: 600;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+.tracker.is-done .tracker-count {
+    color: var(--good);
+}
+
+.tracker-title {
+    font-size: var(--fs-4);
+    font-weight: 600;
+    color: var(--text);
+    word-break: break-word;
+}
+
+.tracker-hint {
+    font-size: var(--fs-2);
+    color: var(--text-2);
+    word-break: break-word;
+}
+
+.tracker-distance {
+    font-size: var(--fs-1);
+    font-weight: 600;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.tracker-title:empty,
+.tracker-hint:empty,
+.tracker-distance:empty {
+    display: none;
+}
+
+.tracker-progress {
+    height: 3px;
+    margin-top: 2px;
+    background: var(--track);
+    border-radius: var(--radius-s);
+    overflow: hidden;
+}
+
+.tracker-progress-fill {
+    height: 100%;
+    width: 0;
+    background: var(--accent);
+    border-radius: var(--radius-s);
+    transition: width var(--fast) var(--ease);
+}
+
+.tracker.is-done .tracker-progress-fill {
+    background: var(--good);
+}
+
+/* Hint toast: bottom centre, one at a time, never takes the cursor or focus. */
+.hint-toast {
+    position: absolute;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    width: 480px;
+    max-width: calc(100vw - 48px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-m);
+    padding: 10px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.hint-toast-dot {
+    width: 7px;
+    height: 7px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+}
+
+.hint-toast-text {
+    font-size: var(--fs-2);
+    color: var(--text);
+    word-break: break-word;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tracker-progress-fill {
+        transition: none;
+    }
+}
+
+:root.reduce-motion .tracker-progress-fill {
+    transition: none;
+}

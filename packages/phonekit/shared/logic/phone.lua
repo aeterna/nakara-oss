@@ -1676,6 +1676,13 @@ function L.createOpeningCheckManager(options)
         return check
     end
 
+    -- Drops every pending check of `src` without resolving it.
+    function mgr:cancel(src)
+        for checkId, check in pairs(self.pendingChecks) do
+            if tonumber(check.src) == tonumber(src) then take(self, checkId) end
+        end
+    end
+
     local function resolve(check, allowed, reason, devices)
         if type(check.onResolve) == 'function' then
             check.onResolve(check.src, allowed, reason, devices)

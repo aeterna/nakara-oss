@@ -108,7 +108,7 @@ export const Blocks: React.FC<BlocksProps> = ({ guildId, locale }) => {
               className="form-control"
               value={formUserId}
               onChange={(e) => setFormUserId(e.target.value)}
-              placeholder="e.g. 123456789012345678"
+              placeholder={t('blockUserIdPlaceholder', locale)}
               pattern="^[0-9]{17,20}$"
               required
               style={{ width: '100%', padding: '0.5rem' }}
@@ -125,7 +125,7 @@ export const Blocks: React.FC<BlocksProps> = ({ guildId, locale }) => {
               className="form-control"
               value={formReason}
               onChange={(e) => setFormReason(e.target.value)}
-              placeholder="Reason for blocking..."
+              placeholder={t('blockReasonPlaceholder', locale)}
               maxLength={500}
               style={{ width: '100%', padding: '0.5rem' }}
             />
@@ -153,7 +153,7 @@ export const Blocks: React.FC<BlocksProps> = ({ guildId, locale }) => {
               <th style={{ textAlign: 'left', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('userId', locale)}</th>
               <th style={{ textAlign: 'left', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('reason', locale)}</th>
               <th style={{ textAlign: 'left', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('blockedAt', locale)}</th>
-              <th style={{ textAlign: 'right', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>Actions</th>
+              <th style={{ textAlign: 'right', borderBottom: '1px solid #ddd', padding: '0.5rem' }}>{t('tableActions', locale)}</th>
             </tr>
           </thead>
           <tbody>

@@ -54,7 +54,8 @@ export async function appendMessage(
       last_activity_at: now,
     };
 
-    if (input.isStaff && !ticket.first_response_at) {
+    // A staff member who opened the ticket does not answer it themselves.
+    if (input.isStaff && input.authorId !== ticket.opener_id && !ticket.first_response_at) {
       ticketUpdates.first_response_at = now;
     }
 

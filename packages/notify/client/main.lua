@@ -11,6 +11,7 @@ local history = nil
 local motdController = nil
 local motdOpen = false
 local motdPaused = false
+local serverStandalone = nil -- from the server hello / playerLoaded relay
 local focusToken = nil
 local localeReady = false
 local selftest = nil -- 0.2: the client self-test in flight (Self-tests section at the end)
@@ -516,10 +517,6 @@ local function closeMotd(dismiss)
     dropFocus()
 end
 
-local function isQbxStarted()
-    return type(GetResourceState) == 'function' and GetResourceState('qbx_core') == 'started'
-end
-
 local function registerLayoutElements()
     local defs = L.buildLayoutDefs(currentToastPosition(), translate('notify.announce.title'))
     for i = 1, #defs do
@@ -604,7 +601,14 @@ RegisterNetEvent('aeterna_notify:cl:countdown', function(msg)
     showCountdown(clean)
 end)
 
-RegisterNetEvent('QBCore:Client:OnPlayerLoaded', function()
+-- 0.3: the server's hello reply only teaches the standalone flag; the bridge's player-loaded relay shows the MOTD.
+RegisterNetEvent('aeterna_notify:cl:playerLoaded', function(payload)
+    if type(payload) == 'table' then
+        if type(payload.standalone) == 'boolean' then
+            serverStandalone = payload.standalone
+        end
+        if payload.hello == true then return end
+    end
     tryShowMotd()
 end)
 
@@ -647,7 +651,8 @@ end
 --------------------------------------------------------------------------------
 
 AddEventHandler('playerSpawned', function()
-    if isQbxStarted() then return end
+    -- On qbx/esx the MOTD waits for the character through aeterna_notify:cl:playerLoaded.
+    if serverStandalone == false then return end
     tryShowMotd()
 end)
 
@@ -978,3 +983,8 @@ AddEventHandler('onResourceStop', function(resName)
 end)
 
 registerLayoutElements()
+
+-- Ask the server whether playerSpawned may show the MOTD (standalone only; qbx/esx wait for the character).
+CreateThread(function()
+    TriggerServerEvent('aeterna_notify:sv:hello')
+end)

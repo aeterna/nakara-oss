@@ -5,7 +5,7 @@ lua54 'yes'
 name 'aeterna_testkit'
 author 'AETERNA'
 description 'One-button test menu, eye-check card, player B invite and report on top of the aeterna_core self-tests, for the AETERNA Starter Kit.'
-version '0.1.0'
+version '0.4.0-pilot.1'
 repository 'https://github.com/aeterna/nakara-oss'
 
 dependencies {
@@ -33,6 +33,7 @@ server_scripts {
 }
 
 ui_page 'html/index.html'
+nui_callback_strict_mode 'true'
 
 files {
     'html/index.html',

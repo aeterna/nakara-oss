@@ -99,18 +99,20 @@ local router = Router.new({
 })
 
 --------------------------------------------------------------------------------
--- Identity: cid:<citizenid> with qbx_core started, else lic:<license>. Server only.
+-- Identity: in standalone the bridge's citizenid is the license, so ignore it and keep the 0.2 lic:<license> key.
+-- Otherwise cid:<citizenid>; a framework with no character loaded yet (character select) gets no key. Server only.
 --------------------------------------------------------------------------------
 
 local function whoOf(src)
-    if GetResourceState('qbx_core') == 'started' then
-        local ok, player = pcall(function() return exports.qbx_core:GetPlayer(src) end)
-        local cid = ok and type(player) == 'table' and type(player.PlayerData) == 'table' and player.PlayerData.citizenid
-        if type(cid) == 'string' and cid ~= '' then return 'cid:' .. cid end
+    local okName, fwName = pcall(function() return AeternaCore.fw.name() end)
+    if okName and fwName == 'standalone' then
+        local okLicense, license = pcall(GetPlayerIdentifierByType, src, 'license')
+        if okLicense and type(license) == 'string' and license ~= '' then return 'lic:' .. license end
         return nil
     end
-    local ok, license = pcall(GetPlayerIdentifierByType, src, 'license')
-    if ok and type(license) == 'string' and license ~= '' then return 'lic:' .. license end
+    local ok, player = pcall(function() return AeternaCore.fw.player(src) end)
+    local cid = ok and type(player) == 'table' and player.citizenid or nil
+    if type(cid) == 'string' and cid ~= '' then return 'cid:' .. cid end
     return nil
 end
 
@@ -246,7 +248,7 @@ AddEventHandler('playerDropped', function()
     svc:drop(source)
 end)
 
-AddEventHandler('QBCore:Server:OnPlayerUnload', function(src)
+AddEventHandler('aeterna_core:fw:playerUnloaded', function(src)
     svc:drop(src)
 end)
 

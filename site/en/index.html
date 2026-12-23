@@ -73,30 +73,34 @@
     <section class="hero">
       <div>
         <span class="eyebrow"><span class="dot"></span>MIT · open source · from the Nakara City team</span>
-        <h1>Free FiveM scripts you can <span class="hl">check</span> before they touch your server</h1>
-        <p class="lead">Every resource declares in <code>oss.json</code> what it may touch. Every PR is scanned. Every release is built in CI with proof of where it came from, and you can run the same checks yourself.</p>
+        <h1 class="q">Pool Full crashes, messy Discord tickets, scripts you can't trust?</h1>
+        <p class="lead">Free tools that fix all three, and you can check them yourself before they touch your server.</p>
         <div class="cta">
-          <a class="btn btn-p" href="#scan">Scan your script <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-          <a class="btn btn-s" href="#trust">See what gets checked</a>
+          <a class="btn btn-p" href="starter-kit/">Start a server with the Starter Kit <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </div>
+        <div class="cta">
+          <a class="btn btn-c" href="cargen-crash/">Fix Pool Full <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="btn btn-c" href="discord-tickets/">Ticket system <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="btn btn-c" href="safety-scanner/">Scan a script <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <h2 class="hero-sub">Free FiveM scripts you can check before they touch your server</h2>
+        <p class="hero-note">Every resource declares in <code>oss.json</code> what it may touch. Every PR is scanned. Every release is built in CI with proof of where it came from, and you can run the same checks yourself.</p>
         <div class="facts">
           <span><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/></svg>Reads code, never runs it</span>
           <span><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="12" rx="2"/><path d="M8 21h8"/></svg>Runs on your machine</span>
           <span><svg viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V7l-8-4Z"/></svg>Releases carry an attestation</span>
         </div>
       </div>
-      <figure class="term" aria-label="Real output of fivem-devkit safety on a test resource" style="margin:0">
+      <figure class="term" aria-label="Real output of fivem-devkit scan on a test resource" style="margin:0">
         <div class="term-bar"><i></i><i></i><i></i><span>Real output · test resource</span></div>
 <pre><span class="ln c" style="animation-delay:.1s"># a downloaded script with no oss.json</span>
-<span class="ln" style="animation-delay:.2s"><span class="p">$</span> <span class="s">npx @aeterna_game/fivem-devkit safety</span></span>
-<span class="ln" style="animation-delay:.45s"><span class="x">✗</span> [safety/dynamic-load] server/main.lua:2</span>
-<span class="ln c" style="animation-delay:.55s">    load called — loads code at runtime that nobody reviewed</span>
-<span class="ln" style="animation-delay:.7s"><span class="x">✗</span> [safety/host-exec] server/main.lua:3</span>
-<span class="ln c" style="animation-delay:.8s">    os.execute — runs or changes things on the host machine</span>
-<span class="ln" style="animation-delay:.95s"><span class="x">✗</span> [safety/secret-convar] server/main.lua:4</span>
-<span class="ln c" style="animation-delay:1.05s">    GetConvar('mysql_connection_string') reads a secret convar</span>
-<span class="ln" style="animation-delay:1.25s">&nbsp;</span>
-<span class="ln s" style="animation-delay:1.3s">safety: 3 error(s), 0 warning(s)</span></pre>
+<span class="ln" style="animation-delay:.2s"><span class="p">$</span> <span class="s">npx @aeterna_game/fivem-devkit scan ./some_script</span></span>
+<span class="ln" style="animation-delay:.45s"><span class="x">✗</span> [dynamic-load] some_script/server/main.lua:2</span>
+<span class="ln c" style="animation-delay:.55s">    load() of text fetched at runtime (HTTP response) — remote code was never reviewed</span>
+<span class="ln" style="animation-delay:.7s"><span class="x">✗</span> [host-exec] some_script/server/main.lua:3</span>
+<span class="ln c" style="animation-delay:.8s">    os.execute() runs a command on the machine hosting the server</span>
+<span class="ln" style="animation-delay:.95s">&nbsp;</span>
+<span class="ln s" style="animation-delay:1.0s">scan: 2 error(s), 0 warning(s), 0 files not scanned</span></pre>
       </figure>
     </section>
 
@@ -112,22 +116,22 @@
       <h2>Three steps before you <code style="font-size:.8em">ensure</code> a downloaded script</h2>
       <div class="steps">
         <div class="step">
-          <div class="step-h"><span class="num">01</span><h3>Say there is no oss.json</h3></div>
-          <p>A script from elsewhere declares nothing. Put this file in the folder you run from</p>
-          <div class="snip">// .fivem-devkit.json
-{ "safety": { "requireManifest": false } }</div>
+          <div class="step-h"><span class="num">01</span><h3>Unpack it outside your server</h3></div>
+          <p>Unzip the script into an empty folder on your PC. Do not put it in resources yet</p>
+          <div class="snip">some_script/
+  fxmanifest.lua</div>
         </div>
         <div class="step">
           <div class="step-h"><span class="num">02</span><h3>Scan</h3></div>
-          <p>Needs Node.js 22 or newer. The tool only reads files and never runs the script's code</p>
+          <p>One command, no config file. Needs Node.js 22 or newer. The tool only reads files and never runs the script's code</p>
           <div class="snip">npx @aeterna_game/fivem-devkit \
-  safety ./your_folder</div>
+  scan ./your_folder</div>
         </div>
         <div class="step">
           <div class="step-h"><span class="num">03</span><h3>Read each finding</h3></div>
           <p>Each line gives the file, the line and the reason. It is a place to read, not a verdict</p>
-          <div class="snip"><span style="color:var(--bad)">✗</span> [safety/host-exec]
-  server/main.lua:3</div>
+          <div class="snip"><span style="color:var(--bad)">✗</span> [host-exec]
+  some_script/server/main.lua:3</div>
         </div>
       </div>
     </section>
@@ -288,9 +292,17 @@
       </div>
     </section>
 
+    <nav class="next" aria-label="Next steps">
+      <a href="https://github.com/aeterna/nakara-oss/releases"><b>Follow releases</b><span>Watch → Custom → Releases on GitHub to hear about new versions</span></a>
+      <a href="free/#support"><b>Get help</b><span>Free stays free · where to ask and how far we answer</span></a>
+      <a href="https://nakara-city.com/"><b>Who we are</b><span>The Nakara City dev team runs this code in its own city</span></a>
+    </nav>
+
     <footer>
       <span>MIT · Built by the Nakara City team</span>
       <span><a href="https://github.com/aeterna/nakara-oss">GitHub</a> · Updated {{site.date}}</span>
+      <span>Want a custom system for your server? → <a href="https://aeterna.github.io/works/?ref=nakara-oss">AETERNA Works</a></span>
+      <span>Let players check their own PC before they join → <a href="https://aeterna.github.io/aeterna-rongroi/en/">Rongroi, a free FiveM PC check</a></span>
     </footer>
   </main>
 

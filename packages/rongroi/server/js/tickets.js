@@ -22,6 +22,7 @@ const SHA256_RE = /^[0-9a-f]{64}$/;
 const TICKET_BYTES = 16;       // 128 bits of ticket, 32 lowercase hex characters
 const NONCE_BYTES = 6;         // 12 hex characters, compared with the record's nonce
 const DEFAULT_TTL_MS = 300000; // 5 minutes (ADR 0001, section 3)
+const MAX_TTL_MS = 3600000;    // one hour, shared with settings.js so the panel and the API cannot drift
 const IDLE_MS = 60000;         // a buffer is dropped after 60 s with no new slice
 const EXPIRED_RETENTION_MS = 3600000; // an expired ticket is kept for an hour past expires_at
 const MAX_OPEN_PER_TICKET = 2;
@@ -61,8 +62,8 @@ class TicketStore {
         if (policy === null || typeof policy !== 'object' || Array.isArray(policy)) {
             throw new TypeError('policy must be an object');
         }
-        if (typeof ttlMs !== 'number' || !Number.isFinite(ttlMs) || ttlMs <= 0) {
-            throw new TypeError('ttlMs must be a positive number of milliseconds');
+        if (typeof ttlMs !== 'number' || !Number.isFinite(ttlMs) || ttlMs <= 0 || ttlMs > MAX_TTL_MS) {
+            throw new TypeError(`ttlMs must be a positive number of milliseconds no greater than ${MAX_TTL_MS}`);
         }
         const issuedAt = this.now();
         let ticket;
@@ -368,5 +369,5 @@ class TicketStore {
 
 // Loaded directly as a server_script FXServer provides no CommonJS `module`; the specs still get the export.
 if (typeof module !== 'undefined') {
-    module.exports = { TicketStore };
+    module.exports = { TicketStore, MAX_TTL_MS };
 }

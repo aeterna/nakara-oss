@@ -2,6 +2,8 @@
 
 Server-owned UI panels, client prompts (`confirm`, `input`, `progress`, `skillCheck`, `keyHints`), and a shared entry-point menu for the AETERNA Starter Kit ([ADR 0004](../../docs/adr/0004-aeterna-starter-kit.md) · [spec](../../docs/specs/aeterna_uikit.md)).
 
+**Pilot:** this package is part of Starter Kit 0.4, released as a pilot (pre-release `0.4.0-pilot.1`) without a full live test ([ADR 0006](../../docs/adr/0006-kit-0-3-framework-bridge-and-pilot.md) decision 11). What was tested and what was not: [the kit's pilot table](../../kits/starter/README.md#pilot). Report breakage with the [Pilot bug](https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml) template; vulnerabilities go through [SECURITY.md](../../SECURITY.md).
+
 ชุดเครื่องมือ UI สำหรับเซิร์ฟเวอร์ FiveM ในชุด AETERNA Starter Kit ประกอบด้วยแผงเมนูที่ฝั่งเซิร์ฟเวอร์ควบคุมทั้งหมด (Panels), กล่องโต้ตอบฝั่งไคลเอนต์ (`confirm`, `input`, `progress`, `skillCheck`, `keyHints`) และระบบเมนูรวมสำหรับเชื่อมทรัพยากรอื่น
 
 ---
@@ -43,7 +45,7 @@ Shared convars read via `aeterna_core`: `aeterna_locale` (`en` or `th`, set with
 | `exports.aeterna_uikit:update(src, panelId, patch)` | `boolean` | Updates `label`, `value`, `items`, or `disabled` on blocks of an open panel; since 0.2 also `rows` (table), `value` of `tabs` and `slider` (refused out of range or off the step grid), and `empty` (list, table). |
 | `exports.aeterna_uikit:close(src, panelId?)` | `boolean` | Closes the open panel for `src`. |
 | `exports.aeterna_uikit:isOpen(src)` | `panelId` or `nil` | Returns the currently open `panelId` for `src`. |
-| `exports.aeterna_uikit:addMenuEntry(entry)` | `boolean` | Registers `{ id, label, icon?, order?, group?, ace? }` for the calling resource. |
+| `exports.aeterna_uikit:addMenuEntry(entry)` | `true`, or `false, err` | Registers `{ id, label, icon?, order?, group?, ace? }` for the calling resource. |
 | `exports.aeterna_uikit:removeMenuEntry(id)` | `boolean` | Removes a menu entry owned by the calling resource. |
 | `exports.aeterna_uikit:showMenu(src)` | `boolean` | Opens the shared menu for player `src`. |
 
@@ -74,7 +76,7 @@ Server-local events (filter on `data.owner == GetCurrentResourceName()`):
 
 ## Support scope / ขอบเขตการรองรับ
 
-- **Tested on / ทดสอบบน:** FXServer Enhanced & Legacy (cerulean, Lua 5.4), standalone with `aeterna_core`, and alongside `qbx_core` 1.23 and `ox_lib` 3.x.
+- **Tested on / ทดสอบบน:** see the [support table](../../kits/starter/README.md#pilot); it is generated from test reports / ดูตารางรองรับ ซึ่งสร้างจากรายงานการทดสอบ
 - **Supported / รองรับ:** Standalone FiveM servers and Qbox/QBCore/ESX servers running `aeterna_core`, custom CSS theme overrides via `setr aeterna_theme`, and Thai/English locales.
 - **Not supported / ไม่รองรับ:** Passing cross-resource function references into exports, rendering raw HTML in labels/text, or running without `aeterna_core`.
 

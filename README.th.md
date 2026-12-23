@@ -1,8 +1,21 @@
+# nakara-oss
+
+**เซิร์ฟเด้ง Pool Full? ticket ใน Discord วุ่น? ไม่แน่ใจว่าสคริปต์มีแบ็คดอร์? ของฟรีที่แก้ทั้งสามเรื่อง และคุณตรวจเองได้ก่อนลงเซิร์ฟ**
+
+```bash
+npx @aeterna_game/fivem-devkit scan ./some_script   # สแกนสคริปต์ที่โหลดมา อ่านโค้ดอย่างเดียว ไม่รันโค้ด
+```
+
+**กำลังเปิดเซิร์ฟใหม่?** [Starter Kit 0.2.0](https://aeterna.github.io/nakara-oss/starter-kit/) รวม resource พื้นฐาน 12 ตัวในไฟล์เดียว
+
+เด้ง Pool Full → [`nakara_cargen_fix`](https://aeterna.github.io/nakara-oss/cargen-crash/) ·
+ticket ใน Discord → [Nakara Tickets](https://aeterna.github.io/nakara-oss/discord-tickets/) ·
+สแกนสคริปต์ → [คู่มือ safety scanner](https://aeterna.github.io/nakara-oss/safety-scanner/) ·
+[Free ยังฟรีเสมอ](https://aeterna.github.io/nakara-oss/free/)
+
 <div align="center">
 
 [English](README.md) · **🇹🇭 ภาษาไทย**
-
-# nakara-oss
 
 ### สคริปต์และเครื่องมือ FiveM ฟรี ที่คุณตรวจได้ก่อนลง server
 
@@ -62,30 +75,36 @@ release ทั้งหมด: [Releases](https://github.com/aeterna/nakara-oss/
 ## ตรวจสคริปต์ก่อนลง
 
 ```bash
-npx @aeterna_game/fivem-devkit safety ./some_resource
+npx @aeterna_game/fivem-devkit scan ./some_script
 ```
 
-สคริปต์ที่ได้มาจากที่อื่นจะไม่มี `oss.json` ให้ใส่ค่านี้ในไฟล์ `.fivem-devkit.json` ในโฟลเดอร์ที่รันคำสั่ง
-([ตัวเลือกทั้งหมด](packages/devkit/docs/safety.md)):
+ใช้ Node.js 22 ขึ้นไป ไม่ต้องสร้างไฟล์ config และสคริปต์ไม่ต้องมี `oss.json`
 
-```json
-{ "safety": { "requireManifest": false } }
-```
-
-ผลจริงจาก resource ทดสอบ:
+ผลจริงบน resource ทดสอบ:
 
 ```text
-✗ [safety/dynamic-load] resources/some_script/server/main.lua:2
-    load called — loads code at runtime that nobody reviewed
-✗ [safety/host-exec] resources/some_script/server/main.lua:3
-    os.execute — runs or changes things on the host machine
-✗ [safety/secret-convar] resources/some_script/server/main.lua:4
-    GetConvar('mysql_connection_string') reads a secret convar
+✗ [dynamic-load] some_script/server/main.lua:2
+    load() of text fetched at runtime (HTTP response) — remote code was never reviewed
+✗ [host-exec] some_script/server/main.lua:3
+    os.execute() runs a command on the machine hosting the server
 
-safety: 3 error(s), 0 warning(s)
+scan: 2 error(s), 0 warning(s), 0 files not scanned
 ```
 
-ผลที่ได้คือรายการจุดที่ต้องอ่าน ไม่ใช่คำตัดสิน
+scan ไม่รับรองว่าโฟลเดอร์ไหนปลอดภัย ไฟล์ที่เข้ารหัสไว้ (escrow) ไฟล์ binary และ bytecode จะขึ้นว่ายังไม่ได้สแกน
+([ตรวจหาอะไรบ้าง](packages/devkit/docs/scan.md)) ส่วน `safety` ใช้กฎมากกว่า เช่น การอ่าน convar ลับ และเทียบโค้ดกับ
+`oss.json` ([ตัวเลือก](packages/devkit/docs/safety.md))
+
+## สิ่งที่ scanner จับไม่ได้
+
+scanner บอกได้ว่าโค้ดใช้แค่สิ่งที่ประกาศไว้ แต่ตัดสินไม่ได้ว่าใช้อย่างสุจริตหรือเปล่า:
+
+- logic bomb ที่ซ่อนใน API ที่ resource ได้รับอนุญาต
+- การเรียก export ของ resource อื่น
+- server event ที่เชื่อข้อมูลจาก client
+- ค่าที่ประกอบขึ้นตอน runtime รายงานได้ แต่ไม่ได้ตามต่อ
+
+ยังต้องมีคนอ่านโค้ด รายละเอียด: [safety.md](packages/devkit/docs/safety.md#what-it-can-not-catch--human-review-stays-required)
 
 ## 🏗️ Trust Architecture
 
@@ -104,16 +123,15 @@ npx @aeterna_game/fivem-devkit safety ./nakara_cargen_fix      # สแกนเ
 convar, net event, ตาราง database และไฟล์ที่ resource แตะได้ ถ้าโค้ดใช้อะไรที่ไม่อยู่ในตาราง
 `fivem-devkit safety` ใน CI ของเราจะล้ม และการสแกนของคุณเองก็จะล้มเหมือนกัน
 
-## สิ่งที่ scanner จับไม่ได้
+## ไปต่อ
 
-scanner บอกได้ว่าโค้ดใช้แค่สิ่งที่ประกาศไว้ แต่ตัดสินไม่ได้ว่าใช้อย่างสุจริตหรือเปล่า:
-
-- logic bomb ที่ซ่อนใน API ที่ resource ได้รับอนุญาต
-- การเรียก export ของ resource อื่น
-- server event ที่เชื่อข้อมูลจาก client
-- ค่าที่ประกอบขึ้นตอน runtime รายงานได้ แต่ไม่ได้ตามต่อ
-
-ยังต้องมีคนอ่านโค้ด รายละเอียด: [safety.md](packages/devkit/docs/safety.md#what-it-can-not-catch--human-review-stays-required)
+- **ติดตาม release:** กด Watch → Custom → Releases บน GitHub แล้วรู้เมื่อมีเวอร์ชันใหม่
+- **ถามคำถาม:** [Discussions](https://github.com/aeterna/nakara-oss/discussions) ภาษาไทยหรืออังกฤษก็ได้
+- **ขอความช่วยเหลือ:** [Free ยังฟรีเสมอ · ขอบเขต support](https://aeterna.github.io/nakara-oss/free/#support)
+- **ทีมนี้คือใคร:** ทีม dev ของ [Nakara City](https://nakara-city.com/) ใช้ของชุดนี้ในเมืองของตัวเอง
+- **ใช้ในเซิร์ฟของคุณอยู่?** [ลงชื่อใน Built with AETERNA](https://aeterna.github.io/nakara-oss/showcase/)
+- **ต้องเช็คโปรผู้เล่น?** [aeterna-rongroi](https://aeterna.github.io/aeterna-rongroi/) คือโปรแกรมเช็คเครื่อง FiveM ฟรีที่ทำงาน offline และ `nakara_rongroi` ต่อมันเข้ากับเซิร์ฟของคุณ
+- **อยากได้ระบบเฉพาะของเซิร์ฟ?** ทีมเดียวกันรับงานที่ [AETERNA Works](https://aeterna.github.io/works/)
 
 ## ร่วมพัฒนา
 

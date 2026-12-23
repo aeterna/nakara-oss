@@ -27,6 +27,7 @@ const ALL_TABLES = [
   'pair_codes',
   'panels',
   'ratings',
+  'rongroi_cases',
   'sessions',
   'tags',
   'ticket_members',

@@ -46,6 +46,7 @@
     <p class="kicker">MIT · Qbox · ox_lib</p>
     <h1>AETERNA Starter Kit</h1>
     <p class="lede">Twelve base resources for running your own FiveM server. Use one, or all of them. 0.2 adds five more (<a href="#v02">see below</a>).</p>
+    <div class="cta"><a class="btn btn-p" href="https://github.com/aeterna/nakara-oss/releases/download/aeterna-starter-kit%400.2.0/aeterna-starter-kit-0.2.0.zip">Download Starter Kit 0.2.0</a><a class="btn btn-s" href="#install">How to install</a></div>
     <div class="prose">
       <h2>What is in it</h2>
       <ul>
@@ -57,6 +58,35 @@
         <li><strong>aeterna_phonekit:</strong> a phone with four built-in apps and an API for your own.</li>
         <li><strong>aeterna_invkit:</strong> a personal stash and timed item use on top of ox_inventory.</li>
       </ul>
+      <h2 id="v04-pilot">Starter Kit 0.4 · pilot</h2>
+      <div class="callout"><p><strong>Pilot (pre-release).</strong> 0.4 works with Qbox and ESX, on FiveM Legacy and Enhanced (ESX on Enhanced waits for an ESX release that runs on Lua 5.5). Seventeen packages in all. It was tested from the console on real servers, not yet with a real player. The main download on this page stays 0.2.</p></div>
+      <p>Download <a href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.4.0-pilot.1">aeterna-starter-kit 0.4.0-pilot.1</a>, or install with the <a href="https://github.com/aeterna/nakara-oss/tree/main/recipes">txAdmin recipes</a>. <a href="https://github.com/aeterna/nakara-oss/tree/main/docs/guides/packages">Guides</a> cover 15 of the packages. If you run 0.3, read <a href="https://github.com/aeterna/nakara-oss/blob/main/kits/starter/CHANGELOG.md">what to know before you update</a> first.</p>
+      <p>Report breakage with the <a href="https://github.com/aeterna/nakara-oss/issues/new?template=pilot-bug.yml">Pilot bug</a> form; report a vulnerability through <a href="https://github.com/aeterna/nakara-oss/blob/main/SECURITY.md">SECURITY.md</a>, never in a public issue.</p>
+      <h3 id="support">What was tested</h3>
+      <p>This table is built from the test reports of each version. The full detail is in <a href="https://github.com/aeterna/nakara-oss/blob/main/kits/starter/README.md#pilot">the kit's README</a>.</p>
+      <!-- kit-evidence:start -->
+      <div class="table-scroll"><table class="kit-support">
+        <tr><th>Package</th><th>Qbox · Enhanced</th><th>ESX · Enhanced</th><th>Qbox · Legacy</th><th>ESX · Legacy</th></tr>
+        <tr><td><code>aeterna_core</code> 0.4.0-pilot.1</td><td><span class="st st-warn">Console test</span><br><span class="part">2 not run</span><br><span class="part">partly untested</span></td><td>Waits for upstream</td><td><span class="st st-warn">Console test</span><br><span class="part">2 not run</span><br><span class="part">partly untested</span></td><td><span class="st st-warn">Console test</span><br><span class="part">2 not run</span><br><span class="part">partly untested</span></td></tr>
+        <tr><td><code>aeterna_uikit</code> 0.4.0-pilot.1</td><td><span class="st st-warn">Console test</span><br><span class="part">6 not run</span></td><td>Waits for upstream</td><td><span class="st st-warn">Console test</span><br><span class="part">6 not run</span></td><td><span class="st st-warn">Console test</span><br><span class="part">6 not run</span></td></tr>
+        <tr><td><code>aeterna_notify</code> 0.4.0-pilot.1</td><td><span class="st st-warn">Console test</span><br><span class="part">7 not run</span></td><td>Waits for upstream</td><td><span class="st st-warn">Console test</span><br><span class="part">7 not run</span></td><td><span class="st st-warn">Console test</span><br><span class="part">7 not run</span></td></tr>
+        <tr><td><code>aeterna_layout</code> 0.4.0-pilot.1</td><td><span class="st st-warn">Console test</span><br><span class="part">6 not run</span></td><td>Waits for upstream</td><td><span class="st st-warn">Console test</span><br><span class="part">6 not run</span></td><td><span class="st st-warn">Console test</span><br><span class="part">6 not run</span></td></tr>
+        <tr><td><code>aeterna_hudkit</code> 0.4.0-pilot.1</td><td><span class="st st-warn">Console test</span><br><span class="part">6 not run</span></td><td>Waits for upstream</td><td><span class="st st-warn">Console test</span><br><span class="part">6 not run</span></td><td><span class="st st-warn">Console test</span><br><span class="part">6 not run</span></td></tr>
+        <tr><td><code>aeterna_phonekit</code> 0.4.0-pilot.1</td><td><span class="st st-warn">Console test</span><br><span class="part">22 not run</span></td><td>Waits for upstream</td><td><span class="st st-warn">Console test</span><br><span class="part">22 not run</span></td><td><span class="st st-warn">Console test</span><br><span class="part">22 not run</span></td></tr>
+        <tr><td><code>aeterna_invkit</code> 0.4.0-pilot.1</td><td><span class="st st-warn">Console test</span><br><span class="part">7 not run</span></td><td>Waits for upstream</td><td><span class="st st-warn">Console test</span><br><span class="part">7 not run</span></td><td><span class="st st-warn">Console test</span><br><span class="part">7 not run</span></td></tr>
+        <tr><td><code>aeterna_radial</code> 0.4.0-pilot.1</td><td><span class="st st-warn">Console test</span><br><span class="part">4 not run</span></td><td>Waits for upstream</td><td><span class="st st-warn">Console test</span><br><span class="part">4 not run</span></td><td><span class="st st-warn">Console test</span><br><span class="part">4 not run</span></td></tr>
+        <tr><td><code>aeterna_phonecall</code> 0.4.0-pilot.1</td><td><span class="st st-warn">Console test</span><br><span class="part">6 not run</span></td><td>Waits for upstream</td><td><span class="st st-warn">Console test</span><br><span class="part">7 not run</span></td><td><span class="st st-warn">Console test</span><br><span class="part">7 not run</span></td></tr>
+        <tr><td><code>aeterna_camera</code> 0.4.0-pilot.1</td><td><span class="st st-warn">Console test</span><br><span class="part">5 not run</span></td><td>Waits for upstream</td><td><span class="st st-warn">Console test</span><br><span class="part">5 not run</span></td><td><span class="st st-warn">Console test</span><br><span class="part">5 not run</span></td></tr>
+        <tr><td><code>aeterna_loading</code> 0.4.0-pilot.1</td><td><span class="st st-warn">Console test</span><br><span class="part">2 not run</span></td><td>Waits for upstream</td><td><span class="st st-warn">Console test</span><br><span class="part">2 not run</span></td><td><span class="st st-warn">Console test</span><br><span class="part">2 not run</span></td></tr>
+        <tr><td><code>aeterna_firsthour</code> 0.2.0-pilot.1</td><td><span class="st st-warn">Console test</span><br><span class="part">3 not run</span><br><span class="part">partly untested</span></td><td>Waits for upstream</td><td><span class="st st-warn">Console test</span><br><span class="part">3 not run</span><br><span class="part">partly untested</span></td><td><span class="st st-warn">Console test</span><br><span class="part">3 not run</span><br><span class="part">partly untested</span></td></tr>
+        <tr><td><code>aeterna_guard</code> 0.2.1</td><td><span class="st st-warn">Console test</span><br><span class="part">2 not run</span></td><td>Waits for upstream</td><td><span class="st st-warn">Console test</span><br><span class="part">2 not run</span></td><td><span class="st st-warn">Console test</span><br><span class="part">2 not run</span></td></tr>
+        <tr><td><code>aeterna_thai</code> 0.1.0-pilot.2</td><td><span class="st st-ok">Console test</span></td><td>Waits for upstream</td><td><span class="st st-ok">Console test</span></td><td><span class="st st-ok">Console test</span></td></tr>
+        <tr><td><code>aeterna_testkit</code> 0.4.0-pilot.1</td><td><span class="st st-warn">Console test</span><br><span class="part">4 not run</span></td><td>Waits for upstream</td><td><span class="st st-warn">Console test</span><br><span class="part">4 not run</span></td><td><span class="st st-warn">Console test</span><br><span class="part">4 not run</span></td></tr>
+        <tr><td><code>aeterna_gate</code> 0.1.0-pilot.2</td><td>Not tested</td><td>Waits for upstream</td><td>Not tested</td><td>Not tested</td></tr>
+        <tr><td><code>aeterna_pulse</code> 0.1.0-pilot.2</td><td>Not tested</td><td>Waits for upstream</td><td>Not tested</td><td>Not tested</td></tr>
+      </table></div>
+      <p><small>Tested on Qbox · Enhanced: qbx_core 1.24.1, b180, 2026-12-22; Qbox · Legacy: qbx_core 1.24.1, b38435, 2026-12-22; ESX · Legacy: es_extended 1.16.3, b38435, 2026-12-22</small></p>
+      <!-- kit-evidence:end -->
       <h2 id="v02">New in 0.2</h2>
       <p>0.2 takes the seven packages above to 0.2.0 and adds five new packages at 0.1.0, twelve in all. Tested with one player on FXServer Enhanced b177 with qbx; the two-player tests (text and call between two players, a busy line) have not been run on a live server yet.</p>
       <h3 id="radial">aeterna_radial · radial menu</h3>
@@ -71,7 +101,7 @@
       <p>A camera app (selfie and back camera, a shutter) and a gallery inside the phone. Photos are taken when <code>screenshot-basic</code> is started and saved on your server's disk, in the resource's own folder. The kit never uploads a photo anywhere. To send photos elsewhere, have your own resource listen to <code>aeterna_camera:saved</code>.</p>
       <h3 id="presets">Three theme presets</h3>
       <p>0.2 adds the presets <code>asphalt</code> (default), <code>paper</code> (light) and <code>night-market</code> (dark, orange accent), chosen with <code>setr aeterna_theme_preset</code>. <a href="theme/">Try them in the theme playground</a>.</p>
-      <h2>Install</h2>
+      <h2 id="install">Install</h2>
       <p>Download <code>aeterna-starter-kit-0.2.0.zip</code> and unpack it into <code>resources/</code>. You get <code>resources/[aeterna_kit]/</code> with all 12 resources and <code>resources.cfg</code>. Then add this after your framework (or copy <code>resources.cfg</code>):</p>
       <pre><code># server.cfg
 setr aeterna_locale "en"
@@ -97,9 +127,17 @@ ensure aeterna_testkit</code></pre>
     </div>
   </article>
 
+  <nav class="next" aria-label="Next steps">
+    <a href="https://github.com/aeterna/nakara-oss/releases"><b>Follow releases</b><span>Watch → Custom → Releases on GitHub to hear about new versions</span></a>
+    <a href="../free/#support"><b>Get help</b><span>Free stays free · where to ask and how far we answer</span></a>
+    <a href="https://nakara-city.com/"><b>Who we are</b><span>The Nakara City dev team runs this code in its own city</span></a>
+  </nav>
+
   <footer>
     <span>MIT · Built by the Nakara City team</span>
     <span><a href="https://github.com/aeterna/nakara-oss">GitHub</a> · Updated {{site.date}}</span>
+    <span>Want a custom system for your server? → <a href="https://aeterna.github.io/works/?ref=nakara-oss">AETERNA Works</a></span>
+    <span>Let players check their own PC before they join → <a href="https://aeterna.github.io/aeterna-rongroi/en/">Rongroi, a free FiveM PC check</a></span>
   </footer>
 </main>
 </body>

@@ -17,11 +17,14 @@
     "netEvents": {
       "server": [
         "aeterna_radial:sv:hello",
+        "aeterna_radial:sv:player",
         "aeterna_radial:sv:select"
       ],
       "client": [
         "aeterna_radial:cl:slots",
-        "aeterna_radial:cl:slot"
+        "aeterna_radial:cl:slot",
+        "aeterna_radial:cl:player",
+        "aeterna_radial:cl:loaded"
       ]
     },
     "nui": true,

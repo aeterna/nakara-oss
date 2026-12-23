@@ -1,6 +1,7 @@
 import type { TicketsDb } from '@nakara-tickets/db';
-import { getCategory, getTicketByChannel, appendMessage } from '@nakara-tickets/db';
+import { getCategory, getSettings, getTicketByChannel, appendMessage } from '@nakara-tickets/db';
 import { isStaff } from '@nakara-tickets/core';
+import { t } from '../i18n.js';
 
 function extractMemberInfo(member: any): { permissions: bigint; roleIds: string[] } {
   let permissions = 0n;
@@ -79,12 +80,18 @@ export async function handleMessageCreate(
     staffRoleIds,
   });
 
+  let locale = 'th';
+  try {
+    const settings = await getSettings(db, guildId);
+    if (settings?.locale) locale = settings.locale;
+  } catch {}
+
   await appendMessage(db, dataKey, {
     guildId,
     ticketId: ticket.id,
     id: message.id,
     authorId: message.author?.id ?? 'unknown',
-    authorName: message.author?.username ?? 'User',
+    authorName: message.author?.username ?? t(locale, 'unknown_user_fallback'),
     isStaff: userIsStaff,
     isSystem: false,
     content: message.content ?? '',

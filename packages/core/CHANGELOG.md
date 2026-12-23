@@ -4,7 +4,72 @@ All notable changes to `aeterna_core` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [0.4.0-pilot.1] - 2026-12-22
+
+### Added
+
+- `AeternaCore.env` (server): `edition()` (`enhanced`, `legacy`, `unknown`), `gamename()` and `voice()` (`channels`,
+  `pma`, `none`).
+- `AeternaCore.session(src)` and `AeternaCore.sessionValid(src, session)` (server): FiveM Enhanced gives a server ID to
+  the next player at once, so code that waits before it pays or sends reads the session first and checks it after.
+- Self-tests `aeterna_core.fw_player` and `aeterna_core.fw_money_roundtrip`. The second adds and removes 1 cash, so it
+  runs only with destructive tests turned on.
+- `aeterna_core:fw:playerLoaded` also fires for players who are online when core starts.
+
+### Fixed
+
+- ESX: money, items and player data never go to the previous owner of a server ID while ESX still saves them.
+- ESX without `ox_inventory`: item metadata cannot be stored; core now says so in the console.
+
+## [0.3.0-pilot.3] - 2026-12-22
+
+### Fixed
+
+- ESX: `AeternaCore.fw` could not find a player, read a group, or read and change money and ESX inventory items on a
+  real server. ESX methods are now called the way ESX defines them, and functions that crossed a FiveM export are
+  accepted.
+- Qbox: `AeternaCore.fw.money.add` and `.remove` always answered `false, 'framework'`. They now use the `qbx_core`
+  exports `AddMoney` and `RemoveMoney`.
+- ESX: a `false` answer from `addAccountMoney` or `removeAccountMoney` is reported as `'framework'`, and the reason
+  is passed on.
+- ESX with `ox_inventory`: adding or removing cash before the player's inventory exists answers `'no_player'` instead of
+  reporting success.
+- ESX: the bridge fetches ESX again after `es_extended` restarts.
+
+### Added
+
+- `AeternaCore.fw.ready(src)` and export `fw_ready`: true when the player is loaded and can receive money and items
+  now. ESX announces a loaded player before `ox_inventory` has created the inventory.
+
+### Notes
+
+- On ESX, saved data of kit packages that use a character key is now stored per character instead of per license.
+
+## [0.3.0-pilot.2] - 2026-12-10
+
+### Added
+
+- `AeternaCore.fw.group(src)` and export `fw_group`: the player's framework group, read only: ESX Legacy
+  `xPlayer.getGroup()`; `qbx` and standalone return `nil` (Qbox staff go through ACE). Used by `aeterna_guard`
+  0.2.0 for its group bypass.
+
+## [0.3.0-pilot.1] - 2026-12-06
+
+### Fixed
+
+- `AeternaCore.can` no longer throws for an id that is not a connected player: `IsPlayerAceAllowed` errors on
+  FXServer (e.g. `2147483646` in aeterna_guard's command_tiers self-test), so the native call is wrapped and an
+  error answers `false`.
+
+### Added
+
+- Eye review: role A can answer `seen` to a single eye card, and core then sends one review card
+  (`aeterna_core:cl:eyeReview`) for every held row, answered once through `answerEyeReview` with
+  `pass`/`mismatch`/`skip`.
+- fw bridge adapters and money hooks: `aeterna_core:fw:moneyChanged` after each successful
+  `AeternaCore.fw.money.add`/`remove`, and one pre-check hook through `AeternaCore.fw.setMoneyCheck` /
+  `exports.aeterna_core:fw_set_money_check` (refusal returns `false, 'refused'`; a hook error fails open with one
+  `warn` per resource).
 
 ## [0.2.0] - 2026-11-23
 

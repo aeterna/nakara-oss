@@ -622,6 +622,13 @@ describe('aeterna_phonekit 0.2 server under the harness', function()
             lang = function() return 'en' end,
             can = function() return true end,
             rateLimit = function() return true end,
+            fw = {
+                name = function() return 'qbx' end,
+                player = function(src)
+                    if tonumber(src) == 1 then return { citizenid = 'CID1' } end
+                    return nil
+                end,
+            },
         })
         natives.stub('GetPlayerIdentifierByType', function() return 'license:abc' end)
         natives.stub_export('aeterna_notify', 'notify', function() return true end)
@@ -647,7 +654,7 @@ describe('aeterna_phonekit 0.2 server under the harness', function()
         assert.are.equal(1, power.args[1])
         assert.is_false(power.args[2].on)
         assert.is_nil(api.device(1))
-        assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'))
+        assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1'))
         assert.is_nil(api.showApp(1, 'nothing', { title = 'x', blocks = {} }))
 
         natives.fire_net('aeterna_phonekit:sv:open', 1)
@@ -683,6 +690,13 @@ describe('aeterna_phonekit 0.2 server under the harness', function()
             lang = function() return 'en' end,
             can = function() return true end,
             rateLimit = function() return true end,
+            fw = {
+                name = function() return 'qbx' end,
+                player = function(src)
+                    if tonumber(src) == 1 then return { citizenid = 'CID1' } end
+                    return nil
+                end,
+            },
         })
         natives.stub('GetPlayerIdentifierByType', function() return 'license:abc' end)
         natives.stub_export('aeterna_notify', 'notify', function() return true end)
@@ -778,9 +792,77 @@ describe('aeterna_phonekit 0.2 server under the harness', function()
         assert.are.equal('dialer', e.args[2].id)
         local opened = lastArgs('client', 'aeterna_phonekit:cl:open')
         assert.are.equal('dialer', opened.intents.tel.id)
-        local kvpBefore = natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc')
+        local kvpBefore = natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1')
         natives.fire_net('aeterna_phonekit:sv:fold', 1, { state = 'closed' })
-        assert.are.equal(kvpBefore, natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'))
+        assert.are.equal(kvpBefore, natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1'))
+    end)
+
+    it('uses the bridge player for the character key and no player means no phone', function()
+        local api = boot()
+        natives.fire_net('aeterna_phonekit:sv:battery', 1)
+        assert.are.equal(100, api.battery(1))
+        api.setBattery(1, 50)
+        assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1'))
+
+        -- nil player is "no character loaded", even when the license identifier is present
+        AeternaCore.fw.player = function() return nil end
+        natives.fire_net('aeterna_phonekit:sv:battery', 2)
+        assert.is_nil(api.battery(2))
+
+        -- a framework player without a citizenid has no character: no key, never the license
+        AeternaCore.fw.player = function() return {} end
+        natives.fire_net('aeterna_phonekit:sv:battery', 2)
+        assert.is_nil(api.battery(2))
+        assert.is_nil(natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'))
+    end)
+
+    it('standalone ignores the bridge citizenid and keys by the license', function()
+        local api = boot()
+        AeternaCore.fw.name = function() return 'standalone' end
+        AeternaCore.fw.player = function(src) return { src = src, citizenid = 'license:abc' } end
+        natives.fire_net('aeterna_phonekit:sv:battery', 3)
+        assert.are.equal(100, api.battery(3))
+        api.setBattery(3, 50)
+        assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'))
+        assert.is_nil(natives.get_kvp('aeterna_phonekit:device:v1:cid:license:abc'))
+    end)
+
+    it('a qbx character keys by citizenid, not the license', function()
+        local api = boot()
+        natives.fire_net('aeterna_phonekit:sv:battery', 1)
+        api.setBattery(1, 50)
+        assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1'))
+        assert.is_nil(natives.get_kvp('aeterna_phonekit:device:v1:lic:license:abc'))
+    end)
+
+    it('reloads the phone when another character loads', function()
+        local api = boot()
+        api.setBattery(1, 50)
+        AeternaCore.fw.player = function() return { citizenid = 'CID2' } end
+        natives.fire('aeterna_core:fw:playerLoaded', 1)
+        assert.are.equal(100, api.battery(1))
+        assert.is_truthy(natives.get_kvp('aeterna_phonekit:device:v1:cid:CID1'))
+    end)
+
+    it('a late answer never opens the phone of a new player', function()
+        local api = bootItems()
+        local current = 's1'
+        AeternaCore.session = function() return current end
+        AeternaCore.sessionValid = function(_, s) return s == current end
+        local answer = { allow = true, devices = { { id = 'A', model = 'slab', battery = 80 } } }
+        -- dropped, and the server id reused: the check is gone
+        natives.fire_net('aeterna_phonekit:sv:open', 1)
+        rawset(_G, 'source', 1)
+        natives.fire('playerDropped')
+        rawset(_G, 'source', nil)
+        answerLast(answer)
+        assert.is_nil(api.device(1))
+        -- another session before the drop reached this resource
+        natives.fire_net('aeterna_phonekit:sv:open', 1)
+        current = 's2'
+        answerLast(answer)
+        assert.is_nil(api.device(1))
+        assert.are.equal(0, #natives.emitted('client', 'aeterna_phonekit:cl:open'))
     end)
 end)
 

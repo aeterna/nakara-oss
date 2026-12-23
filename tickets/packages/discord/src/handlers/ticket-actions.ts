@@ -196,6 +196,7 @@ export async function handleClose(
       db,
       dataKey: deps.dataKey,
       storage: deps?.storage,
+      publicOrigin: deps?.publicOrigin,
       ticket,
       category,
       guildSettings: settings,

@@ -1,11 +1,11 @@
--- Pure report building for aeterna_testkit: the aeterna_testkit.report/1 table, its JSON line and the Markdown file.
+-- Pure report building for aeterna_testkit: the aeterna_testkit.report/2 table, its JSON line and the Markdown file.
 -- No natives. Rows come from aeterna_core:runProgress and are already scrubbed.
 
 TestkitLogic = TestkitLogic or {}
 
 local M = {}
 
-M.SCHEMA = 'aeterna_testkit.report/1'
+M.SCHEMA = 'aeterna_testkit.report/2'
 M.MAX_ROWS = 500
 -- JSON null. Keys whose value is unknown hold this marker so every schema key is present.
 M.NULL = setmetatable({}, { __tostring = function() return 'null' end })
@@ -14,10 +14,11 @@ M.STATES = { 'PASS', 'FAIL', 'SKIP', 'GAP', 'MOCK', 'MISSING' }
 local RANK = { FAIL = 1, MISSING = 2, GAP = 3, SKIP = 4, MOCK = 5, PASS = 6 }
 local PASSED = { PASS = true, SKIP = true, MOCK = true }
 
-local TOP_KEYS = { 'schema', 'runId', 'startedAt', 'ms', 'by', 'playerB', 'destructive', 'cancelled', 'env', 'kit',
-    'counts', 'ok', 'rows', 'truncated' }
-local ENV_KEYS = { 'fxserver', 'gameBuild', 'resolution' }
+local TOP_KEYS = { 'schema', 'runId', 'startedAt', 'ms', 'by', 'playerB', 'destructive', 'cancelled', 'complete',
+    'env', 'kit', 'counts', 'ok', 'rows', 'truncated' }
+local ENV_KEYS = { 'fxserver', 'gameBuild', 'resolution', 'gamename', 'framework' }
 local ROW_KEYS = { 'suite', 'name', 'kind', 'players', 'destructive', 'state', 'detail', 'ms', 'step', 'expected' }
+local FW_RESOURCES = { qbx = 'qbx_core', qbx_core = 'qbx_core', esx = 'es_extended', es_extended = 'es_extended' }
 
 local function orNull(v)
     if v == nil then return M.NULL end
@@ -91,24 +92,54 @@ local function reportRow(r)
     }
 end
 
--- input = { runId, startedAt, ms, by, playerB, destructive, cancelled, env = { fxserver, gameBuild, resolution },
+function M.frameworkInfo(name, version)
+    local mapped = FW_RESOURCES[name] or 'standalone'
+    local ver = nil
+    if mapped ~= 'standalone' and type(version) == 'string' and version ~= '' then
+        ver = version
+    end
+    return { name = mapped, version = orNull(ver) }
+end
+
+local function isTimeLimitDetail(detail)
+    return detail == 'timeout' or detail == 'timeout, state may not be restored' or detail == 'run time limit'
+end
+
+-- input = { runId, startedAt, ms, by, playerB, destructive, cancelled, timedOut,
+--           env = { fxserver, gameBuild, resolution, gamename, framework = { name, version } },
 --           kit = { [resource] = version }, rows }. Counts and ok come from all rows; rows past 500 are cut.
 function M.build(input)
     local rows = input.rows or {}
     local counts = M.counts(rows)
     local env = input.env or {}
+    local fw = type(env.framework) == 'table' and M.frameworkInfo(env.framework.name, env.framework.version)
+        or M.frameworkInfo(nil, nil)
+    local cancelled = input.cancelled == true
+    local truncated = #rows > M.MAX_ROWS
+    local timedOut = input.timedOut == true or input.timeLimit == true
+    if not timedOut then
+        for i = 1, #rows do
+            if isTimeLimitDetail(rows[i].detail) then
+                timedOut = true
+                break
+            end
+        end
+    end
     local kit = {}
     for res, ver in pairs(input.kit or {}) do kit[res] = tostring(ver) end
     local out = {
         schema = M.SCHEMA, runId = tostring(input.runId or ''), startedAt = tostring(input.startedAt or ''),
         ms = tonumber(input.ms) or 0, by = input.by == 'console' and 'console' or 'menu',
         playerB = input.playerB == true, destructive = input.destructive == 'on' and 'on' or 'off',
-        cancelled = input.cancelled == true,
-        env = { fxserver = orNull(env.fxserver), gameBuild = orNull(env.gameBuild), resolution = orNull(env.resolution) },
+        cancelled = cancelled, complete = not cancelled and not timedOut and not truncated,
+        env = {
+            fxserver = orNull(env.fxserver), gameBuild = orNull(env.gameBuild), resolution = orNull(env.resolution),
+            gamename = type(env.gamename) == 'string' and env.gamename or '', framework = fw,
+        },
         kit = kit, counts = counts, ok = counts.FAIL == 0 and counts.MISSING == 0, rows = {},
     }
     for i = 1, math.min(#rows, M.MAX_ROWS) do out.rows[i] = reportRow(rows[i]) end
-    if #rows > M.MAX_ROWS then out.truncated = true end
+    if truncated then out.truncated = true end
     return out
 end
 

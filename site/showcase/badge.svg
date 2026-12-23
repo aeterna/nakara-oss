@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="28" viewBox="0 0 170 28" role="img" aria-label="Built with AETERNA">
+  <title>Built with AETERNA</title>
+  <rect width="170" height="28" rx="6" fill="#121110"/>
+  <rect x=".5" y=".5" width="169" height="27" rx="5.5" fill="none" stroke="#e9a66b" stroke-opacity=".55"/>
+  <rect x="8" y="7" width="14" height="14" rx="3" fill="#e9a66b"/>
+  <text x="15" y="18" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="10" font-weight="700" fill="#1d1309">N</text>
+  <text x="30" y="18" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" fill="#bdb3a6">Built with</text>
+  <text x="94" y="18" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" font-weight="700" fill="#f2ede5">AETERNA</text>
+</svg>

@@ -87,8 +87,12 @@ jobs:
           if npm view "$NAME@$VER" version >/dev/null 2>&1; then
             echo "$NAME@$VER already on npm — skipping publish"
           else
+            # A pre-release version (0.2.0-pilot.1) goes to the dist-tag named by its pre-release id (`pilot`),
+            # so `npm install` without a tag keeps getting the last stable version (ADR 0006 decision 11).
+            DIST=latest
+            case "$VER" in *-*) DIST=$(printf '%s' "$VER" | sed -E 's/^[^-]+-([A-Za-z]+).*/\1/') ;; esac
             # ./ is required: npm reads `out/<file>.tgz` as a GitHub shorthand (owner/repo) and runs git
-            npm publish ./out/*.tgz --provenance --access public
+            npm publish ./out/*.tgz --provenance --access public --tag "$DIST"
           fi
       - name: create GitHub release
         env:
@@ -96,7 +100,11 @@ jobs:
           TAG: ${{ needs.build.outputs.tag }}
         run: |
           shopt -s nullglob
+          # A version with a pre-release part (aeterna_core@0.3.0-pilot.1) is published as a GitHub pre-release.
+          PRE=()
+          case "${TAG##*@}" in *-*) PRE=(--prerelease --latest=false) ;; esac
           gh release create "$TAG" out/*.zip out/*.tgz out/SHA256SUMS \
             --target "$GITHUB_SHA" \
             --title "$TAG" \
-            --notes-file out/RELEASE_NOTES.md
+            --notes-file out/RELEASE_NOTES.md \
+            "${PRE[@]}"

@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ตรวจสคริปต์ FiveM หาโค้ดอันตรายก่อนลง server ฟรี | nakara-oss</title>
-  <meta name="description" content="ตรวจสคริปต์ FiveM หาโค้ดอันตรายและโค้ดแบบที่ backdoor ใช้ ด้วย fivem-devkit safety เครื่องมือฟรี โอเพนซอร์ส อ่านโค้ดโดยไม่รัน สแกนได้เองก่อนลง server">
+  <meta name="description" content="ตรวจสคริปต์ FiveM หาโค้ดอันตรายและโค้ดแบบที่ backdoor ใช้ ด้วย fivem-devkit scan เครื่องมือฟรี โอเพนซอร์ส อ่านโค้ดโดยไม่รัน สแกนได้เองก่อนลง server">
   <link rel="canonical" href="https://aeterna.github.io/nakara-oss/safety-scanner/">
   <link rel="alternate" hreflang="th" href="https://aeterna.github.io/nakara-oss/safety-scanner/">
   <link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/safety-scanner/">
   <link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/safety-scanner/">
   <meta property="og:type" content="article">
   <meta property="og:title" content="ตรวจสคริปต์ FiveM หาโค้ดอันตรายก่อนลง server ฟรี | nakara-oss">
-  <meta property="og:description" content="ตรวจสคริปต์ FiveM หาโค้ดอันตรายและโค้ดแบบที่ backdoor ใช้ ด้วย fivem-devkit safety เครื่องมือฟรี โอเพนซอร์ส อ่านโค้ดโดยไม่รัน สแกนได้เองก่อนลง server">
+  <meta property="og:description" content="ตรวจสคริปต์ FiveM หาโค้ดอันตรายและโค้ดแบบที่ backdoor ใช้ ด้วย fivem-devkit scan เครื่องมือฟรี โอเพนซอร์ส อ่านโค้ดโดยไม่รัน สแกนได้เองก่อนลง server">
   <meta property="og:url" content="https://aeterna.github.io/nakara-oss/safety-scanner/">
   <meta property="og:locale" content="th_TH">
   <meta property="og:locale:alternate" content="en_US">
@@ -21,7 +21,7 @@
   <meta property="og:image:alt" content="fivem-devkit เครื่องมือตรวจโค้ดอันตรายในสคริปต์ FiveM">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="ตรวจสคริปต์ FiveM หาโค้ดอันตรายก่อนลง server ฟรี | nakara-oss">
-  <meta name="twitter:description" content="ตรวจสคริปต์ FiveM หาโค้ดอันตรายและโค้ดแบบที่ backdoor ใช้ ด้วย fivem-devkit safety เครื่องมือฟรี โอเพนซอร์ส อ่านโค้ดโดยไม่รัน สแกนได้เองก่อนลง server">
+  <meta name="twitter:description" content="ตรวจสคริปต์ FiveM หาโค้ดอันตรายและโค้ดแบบที่ backdoor ใช้ ด้วย fivem-devkit scan เครื่องมือฟรี โอเพนซอร์ส อ่านโค้ดโดยไม่รัน สแกนได้เองก่อนลง server">
   <meta name="twitter:image" content="https://aeterna.github.io/nakara-oss/og.png">
   <meta name="theme-color" content="#121110">
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -48,18 +48,13 @@
       },
       {
         "@type": "HowTo",
-        "name": "วิธีตรวจสคริปต์ FiveM หาโค้ดอันตรายด้วย fivem-devkit safety",
+        "name": "วิธีตรวจสคริปต์ FiveM หาโค้ดอันตรายด้วย fivem-devkit scan",
         "description": "ขั้นตอนการตรวจสแกนสคริปต์ FiveM หาโค้ดอันตรายและโค้ดแบบที่ backdoor ใช้ก่อนนำไปติดตั้งบน server",
         "step": [
           {
             "@type": "HowToStep",
-            "name": "กำหนดค่าสำหรับสคริปต์ภายนอก",
-            "text": "สร้างไฟล์ .fivem-devkit.json ในโฟลเดอร์ โดยกำหนด {\"safety\": {\"requireManifest\": false}} เพื่อสแกนสคริปต์ที่ไม่มี oss.json"
-          },
-          {
-            "@type": "HowToStep",
             "name": "รันคำสั่งสแกน",
-            "text": "รันคำสั่ง npx @aeterna_game/fivem-devkit safety ./ชื่อโฟลเดอร์ บนเครื่องที่มี Node.js 22 ขึ้นไป"
+            "text": "รันคำสั่ง npx @aeterna_game/fivem-devkit scan ./script_folder บนเครื่องที่มี Node.js 22 ขึ้นไป"
           },
           {
             "@type": "HowToStep",
@@ -85,14 +80,25 @@
 
 <main class="wrap">
   <article class="article">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="../">หน้าแรก</a> <span aria-hidden="true">›</span> <span>fivem-devkit safety</span></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../">หน้าแรก</a> <span aria-hidden="true">›</span> <span>fivem-devkit scan</span></nav>
     <p class="kicker">fivem-devkit {{devkit.version}}</p>
     <h1>ตรวจสคริปต์ FiveM หาโค้ดอันตราย ก่อนลง server</h1>
     <p class="lede">เครื่องมือฟรี โอเพนซอร์ส อ่านโค้ดโดยไม่รันโค้ด ชี้ตำแหน่งและบรรทัดที่ควรเปิดอ่านด้วยตนเอง ไม่ใช่คำตัดสิน</p>
 
     <div class="prose">
       <h2>วิธีเริ่มใช้งานอย่างรวดเร็ว</h2>
-      <p>บนเครื่องที่ติดตั้ง Node.js 22 ขึ้นไป หากคุณต้องการตรวจสคริปต์ที่ดาวน์โหลดหรือซื้อมาจากภายนอกซึ่งไม่มีไฟล์ <code>oss.json</code> ให้สร้างไฟล์คอนฟิก <code>.fivem-devkit.json</code> ไว้ในโฟลเดอร์ที่ต้องการรัน:</p>
+      <p>บนเครื่องที่มี Node.js 22 ขึ้นไป สามารถสแกนสคริปต์ได้ทันทีโดยไม่ต้องมีไฟล์ config และไม่ต้องมี <code>oss.json</code>:</p>
+      <pre><code>npx @aeterna_game/fivem-devkit scan ./folder</code></pre>
+      <pre><code>✗ [dynamic-load] some_script/server/main.lua:2
+    load() of text fetched at runtime (HTTP response) — remote code was never reviewed
+✗ [host-exec] some_script/server/main.lua:3
+    os.execute() runs a command on the machine hosting the server
+
+scan: 2 error(s), 0 warning(s), 0 files not scanned</code></pre>
+      <p>scan ไม่รับรองว่าโฟลเดอร์ไหนปลอดภัย ไฟล์ที่เข้ารหัสไว้ (escrow) ไฟล์ binary และ bytecode จะขึ้นว่ายังไม่ได้สแกน</p>
+
+      <h2>ตรวจละเอียดขึ้นด้วย safety</h2>
+      <p>safety ใช้กฎมากกว่า เช่น การอ่าน convar ลับ ซึ่ง scan ไม่ได้ตรวจ ถ้าสคริปต์ไม่มี oss.json ให้สร้างไฟล์นี้ก่อน</p>
       <pre><code>{
   "safety": {
     "requireManifest": false
@@ -110,7 +116,7 @@
 
 safety: 3 error(s), 0 warning(s)</code></pre>
 
-      <h2>เครื่องมือตรวจหาอะไรบ้าง</h2>
+      <h2>safety ตรวจหาอะไรบ้าง</h2>
       <p>กฎการตรวจแบ่งออกเป็นกลุ่มกฎเด็ดขาด (Hard deny) ที่ไม่อนุญาตให้มีในโค้ด, กฎคุณภาพและความมั่นคงปลอดภัย, และกลุ่มกฎสิทธิ์ (Capabilities) ที่ตรวจสอบเทียบกับไฟล์ <code>oss.json</code> โดยเมื่อตั้งค่า <code>requireManifest: false</code> เครื่องมือจะตรวจเฉพาะกฎเด็ดขาดและกฎคุณภาพ:</p>
 
       <div class="table-scroll">
@@ -288,9 +294,17 @@ safety: 3 error(s), 0 warning(s)</code></pre>
     </div>
   </article>
 
+  <nav class="next" aria-label="ไปต่อ">
+    <a href="https://github.com/aeterna/nakara-oss/releases"><b>ติดตาม release</b><span>กด Watch → Custom → Releases บน GitHub แล้วรู้เมื่อมีเวอร์ชันใหม่</span></a>
+    <a href="../free/#support"><b>ขอความช่วยเหลือ</b><span>ของฟรียังฟรีเสมอ · ถามได้ที่ไหน และเราตอบแค่ไหน</span></a>
+    <a href="https://nakara-city.com/"><b>ทีมนี้คือใคร</b><span>ทีม dev ของ Nakara City ใช้ของชุดนี้ในเมืองของตัวเอง</span></a>
+  </nav>
+
   <footer>
     <span>MIT · สร้างโดยทีม Nakara City</span>
     <span><a href="https://github.com/aeterna/nakara-oss">GitHub</a> · อัปเดต {{site.date}}</span>
+    <span>อยากได้ระบบเฉพาะสำหรับเซิร์ฟของคุณ? → <a href="https://aeterna.github.io/works/?ref=nakara-oss">AETERNA Works</a></span>
+    <span>ให้ผู้เล่นตรวจเครื่องตัวเองก่อนเข้าเซิร์ฟ → <a href="https://aeterna.github.io/aeterna-rongroi/">Rongroi โปรแกรมเช็คโปร FiveM ฟรี</a></span>
   </footer>
 </main>
 </body>

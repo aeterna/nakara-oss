@@ -13,6 +13,7 @@ local settingsOpen = false
 local focusToken = nil
 local localeReady = false
 local cachedNeeds = {}
+local esxNeeds = {}
 local appliedPlaces = {}
 local lastValues = nil
 local lastVehicleVisible = nil
@@ -841,6 +842,14 @@ if type(AddStateBagChangeHandler) == 'function' and Config and Config.needs then
     end
 end
 
+-- ESX sets no state bag for hunger and thirst; esx_status fires this client-local event.
+AddEventHandler('esx_status:onTick', function(status)
+    local updates = H.parseEsxStatusTick(status)
+    for key, value in pairs(updates) do
+        esxNeeds[key] = value
+    end
+end)
+
 local function getLocalNeed(key)
     local ok, val = pcall(function()
         if LocalPlayer and LocalPlayer.state then
@@ -850,7 +859,10 @@ local function getLocalNeed(key)
     if ok and tonumber(val) then
         return tonumber(val)
     end
-    return cachedNeeds[key]
+    if cachedNeeds[key] ~= nil then
+        return cachedNeeds[key]
+    end
+    return esxNeeds[key]
 end
 
 -- Tick sampling thread: reads player and vehicle values
@@ -920,7 +932,7 @@ CreateThread(function()
 
             updateMinimapVisibility(inVeh)
 
-            lastInVehicle = (inVeh == true)
+            lastInVehicle = nativeYes(inVeh)
             sendSeatbelt(lastInVehicle)
 
             if voiceDetector.isActive() and type(NetworkIsPlayerTalking) == 'function' then
@@ -1027,6 +1039,16 @@ end)
 
 registerLayoutElements()
 checkVoice()
+
+-- The game redraws the base health/armour bars, so hide them on every frame while Config.hideBaseBars is on.
+if Config and Config.hideBaseBars then
+    CreateThread(function()
+        while true do
+            hideBaseHealthArmour()
+            Wait(0)
+        end
+    end)
+end
 
 -- Read and set points for client/selftest.lua (same resource; nothing here crosses resources).
 HudkitSelftestHooks = {

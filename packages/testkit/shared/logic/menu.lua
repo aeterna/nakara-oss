@@ -130,11 +130,31 @@ function M.createInvites(opts)
 end
 
 local ANSWERS = { pass = true, mismatch = true, skip = true }
+local WATCH_MIN, WATCH_MAX, WATCH_DEFAULT = 2, 30, 6
 
--- The eye card. deps = { request(opts) -> token|nil, release(token), answer(runId, name, answer), show(msg), hide() }.
+-- Config.eye.watchSeconds: a whole number of seconds in 2-30, default 6.
+function M.clampWatch(value)
+    value = tonumber(value)
+    if value == nil or value ~= value then return WATCH_DEFAULT end
+    value = math.floor(value)
+    if value < WATCH_MIN then return WATCH_MIN end
+    if value > WATCH_MAX then return WATCH_MAX end
+    return value
+end
+
+-- The eye card. deps = { request(opts) -> token|nil, release(token), answer(runId, name, answer), show(msg), hide(),
+-- watchSeconds, now() -> ms }. Role A watches: tick() or Next sends 'seen'; role B sends pass/mismatch/skip only.
 -- Every way out releases the overlay token exactly once.
 function M.createEyeCard(deps)
-    local card = { cur = nil, runId = nil, index = 0 }
+    local card = { cur = nil, runId = nil, index = 0, watchSeconds = M.clampWatch(deps.watchSeconds) }
+
+    local function nowMs()
+        return deps.now and deps.now() or 0
+    end
+
+    local function isWatch(c)
+        return c ~= nil and c.role == 'A' and c.watch ~= nil
+    end
 
     function card:isOpen()
         return self.cur ~= nil
@@ -157,24 +177,46 @@ function M.createEyeCard(deps)
         if not token then return false end
         self.index = self.index + 1
         info = type(info) == 'table' and info or {}
-        self.cur = { runId = runId, name = name, token = token }
+        local role = info.role == 'B' and 'B' or 'A'
+        local watch = role == 'A' and self.watchSeconds or nil
+        self.cur = { runId = runId, name = name, token = token, role = role, watch = watch,
+            deadline = watch ~= nil and (nowMs() + watch * 1000) or nil }
         deps.show({
-            runId = runId, name = name, index = self.index, role = info.role == 'B' and 'B' or 'A',
+            runId = runId, name = name, index = self.index, role = role,
             ask = type(info.ask) == 'string' and info.ask or name, expect = type(info.expect) == 'string' and info.expect or '',
+            watch = watch,
         })
         return true
     end
 
     function card:answer(answer)
         local c = self.cur
-        if not c or not ANSWERS[answer] then return false end
-        deps.answer(c.runId, c.name, answer)
+        if not c then return false end
+        local out
+        if answer == 'seen' or answer == 'next' then
+            if not isWatch(c) then return false end
+            out = 'seen'
+        elseif ANSWERS[answer] then
+            out = answer
+        else
+            return false
+        end
+        deps.answer(c.runId, c.name, out)
         self:close()
         return true
     end
 
     function card:escape()
         return self:answer('skip')
+    end
+
+    -- The watch countdown reached its deadline (the client calls this from a CreateThread/Wait loop).
+    function card:tick(now)
+        local c = self.cur
+        if not isWatch(c) then return false end
+        if now == nil then now = nowMs() end
+        if now >= c.deadline then return self:answer('seen') end
+        return false
     end
 
     -- aeterna_core:selftestEnd for this test (no answer: core decides).
@@ -187,6 +229,94 @@ function M.createEyeCard(deps)
     function card:lost(token)
         local c = self.cur
         if c and c.token == token then self:close() end
+    end
+
+    return card
+end
+
+local REVIEW_STATES = { pass = true, mismatch = true, skip = true }
+local REVIEW_CYCLE = { pass = 'mismatch', mismatch = 'skip', skip = 'pass' }
+
+-- The review card shown at the end of a run. deps = { request(opts) -> token|nil, release(token),
+-- answerReview(runId, answers), show(msg), hide() }. Every row starts 'pass'; every way out releases once.
+function M.createReviewCard(deps)
+    local card = { cur = nil }
+
+    function card:isOpen()
+        return self.cur ~= nil
+    end
+
+    function card:close()
+        local c = self.cur
+        if not c then return false end
+        self.cur = nil
+        deps.release(c.token)
+        deps.hide()
+        return true
+    end
+
+    -- items = { { name, ask, expect } } from aeterna_core:eyeReview.
+    function card:show(runId, items)
+        if self.cur then self:close() end
+        local token = deps.request({ overlay = true, cursor = true, keyboard = true })
+        if not token then return false end
+        if type(items) ~= 'table' then items = {} end
+        local rows, byName = {}, {}
+        for _, item in ipairs(items) do
+            local name = type(item) == 'table' and item.name or nil
+            if type(name) == 'string' and not byName[name] then
+                local row = { name = name, state = 'pass',
+                    ask = type(item.ask) == 'string' and item.ask or name,
+                    expect = type(item.expect) == 'string' and item.expect or '' }
+                rows[#rows + 1] = row
+                byName[name] = row
+            end
+        end
+        self.cur = { runId = runId, token = token, rows = rows, byName = byName }
+        deps.show({ runId = runId, items = rows })
+        return true
+    end
+
+    -- The state button for one shown row: pass -> mismatch -> skip -> pass. Returns the new state or false.
+    function card:cycle(name)
+        local c = self.cur
+        local row = c and c.byName[name]
+        if not row then return false end
+        row.state = REVIEW_CYCLE[row.state] or 'pass'
+        return row.state
+    end
+
+    -- A NUI answers map: every key must be a shown name and every value pass/mismatch/skip.
+    function card:setAnswers(answers)
+        local c = self.cur
+        if not c or type(answers) ~= 'table' then return false end
+        local wanted = {}
+        for name, state in pairs(answers) do
+            if not c.byName[name] or not REVIEW_STATES[state] then return false end
+            wanted[name] = state
+        end
+        for name, state in pairs(wanted) do c.byName[name].state = state end
+        return true
+    end
+
+    function card:submit()
+        local c = self.cur
+        if not c then return false end
+        local answers = {}
+        for _, row in ipairs(c.rows) do answers[row.name] = row.state end
+        deps.answerReview(c.runId, answers)
+        self:close()
+        return true
+    end
+
+    function card:escape()
+        return self:close()
+    end
+
+    function card:lost(token)
+        local c = self.cur
+        if c and c.token == token then return self:close() end
+        return false
     end
 
     return card

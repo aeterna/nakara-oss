@@ -44,6 +44,12 @@ jobs:
         run: node packages/devkit/bin/fivem-devkit.js safety
       - name: Starter Kit package edges and theme copies
         run: node .github/scripts/check-kit-graph.mjs
+      - name: Starter Kit test tools (kit-smoke, kit-evidence)
+        run: node --test tools/kit-smoke/test/*.test.mjs tools/kit-evidence/test/*.test.mjs tools/release-all.test.mjs
+      - name: recipe tests
+        run: node --test recipes/test/*.test.js
+      - name: Starter Kit support table matches the evidence files
+        run: npm run check:evidence
       - name: oss.json valid + capability diff vs base
         if: github.event_name == 'pull_request'
         env:
@@ -63,6 +69,8 @@ jobs:
       - uses: leafo/gh-actions-luarocks@1c4a92caecc8f6850f673cbadfd57b3e555417ce # v6.1.1
       - run: luarocks install busted
       - run: busted --config-file=.busted
+      - name: framework bridge against pinned ESX and Qbox source (ADR 0009, "Compatible")
+        run: npm run test:upstream
 
   workflows:
     name: workflow lint (actionlint · zizmor)

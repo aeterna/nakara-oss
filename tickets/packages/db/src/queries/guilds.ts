@@ -77,6 +77,10 @@ export interface UpdateSettingsPatch {
   ratingDm?: boolean;
   privacy_policy_url?: string | null;
   privacyPolicyUrl?: string | null;
+  rongroi_channel_id?: string | null;
+  rongroiChannelId?: string | null;
+  rongroi_viewer_role_ids?: string[];
+  rongroiViewerRoleIds?: string[];
 }
 
 export async function updateSettings(
@@ -98,6 +102,12 @@ export async function updateSettings(
 
   if (patch.privacy_policy_url !== undefined) updateData.privacy_policy_url = patch.privacy_policy_url;
   else if (patch.privacyPolicyUrl !== undefined) updateData.privacy_policy_url = patch.privacyPolicyUrl;
+
+  if (patch.rongroi_channel_id !== undefined) updateData.rongroi_channel_id = patch.rongroi_channel_id;
+  else if (patch.rongroiChannelId !== undefined) updateData.rongroi_channel_id = patch.rongroiChannelId;
+
+  if (patch.rongroi_viewer_role_ids !== undefined) updateData.rongroi_viewer_role_ids = patch.rongroi_viewer_role_ids;
+  else if (patch.rongroiViewerRoleIds !== undefined) updateData.rongroi_viewer_role_ids = patch.rongroiViewerRoleIds;
 
   if (Object.keys(updateData).length === 0) {
     return await getSettings(db, guildId);

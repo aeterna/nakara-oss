@@ -17,6 +17,9 @@ that every script can be checked before it goes on a server ("ตรวจได
 | W2 | Google Search Console: URL-prefix property `https://aeterna.github.io/nakara-oss/`, HTML-tag verified, `sitemap.xml` submitted | done 2026-11-15 | Search Console in the `fivem.tanakon.dev` Google account |
 | W3 | measure after 4 weeks (impressions, queries, stars, npm downloads) ≈ 2026-12-13, then adjust the keyword map | not started | baseline in the plan doc §08 |
 | W3 | in-browser safety scanner (drop a zip, scan locally, nothing uploaded): needs an ADR first (split `node:fs` into an adapter, unzip library, CI build) | not started — only if `/safety-scanner/` numbers justify it | — |
+| Growth W1–W2 | two-way links with aeterna-rongroi, one-command scan on the site and both READMEs, Starter Kit as the main button, Discussions with a question form | done 2026-12-18 · live | #156 #157 #159 #160 #162; promotions #158 #163 #164 (`4e5bc5c`, Pages run 50231891407) |
+| Growth W2 | `fivem-devkit` 0.2.0 is npm `latest` (left the pilot alone, ADR 0006 amendment) | done 2026-12-18 | #161; release run 50227424314; `npx @aeterna_game/fivem-devkit scan` run from npm |
+| Growth W3 | launch posts, monthly log, awesome-fivem | cancelled by the owner 2026-12-18 | — |
 
 Verified live on 2026-11-15: all 6 pages, `/og.png` (1200×630 PNG, Thai text renders) and `/sitemap.xml` return 200;
 the ownership meta is on `/`.
@@ -26,7 +29,7 @@ the ownership meta is on `/`.
 - **Do not remove** `<meta name="google-site-verification" …>` from `site/index.html` or `site/en/index.html`.
   Search Console drops ownership if it disappears.
 - Site copy, README text, repo metadata and images are public text: the owner approves every change (org `AGENTS.md` §6).
-  Claims must match what the repo ships — only `fivem-devkit` 0.1.2 and `nakara_cargen_fix` 1.0.0 have releases; unreleased
+  Claims must match what the repo ships — check `gh release list` before naming a version; unreleased
   pieces are shown as "กำลังพัฒนา · ยังไม่มี release". No "verified by" or vouching badges.
 - No binaries in `site/` (hard rule 4). `og.png` is not committed: `pages.yml` renders `docs/assets/og.svg` with
   `rsvg-convert` + `fonts-noto-core` at deploy. Edit the SVG, not a PNG.
@@ -57,3 +60,10 @@ the ownership meta is on `/`.
    style of aeterna-rongroi's Forensic Architecture diagram after round 1 was rejected, round 2 passed; merged.
 5. 2026-11-15 · repo metadata set; Search Console verified and sitemap submitted (fivem account); owner uploaded the
    social preview.
+
+## Log
+
+- 2026-12-18: growth work closed. `scan` needs no config file, so it is the command the site shows; `safety` stays for
+  projects with a config. 0.2.0 also carries `guard-migrate`, which the pilot did not have. The Starter Kit was shared
+  once in a Thai FiveM developer Discord. The only open idea is a short scan guide there, not before 2026-12-25, and the
+  owner approves the text first. Agent: Claude Code - Claude Opus 5.5.

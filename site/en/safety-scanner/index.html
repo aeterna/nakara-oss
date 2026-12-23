@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Check a FiveM script for dangerous code before you install it | nakara-oss</title>
-  <meta name="description" content="Check a FiveM script for dangerous code and backdoor-like patterns before installing. Free open-source tool fivem-devkit safety reads code and never runs it.">
+  <meta name="description" content="Check a FiveM script for dangerous code and backdoor-like patterns before installing. Free open-source tool fivem-devkit scan reads code and never runs it.">
   <link rel="canonical" href="https://aeterna.github.io/nakara-oss/en/safety-scanner/">
   <link rel="alternate" hreflang="th" href="https://aeterna.github.io/nakara-oss/safety-scanner/">
   <link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/safety-scanner/">
   <link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/safety-scanner/">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Check a FiveM script for dangerous code before you install it | nakara-oss">
-  <meta property="og:description" content="Check a FiveM script for dangerous code and backdoor-like patterns before installing. Free open-source tool fivem-devkit safety reads code and never runs it.">
+  <meta property="og:description" content="Check a FiveM script for dangerous code and backdoor-like patterns before installing. Free open-source tool fivem-devkit scan reads code and never runs it.">
   <meta property="og:url" content="https://aeterna.github.io/nakara-oss/en/safety-scanner/">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="th_TH">
@@ -21,7 +21,7 @@
   <meta property="og:image:alt" content="fivem-devkit dangerous code scanner for FiveM scripts">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Check a FiveM script for dangerous code before you install it | nakara-oss">
-  <meta name="twitter:description" content="Check a FiveM script for dangerous code and backdoor-like patterns before installing. Free open-source tool fivem-devkit safety reads code and never runs it.">
+  <meta name="twitter:description" content="Check a FiveM script for dangerous code and backdoor-like patterns before installing. Free open-source tool fivem-devkit scan reads code and never runs it.">
   <meta name="twitter:image" content="https://aeterna.github.io/nakara-oss/og.png">
   <meta name="theme-color" content="#121110">
   <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
@@ -48,18 +48,13 @@
       },
       {
         "@type": "HowTo",
-        "name": "How to check a FiveM script for dangerous code with fivem-devkit safety",
+        "name": "How to check a FiveM script for dangerous code with fivem-devkit scan",
         "description": "Step-by-step instructions to scan FiveM scripts for dangerous code and backdoor-like patterns before installing them on your server.",
         "step": [
           {
             "@type": "HowToStep",
-            "name": "Configure for third-party scripts",
-            "text": "Create a .fivem-devkit.json file specifying {\"safety\": {\"requireManifest\": false}} to scan scripts without oss.json."
-          },
-          {
-            "@type": "HowToStep",
-            "name": "Run the safety scan",
-            "text": "Execute npx @aeterna_game/fivem-devkit safety ./script_folder using Node.js 22+."
+            "name": "Run the scan",
+            "text": "Execute npx @aeterna_game/fivem-devkit scan ./script_folder using Node.js 22+."
           },
           {
             "@type": "HowToStep",
@@ -85,14 +80,25 @@
 
 <main class="wrap">
   <article class="article">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a> <span aria-hidden="true">›</span> <span>fivem-devkit safety</span></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a> <span aria-hidden="true">›</span> <span>fivem-devkit scan</span></nav>
     <p class="kicker">fivem-devkit {{devkit.version}}</p>
     <h1>Check a FiveM script for dangerous code before you install it</h1>
     <p class="lede">Free and open source. Reads code and never runs it. Points at specific lines for you to review, not a verdict.</p>
 
     <div class="prose">
       <h2>Quick start</h2>
-      <p>Requires Node.js 22 or newer. To inspect downloaded or purchased scripts that lack an <code>oss.json</code> capability manifest, place a <code>.fivem-devkit.json</code> configuration file in the working directory:</p>
+      <p>Requires Node.js 22 or newer, with no config file and no <code>oss.json</code> needed:</p>
+      <pre><code>npx @aeterna_game/fivem-devkit scan ./folder</code></pre>
+      <pre><code>✗ [dynamic-load] some_script/server/main.lua:2
+    load() of text fetched at runtime (HTTP response) — remote code was never reviewed
+✗ [host-exec] some_script/server/main.lua:3
+    os.execute() runs a command on the machine hosting the server
+
+scan: 2 error(s), 0 warning(s), 0 files not scanned</code></pre>
+      <p>A scan never calls a folder safe. Escrowed, binary and bytecode files are listed as not scanned.</p>
+
+      <h2>Go deeper with safety</h2>
+      <p>safety has more rules, such as reads of secret convars, which scan does not check. If the script has no oss.json, create this file first.</p>
       <pre><code>{
   "safety": {
     "requireManifest": false
@@ -110,7 +116,7 @@
 
 safety: 3 error(s), 0 warning(s)</code></pre>
 
-      <h2>What it looks for</h2>
+      <h2>What safety looks for</h2>
       <p>Rules are divided into hard-deny rules that must never appear in resource code, security and code quality rules, and capability rules checked against <code>oss.json</code>. When <code>requireManifest: false</code> is set, the scanner evaluates hard-deny and quality rules only:</p>
 
       <div class="table-scroll">
@@ -288,9 +294,17 @@ safety: 3 error(s), 0 warning(s)</code></pre>
     </div>
   </article>
 
+  <nav class="next" aria-label="Next steps">
+    <a href="https://github.com/aeterna/nakara-oss/releases"><b>Follow releases</b><span>Watch → Custom → Releases on GitHub to hear about new versions</span></a>
+    <a href="../free/#support"><b>Get help</b><span>Free stays free · where to ask and how far we answer</span></a>
+    <a href="https://nakara-city.com/"><b>Who we are</b><span>The Nakara City dev team runs this code in its own city</span></a>
+  </nav>
+
   <footer>
     <span>MIT · Built by the Nakara City team</span>
     <span><a href="https://github.com/aeterna/nakara-oss">GitHub</a> · Updated {{site.date}}</span>
+    <span>Want a custom system for your server? → <a href="https://aeterna.github.io/works/?ref=nakara-oss">AETERNA Works</a></span>
+    <span>Let players check their own PC before they join → <a href="https://aeterna.github.io/aeterna-rongroi/en/">Rongroi, a free FiveM PC check</a></span>
   </footer>
 </main>
 </body>
