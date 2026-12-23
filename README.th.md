@@ -1,5 +1,20 @@
 # nakara-oss
 
+## Nakara Guard: อย่าให้เซิร์ฟเชื่อทุก event ที่ client ส่งมา
+
+[<img alt="ภาพเคลื่อนไหวของ Nakara Guard: event จาก client ผ่านห้าด่านบนเซิร์ฟเวอร์ (source, schema, ACE, rate, distance) ก่อนถึง handler ของคุณ จำนวนที่ผิดหยุดที่ด่าน schema ผู้ส่งปลอมหยุดที่ด่านแรก และการยิงรัวหยุดที่ด่าน rate ทุกครั้งที่หยุดมีบันทึกพร้อมรหัส" src="docs/assets/guard-th.svg" width="100%">](https://aeterna.github.io/nakara-oss/guard/)
+
+[`aeterna_guard`](packages/guard) ตรวจ event บนเซิร์ฟก่อนโค้ดของคุณทำงาน: ใครส่ง ส่งอะไร มีสิทธิ์ไหม ถี่แค่ไหน และอยู่ตรงไหน
+พร้อมจำกัดระเบิด การสร้าง entity และเงินที่ย้ายผ่านชุด kit
+
+- **เริ่มจากดูก่อน** ด่าน rate, distance และเพดานต่างๆ บันทึกอย่างเดียวจนกว่าคุณจะเปิด `enforce`
+- **ทุกครั้งที่หยุดมีเหตุผล** ทีมงานสั่ง `aeterna_guard_why <รหัส>` แล้วเห็นว่าเกิดอะไรขึ้น และต้องแก้ค่าไหน
+- **บอกขอบเขตตรงๆ** ตรวจเฉพาะ event ที่คุณลงทะเบียนผ่าน Guard และ[ไม่ใช่ระบบกันโกง](docs/guard-is-not-an-anticheat.md)
+
+**[ลองยิง event ใส่ในเบราว์เซอร์](https://aeterna.github.io/nakara-oss/guard/)** · [ดาวน์โหลด 0.2.1](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_guard%400.2.1) · [อ่านคู่มือ](packages/guard/README.md) · ต้องมี [`aeterna_core`](packages/core) (pilot)
+
+---
+
 **เซิร์ฟเด้ง Pool Full? ticket ใน Discord วุ่น? ไม่แน่ใจว่าสคริปต์มีแบ็คดอร์? ของฟรีที่แก้ทั้งสามเรื่อง และคุณตรวจเองได้ก่อนลงเซิร์ฟ**
 
 ```bash
@@ -41,11 +56,15 @@ provenance attestation คุณจึงตรวจซ้ำได้เอง
 
 | สคริปต์ | ทำอะไร | release ล่าสุด |
 |---|---|---|
+| [`aeterna_guard`](packages/guard) | **Nakara Guard:** ตรวจ event ฝั่งเซิร์ฟก่อนถึง handler · จำกัดระเบิด entity และเงิน · บันทึกทุกครั้งที่หยุดพร้อมรหัส | [`aeterna_guard@0.2.1`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_guard%400.2.1) |
 | [`nakara_tickets`](packages/tickets) + [server](tickets/deploy/README.md) | ระบบตั๋ว Discord ที่ host เอง: ตั๋วเป็น private thread · dashboard เว็บไทย/อังกฤษ · ทีมงานสั่งในเกมได้ (ดูข้อมูลผู้เล่น วาร์ป ชุบ ให้ไอเทม) ผ่าน bridge ที่ไม่เปิด port | [`nakara-tickets@0.1.2`](https://github.com/aeterna/nakara-oss/releases/tag/nakara-tickets%400.1.2) · image `ghcr.io/aeterna/nakara-tickets:0.1.2` |
 | [`nakara_cargen_fix`](packages/cargen-fix) | กัน crash `CNetworkCarGenWorldStateData Pool Full` ฝั่ง client และอธิบายว่าทำไมวิธี `GAMECONFIG_FILE` ที่แชร์กันใช้ไม่ได้ ([สิ่งที่ตรวจแล้ว](packages/cargen-fix/README.md#what-we-have-verified)) | [`nakara_cargen_fix@1.0.0`](https://github.com/aeterna/nakara-oss/releases/tag/nakara_cargen_fix%401.0.0) |
-| [`nakara_rongroi`](packages/rongroi) | ฝั่ง server ของ [aeterna-rongroi](https://github.com/aeterna/aeterna-rongroi) | [`nakara_rongroi@0.2.0`](https://github.com/aeterna/nakara-oss/releases/tag/nakara_rongroi%400.2.0) |
+| [`nakara_rongroi`](packages/rongroi) | ฝั่ง server ของ [aeterna-rongroi](https://github.com/aeterna/aeterna-rongroi) | [`nakara_rongroi@0.3.0`](https://github.com/aeterna/nakara-oss/releases/tag/nakara_rongroi%400.3.0) |
 
-### AETERNA Starter Kit · ชุดพื้นฐาน 12 ตัว ใหม่ 5 ตัวใน 0.2 ([คู่มือ](https://aeterna.github.io/nakara-oss/starter-kit/) · [ลองธีม](https://aeterna.github.io/nakara-oss/starter-kit/theme/))
+### AETERNA Starter Kit · ชุดพื้นฐาน 17 ตัว ([คู่มือ](https://aeterna.github.io/nakara-oss/starter-kit/) · [ลองธีม](https://aeterna.github.io/nakara-oss/starter-kit/theme/))
+
+ตารางนี้แสดงรุ่น stable ล่าสุด · [Starter Kit 0.4](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.4.0-pilot.1) ที่มีครบ 17 ตัวรวม `aeterna_guard`
+ยังเป็น pilot (pre-release): [ทดสอบอะไรไปแล้วบ้าง](kits/starter/README.md#pilot)
 
 | สคริปต์ | ทำอะไร | release ล่าสุด |
 |---|---|---|
@@ -61,13 +80,19 @@ provenance attestation คุณจึงตรวจซ้ำได้เอง
 | [`aeterna_testkit`](packages/testkit) | ปุ่มเดียวรัน self-test ทุกตัวของชุดบนเซิร์ฟคุณ · ได้รายงานที่แนบ issue ได้ทันที | [`0.1.0`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_testkit%400.1.0) |
 | [`aeterna_phonecall`](docs/specs/aeterna_phonecall.md) | เบอร์โทร ข้อความ และโทรด้วยเสียง เป็นสองแอปในโทรศัพท์ | [`0.1.0`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_phonecall%400.1.0) |
 | [`aeterna_camera`](docs/specs/aeterna_camera.md) | แอปกล้องและแกลเลอรีในโทรศัพท์ · รูปเก็บบนเซิร์ฟของคุณเอง | [`0.1.0`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_camera%400.1.0) |
+| [`aeterna_firsthour`](packages/firsthour) | เส้นทางชั่วโมงแรกของผู้เล่นใหม่: ขั้นตอน คำใบ้ และรางวัลเล็กๆ | [`0.2.0-pilot.1`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_firsthour%400.2.0-pilot.1) pilot |
+| [`aeterna_thai`](packages/thai) | ฟอนต์ไทยสำหรับหน้า NUI และตัวตัดคำไทย | [`0.1.0-pilot.2`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_thai%400.1.0-pilot.2) pilot |
+| [`aeterna_gate`](packages/gate) | ไวต์ลิสต์ด้วยใบสมัครใน Discord (ต้องมี `nakara_tickets`) | [`0.1.0-pilot.2`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_gate%400.1.0-pilot.2) pilot |
+| [`aeterna_pulse`](packages/pulse) | สถิติการกลับมาเล่น ส่งเข้า Tickets (ต้องมี `nakara_tickets`) | [`0.1.0-pilot.2`](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_pulse%400.1.0-pilot.2) pilot |
 
 ### เครื่องมือ
 
 | เครื่องมือ | ทำอะไร | release ล่าสุด |
 |---|---|---|
-| [`fivem-devkit`](packages/devkit) · npm `@aeterna_game/fivem-devkit` | หาโค้ดอันตรายและ bug ที่ runtime ไม่เตือน ใน Lua/JS ของ FiveM ของใครก็ได้ พร้อม busted test harness | [npm](https://www.npmjs.com/package/@aeterna_game/fivem-devkit) · `npx @aeterna_game/fivem-devkit check` |
+| [`fivem-devkit`](packages/devkit) · npm `@aeterna_game/fivem-devkit` | หาโค้ดอันตรายและ bug ที่ runtime ไม่เตือน ใน Lua/JS ของ FiveM ของใครก็ได้ พร้อม busted test harness · [`guard-migrate`](packages/devkit/docs/guard-migrate.md) พิมพ์ diff ช่วยย้าย event เดิมมาใช้ Guard | [npm](https://www.npmjs.com/package/@aeterna_game/fivem-devkit) · `npx @aeterna_game/fivem-devkit check` |
 | [AETERNA Game Launcher](docs/adr/0002-aeterna-game-launcher.md) | launcher ของ server คุณเอง เขียนด้วย Rust · [ติดตั้ง](launcher/docs/install.md) · [สำหรับเจ้าของ server](launcher/docs/server-owners.md) | [`launcher-v0.2.0`](https://github.com/aeterna/nakara-oss/releases/tag/launcher-v0.2.0) |
+| [txAdmin recipes](recipes) | ลง Qbox (FXServer b180) หรือ ESX (FiveM Legacy) พร้อมชุด kit จาก txAdmin | อยู่ใน repo นี้ ใช้ 0.4 pilot |
+| [Rongroi envelope SDK](sdk/rongroi-envelope) | สำหรับเซิร์ฟที่เขียนโค้ดรับผลจาก aeterna-rongroi เอง | อยู่ใน repo นี้ |
 
 โหลด **ไฟล์ release** ไม่ใช่ ZIP ของทั้ง repo เพราะใน repo มีเทสต์และเครื่องมือที่ server ไม่ต้องใช้ ·
 release ทั้งหมด: [Releases](https://github.com/aeterna/nakara-oss/releases)
