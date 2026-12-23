@@ -21,7 +21,7 @@ that every script can be checked before it goes on a server ("ตรวจได
 | Growth W2 | `fivem-devkit` 0.2.0 is npm `latest` (left the pilot alone, ADR 0006 amendment) | done 2026-12-18 | #161; release run 50227424314; `npx @aeterna_game/fivem-devkit scan` run from npm |
 | Growth W3 | launch posts, monthly log, awesome-fivem | cancelled by the owner 2026-12-18 | — |
 
-| Guard showcase | Nakara Guard leads both home pages and both READMEs; pages `/guard/` and `/en/guard/`; interactive stage (`site/guard.js` controls, `site/guard-scene.js` canvas, `site/guard.css`); animated README diagram (`docs/assets/guard-{en,th}.svg`); packages that were released but not listed are now listed | in review 2026-12-23 | the PR that adds this row |
+| Guard showcase | Nakara Guard leads both home pages and both READMEs; pages `/guard/` and `/en/guard/`; interactive stage (`site/guard.js` controls, `site/guard-scene.js` canvas, `site/guard.css`); animated README diagram (`docs/assets/guard-{en,th}.svg`); packages that were released but not listed are now listed | done 2026-12-23 · live | #187; promotion #188 (`42f5034`, Pages run 51360283175) |
 
 Verified live on 2026-11-15: all 6 pages, `/og.png` (1200×630 PNG, Thai text renders) and `/sitemap.xml` return 200;
 the ownership meta is on `/`.
@@ -73,5 +73,5 @@ the ownership meta is on `/`.
   projects with a config. 0.2.0 also carries `guard-migrate`, which the pilot did not have. The Starter Kit was shared
   once in a Thai FiveM developer Discord. The only open idea is a short scan guide there, not before 2026-12-25, and the
   owner approves the text first. Agent: Claude Code - Claude Opus 5.5.
-- 2026-12-23: Guard showcase built after the owner saw that Guard was missing from the README and the home page. Texts and
-  visuals wait for the owner's review before the promotion to `main`. Agent: Claude Code - Claude Opus 5.6.
+- 2026-12-23: Guard showcase built after the owner saw that Guard was missing from the README and the home page. The owner
+  passed the visuals and texts the same day. The Guard docs named two lints that were never built; corrected right after. Agent: Claude Code - Claude Opus 5.6.
