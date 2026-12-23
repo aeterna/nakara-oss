@@ -26,6 +26,11 @@
       <stop offset=".55" stop-color="#e9a66b" stop-opacity=".08"/>
       <stop offset="1" stop-color="#f6d2b0" stop-opacity=".32"/>
     </linearGradient>
+    <radialGradient id="hitFlashGrad">
+      <stop offset="0" stop-color="#fff6ea" stop-opacity="1"/>
+      <stop offset=".35" stop-color="#f6d2b0" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#e48471" stop-opacity="0"/>
+    </radialGradient>
     <path id="q1" d="M-5 -4 L4 -5 L6 2 L-2 5 Z"/>
     <path id="q2" d="M-4 -5 L5 -2 L3 5 L-5 2 Z"/>
     <path id="q3" d="M-6 -1 L3 -6 L6 1 L0 5 Z"/>
@@ -173,7 +178,7 @@
     .stillCrate { opacity: 0; }
 
     /* Stop effects: bright hit flash, red cracks and 18 curved shards. */
-    .hitFlash { fill: #f0e4d4; opacity: 0; transform-box: fill-box; transform-origin: center; animation: hit-flash 14s linear infinite; animation-delay: var(--hd, 0s); }
+    .hitFlash { fill: url(#hitFlashGrad); opacity: 0; transform-box: fill-box; transform-origin: center; animation: hit-flash 14s linear infinite; animation-delay: var(--hd, 0s); }
     .crack { fill: none; stroke: #e48471; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; animation: crack-grow 14s linear infinite; animation-delay: var(--hd, 0s); }
     .shard { opacity: 0; }
     .shardGrey { fill: #bfb3a4; }
@@ -304,10 +309,9 @@
 
     @keyframes hit-flash {
       0% { opacity: 0; transform: scale(.3); }
-      0.25% { opacity: 1; transform: scale(1.2); }
-      1.5% { opacity: .85; transform: scale(2.2); }
-      3% { opacity: 0; transform: scale(2.8); }
-      100% { opacity: 0; transform: scale(2.8); }
+      0.15% { opacity: 1; transform: scale(1.2); }
+      0.85% { opacity: .85; transform: scale(2); }
+      1.85%, 100% { opacity: 0; transform: scale(2.6); }
     }
 
     @keyframes crack-grow {
@@ -772,7 +776,7 @@
 
     <!-- Stop at gate 2: schema break -->
     <g class="stop stop-g2" transform="translate(422 336)">
-      <circle class="hitFlash" r="14"/>
+      <circle class="hitFlash" r="30"/>
       <path class="crack" pathLength="1" d="M0 0 L-11 -7 L-5 -14 L-21 -23 L-17 -30 L-33 -43"/>
       <path class="crack" pathLength="1" d="M0 0 L10 -6 L18 -2 L30 -11 L37 -8 L48 -20"/>
       <path class="crack" pathLength="1" d="M0 0 L7 9 L2 17 L12 27 L6 33 L14 45"/>
@@ -784,7 +788,7 @@
 
     <!-- Stop at gate 1: bad source break -->
     <g class="stop stop-g1" transform="translate(260 336)">
-      <circle class="hitFlash" r="14"/>
+      <circle class="hitFlash" r="30"/>
       <path class="crack" pathLength="1" d="M0 0 L-11 -7 L-5 -14 L-21 -23 L-17 -30 L-33 -43"/>
       <path class="crack" pathLength="1" d="M0 0 L10 -6 L18 -2 L30 -11 L37 -8 L48 -20"/>
       <path class="crack" pathLength="1" d="M0 0 L7 9 L2 17 L12 27 L6 33 L14 45"/>
@@ -796,7 +800,7 @@
 
     <!-- Stop at gate 4: burst piles up and breaks -->
     <g class="stop stop-g4" transform="translate(746 336)">
-      <circle class="hitFlash" r="14"/>
+      <circle class="hitFlash" r="30"/>
       <path class="crack" pathLength="1" d="M0 0 L-11 -7 L-5 -14 L-21 -23 L-17 -30 L-33 -43"/>
       <path class="crack" pathLength="1" d="M0 0 L10 -6 L18 -2 L30 -11 L37 -8 L48 -20"/>
       <path class="crack" pathLength="1" d="M0 0 L7 9 L2 17 L12 27 L6 33 L14 45"/>

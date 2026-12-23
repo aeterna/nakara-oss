@@ -48,7 +48,7 @@
     </nav>
     <p class="kicker">Nakara Guard 0.2.1 · ฟรี · MIT</p>
     <h1>Nakara Guard: ด่านตรวจ event ฝั่งเซิร์ฟเวอร์สำหรับ FiveM</h1>
-    <p class="lede">Nakara Guard ตรวจ event บนเซิร์ฟก่อนโค้ดของคุณทำงาน: ใครส่ง ส่งอะไร มีสิทธิ์ไหม ถี่แค่ไหน และอยู่ตรงไหน การตรวจ rate, distance, explosion, entity, money และ command-rate เริ่มใน observe และบันทึกอย่างเดียว ส่วน source, schema, ACE และ command tiers บล็อกตั้งแต่ต้น แล้วค่อยเปิด enforce สำหรับการตรวจที่ observe เมื่อพร้อม</p>
+    <p class="lede">Nakara Guard ตรวจ event บนเซิร์ฟก่อนโค้ดของคุณทำงาน: ใครส่ง ส่งอะไร มีสิทธิ์ไหม ถี่แค่ไหน และอยู่ตรงไหน ช่วงแรกด่านความถี่กับระยะจะบันทึกอย่างเดียว พร้อมแล้วค่อยเปิด enforce ให้บล็อก</p>
   </article>
 
   <div data-guard-stage class="gs-wide">
@@ -77,7 +77,7 @@
       </ul>
 
       <h2>Observe ก่อน แล้วค่อย enforce</h2>
-      <p>การตรวจ rate, distance, explosion, entity, money และ command-rate เริ่มใน <code>observe</code> (ค่าเริ่มต้นของ <code>aeterna_guard_mode</code> คือ <code>observe</code>) และบันทึกเพียงอย่างเดียวว่าจะเกิดอะไรขึ้น ส่วน source, schema, ACE และ command tiers บล็อกตั้งแต่ต้น ตั้งการตรวจเป็น <code>enforce</code> ใน <code>server.cfg</code> เมื่อพร้อม</p>
+      <p>ด่านความถี่ ระยะ ระเบิด entity เงิน และความถี่ของคำสั่ง เริ่มที่ <code>observe</code> คือบันทึกอย่างเดียว ส่วนการตรวจผู้ส่ง schema และสิทธิ์ ACE บล็อกตั้งแต่ต้น พร้อมแล้วค่อยตั้งเป็น <code>enforce</code> ใน <code>server.cfg</code></p>
       <ul>
         <li><strong>บล็อกเสมอในทั้งสองโหมด:</strong> การตรวจ source, schema และ ACE ของ event รวมถึงระดับ ACE ของคำสั่ง source ปลอม, payload ผิด schema, ACE ที่ไม่มี หรือคำสั่งที่ไม่มีสิทธิ์ จะไม่ถึง handler เลย</li>
         <li><strong>บันทึกอย่างเดียวจนกว่าจะ enforce:</strong> rate limit, ระยะทางและ routing bucket, ระเบิด, เพดาน entity และ entity model, เพดานเงิน และ rate limit ของคำสั่ง จะถูกบันทึกใน <code>observe</code> และบังคับใช้เมื่อเป็น <code>enforce</code> เท่านั้น</li>
