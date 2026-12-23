@@ -12,6 +12,18 @@
       "plan": "guard-showcase",
       "acquired": "2026-12-23T13:07:13Z",
       "expires": "2026-12-23T17:07:13Z"
+    },
+    {
+      "id": "guard-show-b-d2eb4cec",
+      "repo": "nakara-oss",
+      "lane": "guard-show-b",
+      "host": "mac",
+      "scope": [
+        "docs/assets/guard-*.svg"
+      ],
+      "plan": "guard-showcase",
+      "acquired": "2026-12-23T13:07:16Z",
+      "expires": "2026-12-23T17:07:16Z"
     }
   ]
 }
