@@ -136,13 +136,14 @@ Nakara Tickets can run on serverless container platforms (e.g. Google Cloud Run,
 3. **Storage for Attachments:**
    - When running without local persistent disk, configure S3-compatible object storage for ticket attachment retention and transcripts.
 4. **Migration Execution:**
-   - Run migrations as a one-shot container execution prior to traffic rollout:
+   - Run migrations as a one-shot container execution prior to traffic rollout. Use the same version as the service;
+     there is no `latest` tag ([releases](https://github.com/aeterna/nakara-oss/releases)):
      ```bash
      docker run --rm \
        -e ROLE=migrate \
        -e DATABASE_URL="$DATABASE_URL" \
        -e TICKETS_DATA_KEY="$TICKETS_DATA_KEY" \
-       ghcr.io/aeterna/nakara-tickets:latest
+       ghcr.io/aeterna/nakara-tickets:0.1.2
      ```
 
 ---
