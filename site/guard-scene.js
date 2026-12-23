@@ -8,6 +8,7 @@
   var LANE_START = -0.98, LANE_END = 1.0;
   var CRATE_BASE = 0.22, TRAVEL_SECONDS = 2.6;
   var PARTICLE_CAP = 400, MAX_DT = 0.05, CRACK_GROW_MS = 420;
+  var CRACK_HOLD_MS = 700, CRACK_FADE_MS = 900;
   var COL = {
     bg: '#121110', panel: '#1a1714', text: '#f2ede5', amber: '#e9a66b', ok: '#86c493', bad: '#e48471',
     textRgb: '242,237,229', amberRgb: '233,166,107', okRgb: '134,196,147',
@@ -16,10 +17,10 @@
   var KIND_AMBER = { normal: true, flood: true };
   var KINDS = ['normal', 'fake', 'amount', 'ace', 'flood', 'far'];
   var TAG_TEXT = { fake: 'source ?', amount: 'amount 9999', ace: 'no ACE', far: '123 m' };
-  var FONT_GATE_NARROW = '600 12px system-ui, -apple-system, "Segoe UI", sans-serif';
-  var FONT_GATE_WIDE = '600 13px system-ui, -apple-system, "Segoe UI", sans-serif';
-  var FONT_TAG = '600 10px system-ui, -apple-system, "Segoe UI", sans-serif';
-  var FONT_END = '600 10px system-ui, -apple-system, "Segoe UI", sans-serif';
+  var FONT_GATE_NARROW = '600 12px "IBM Plex Sans Thai","Anuphan",system-ui,sans-serif';
+  var FONT_GATE_WIDE = '600 13px "IBM Plex Sans Thai","Anuphan",system-ui,sans-serif';
+  var FONT_TAG = '600 10px "IBM Plex Sans Thai","Anuphan",system-ui,sans-serif';
+  var FONT_END = '600 12px "IBM Plex Sans Thai","Anuphan",system-ui,sans-serif';
 
   var CAM = { x: -2.2, y: 1.4, z: 3.4 }, TARGET = { x: 0.08, y: 0.3, z: 0 };
   function sub(a, b) { return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }; }
@@ -36,9 +37,9 @@
   var CAM_UP = cross(RIGHT, FWD);
   var LIGHT = norm({ x: -0.35, y: 0.85, z: 0.5 });
   var FACES = [
-    { idx: [4, 5, 6, 7], n: { x: 0, y: 0, z: 1 } }, { idx: [0, 1, 2, 3], n: { x: 0, y: 0, z: -1 } },
-    { idx: [1, 5, 6, 2], n: { x: 1, y: 0, z: 0 } }, { idx: [0, 3, 7, 4], n: { x: -1, y: 0, z: 0 } },
-    { idx: [3, 2, 6, 7], n: { x: 0, y: 1, z: 0 } }, { idx: [0, 4, 5, 1], n: { x: 0, y: -1, z: 0 } }
+    { idx: [1, 3, 7, 5], n: { x: 0, y: 0, z: 1 } }, { idx: [0, 2, 6, 4], n: { x: 0, y: 0, z: -1 } },
+    { idx: [4, 5, 7, 6], n: { x: 1, y: 0, z: 0 } }, { idx: [0, 1, 3, 2], n: { x: -1, y: 0, z: 0 } },
+    { idx: [2, 3, 7, 6], n: { x: 0, y: 1, z: 0 } }, { idx: [0, 1, 5, 4], n: { x: 0, y: -1, z: 0 } }
   ];
 
   function rawProject(x, y, z) {
@@ -142,13 +143,9 @@
       var narrow = W < 640, padX = narrow ? 12 : 28, topBand = narrow ? 64 : 46, bottomBand = 30;
       var availW = Math.max(40, W - padX * 2), availH = Math.max(40, H - topBand - bottomBand);
       var spanU = Math.max(0.001, uMax - uMin), spanY = Math.max(0.001, yMax - yMin);
-      var fitX = availW / spanU, fitY = availH / spanY, scaleX, scaleY;
-      if (narrow) {
-        scaleX = Math.min(fitX, fitY);
-        scaleY = Math.min(fitY, scaleX * 1.42);
-      } else {
-        scaleX = scaleY = Math.min(fitX, fitY);
-      }
+      var fitK = 0.92;
+      var fitX = availW * fitK / spanU, fitY = availH * fitK / spanY;
+      var scaleX = fitX, scaleY = fitY;
       layout = {
         narrow: narrow, scaleX: scaleX, scaleY: scaleY, topBand: topBand,
         offX: (W - spanU * scaleX) * 0.5 - uMin * scaleX,
@@ -199,15 +196,20 @@
       ctx.font = font;
       var entries = [];
       for (var g = 0; g < GATE_NAMES.length; g++) {
-        var top = project(GATE_X[g], GATE_Y1, 0);
+        var xN = GATE_X[g] - GATE_THICK * 0.5;
+        var pBack = project(xN, GATE_Y1, -GATE_Z);
+        var pFront = project(xN, GATE_Y1, GATE_Z);
+        var top = project(xN, GATE_Y1, 0);
+        var topEdgeY = Math.min(pBack.y, pFront.y);
         var numText = String(g + 1), nameText = GATE_NAMES[g];
         var numW = ctx.measureText(numText).width, nameW = ctx.measureText(nameText).width;
-        var boxW = narrow ? Math.max(numW, nameW) + 4 : numW + 4 + nameW + 4;
-        var y = top.y - (narrow ? 27 : 11);
-        y = Math.max(narrow ? 24 : 16, y);
+        var contentW = narrow ? Math.max(numW, nameW) : numW + 4 + nameW;
+        var boxW = contentW + 12;
+        var boxH = narrow ? 30 : 18;
+        var boxTop = Math.max(2, topEdgeY - 10 - boxH);
         entries.push({
-          top: top, numText: numText, nameText: nameText, numW: numW, nameW: nameW,
-          boxW: boxW, x: top.x, y: y, left: 0
+          top: top, topEdgeY: topEdgeY, numText: numText, nameText: nameText, numW: numW, nameW: nameW,
+          boxW: boxW, boxH: boxH, x: top.x, y: boxTop, left: 0
         });
       }
       var pad = 8, gap = narrow ? 4 : 8, n = entries.length, k;
@@ -229,7 +231,7 @@
         }
       }
       for (k = 0; k < n; k++) {
-        entries[k].left = entries[k].x - (entries[k].numW + 4 + entries[k].nameW) * 0.5;
+        entries[k].left = entries[k].x - (narrow ? 0 : (entries[k].numW + 4 + entries[k].nameW) * 0.5);
       }
       labelLayout = entries;
     }
@@ -397,8 +399,12 @@
     function drawCracks(gate, now) {
       var px = gate.x - GATE_THICK * 0.5;
       for (var s = 0; s < gate.crackSets.length; s++) {
-        var set = gate.crackSets[s], progress = clamp((now - set.start) / CRACK_GROW_MS, 0, 1);
+        var set = gate.crackSets[s], age = now - set.start;
+        var progress = clamp(age / CRACK_GROW_MS, 0, 1);
         if (progress <= 0) continue;
+        var fadeStart = CRACK_GROW_MS + CRACK_HOLD_MS;
+        var alpha = age <= fadeStart ? 1 : clamp(1 - (age - fadeStart) / CRACK_FADE_MS, 0, 1);
+        if (alpha <= 0) continue;
         for (var c = 0; c < set.paths.length; c++) {
           var path = set.paths[c], segs = path.length - 1, upto = progress * segs;
           if (upto <= 0) continue;
@@ -410,8 +416,8 @@
             ctx.lineTo(p1.x, p1.y);
           }
           ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
-          ctx.strokeStyle = 'rgba(18,15,13,0.84)'; ctx.lineWidth = 2.1; ctx.stroke();
-          ctx.strokeStyle = 'rgba(242,237,229,0.24)'; ctx.lineWidth = 0.8; ctx.stroke();
+          ctx.strokeStyle = 'rgba(' + COL.badRgb + ',' + (0.9 * alpha) + ')'; ctx.lineWidth = 2.1; ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,244,236,' + (0.52 * alpha) + ')'; ctx.lineWidth = 0.8; ctx.stroke();
         }
       }
     }
@@ -560,15 +566,20 @@
       }
       var base = KIND_AMBER[c.kind] ? [233, 166, 107] : [126, 121, 113], faces = [];
       for (var fi = 0; fi < FACES.length; fi++) {
-        var def = FACES[fi], pj = [], wx = 0, wy = 0, wz = 0;
+        var def = FACES[fi], wx = 0, wy = 0, wz = 0;
         for (var k = 0; k < def.idx.length; k++) {
           var corner = corners[def.idx[k]];
-          pj.push(project(corner.x, corner.y, corner.z));
           wx += corner.x; wy += corner.y; wz += corner.z;
         }
         wx /= def.idx.length; wy /= def.idx.length; wz /= def.idx.length;
-        var cp = project(wx, wy, wz);
         var rn = rotateLocal(def.n.x, def.n.y, def.n.z, csx, ssx, csy, ssy, csz, ssz);
+        if (dot(rn, { x: wx - CAM.x, y: wy - CAM.y, z: wz - CAM.z }) >= 0) continue;
+        var pj = [];
+        for (k = 0; k < def.idx.length; k++) {
+          var cc = corners[def.idx[k]];
+          pj.push(project(cc.x, cc.y, cc.z));
+        }
+        var cp = project(wx, wy, wz);
         var factor = Math.min(1.14, 0.5 + 0.64 * Math.max(0, dot(rn, LIGHT)));
         faces.push({ pts: pj, depth: cp.depth, factor: factor, n: def.n });
       }
@@ -620,7 +631,8 @@
       for (var k = 0; k < list.length; k++) {
         var p = list[k];
         if (!p || !p.active) continue;
-        var alpha = clamp(1 - p.life / p.maxLife, 0, 1);
+        var t = clamp(p.life / p.maxLife, 0, 1);
+        var alpha = clamp((1 - t) * (1 + 0.35 * t), 0, 1);
         if (alpha <= 0) continue;
         var pr = project(p.x, p.y, p.z), rad = p.size * pr.s;
         if (rad < 0.5) continue;
@@ -632,8 +644,8 @@
           if (j === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
         }
         ctx.closePath();
-        ctx.fillStyle = 'rgba(' + p.rgb + ',' + (alpha * 0.95) + ')'; ctx.fill();
-        ctx.strokeStyle = 'rgba(255,240,220,' + (alpha * 0.18) + ')';
+        ctx.fillStyle = 'rgba(' + p.rgb + ',' + alpha + ')'; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,240,220,' + (alpha * 0.28) + ')';
         ctx.lineWidth = 0.7; ctx.stroke();
       }
       ctx.restore();
@@ -661,12 +673,15 @@
       ctx.restore();
     }
 
-    function drawEndLabel(text, anchor) {
-      var x = clamp(anchor.x, 36, W - 36), y = Math.min(H - 10, anchor.y + 17);
+    function drawEndLabel(text, anchor, lower) {
+      var label = String(text);
       ctx.font = FONT_END; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(242,237,229,0.70)'; ctx.fillText(String(text), x, y);
+      var half = ctx.measureText(label).width * 0.5;
+      var x = clamp(anchor.x, half + 8, Math.max(half + 8, W - half - 8));
+      var y = Math.min(H - 12, anchor.y + 17 + (lower || 0));
+      ctx.fillStyle = 'rgba(242,237,229,0.70)'; ctx.fillText(label, x, y);
       ctx.fillStyle = 'rgba(233,166,107,0.65)';
-      ctx.beginPath(); ctx.arc(x, y - 9, 1.3, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y - 10, 1.3, 0, TAU); ctx.fill();
     }
 
     function drawLabels() {
@@ -674,18 +689,20 @@
       var narrow = layout.narrow;
       for (var k = 0; k < labelLayout.length; k++) {
         var e = labelLayout[k];
+        roundRect(ctx, e.x - e.boxW * 0.5, e.y, e.boxW, e.boxH, 5);
+        ctx.fillStyle = 'rgba(18,17,16,.82)'; ctx.fill();
         if (narrow) {
           ctx.font = FONT_GATE_NARROW; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillStyle = COL.amber; ctx.fillText(e.numText, e.x, e.y);
-          ctx.fillStyle = COL.text; ctx.fillText(e.nameText, e.x, e.y + 14);
+          ctx.fillStyle = COL.amber; ctx.fillText(e.numText, e.x, e.y + 10);
+          ctx.fillStyle = COL.text; ctx.fillText(e.nameText, e.x, e.y + 22);
         } else {
           ctx.font = FONT_GATE_WIDE; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.fillStyle = COL.amber; ctx.fillText(e.numText, e.left, e.y);
-          ctx.fillStyle = COL.text; ctx.fillText(e.nameText, e.left + e.numW + 4, e.y);
+          ctx.fillStyle = COL.amber; ctx.fillText(e.numText, e.left, e.y + 9);
+          ctx.fillStyle = COL.text; ctx.fillText(e.nameText, e.left + e.numW + 4, e.y + 9);
         }
       }
-      drawEndLabel(labels.client, project(-1.19, 0.01, -0.04));
-      drawEndLabel(labels.handler, project(1.155, 0.01, 0.14));
+      drawEndLabel(labels.client, project(-1.19, 0.01, -0.04), 0);
+      drawEndLabel(labels.handler, project(1.155, 0.01, 0.14), narrow ? 24 : 0);
       ctx.restore();
     }
 
@@ -777,11 +794,11 @@
         p.vy = 0.25 + Math.random() * 1.35;
         p.vz = Math.sin(ang) * sp * 0.8;
         p.rot = Math.random() * TAU; p.vr = (Math.random() - 0.5) * 10;
-        p.size = (c.small ? 0.028 : 0.036) + Math.random() * (c.small ? 0.03 : 0.046);
+        p.size = (c.small ? 0.008 : 0.012) + Math.random() * (c.small ? 0.01 : 0.022);
         var pick = Math.random();
         p.rgb = pick < 0.42 ? COL.textRgb : pick < 0.68 ? COL.amberRgb
           : pick < 0.86 ? COL.badRgb : '150,144,134';
-        p.life = 0; p.maxLife = 1.05 + Math.random() * 0.65; p.bounced = false;
+        p.life = 0; p.maxLife = 0.7 + Math.random() * 0.5; p.bounced = false;
       }
     }
 
@@ -811,6 +828,11 @@
         var g = gates[k];
         if (g.rings.length) {
           g.rings = g.rings.filter(function (r) { return now - r.start <= r.delay + r.dur + 30; });
+        }
+        if (g.crackSets.length) {
+          g.crackSets = g.crackSets.filter(function (set) {
+            return now - set.start <= CRACK_GROW_MS + CRACK_HOLD_MS + CRACK_FADE_MS;
+          });
         }
         if (g.tintType && now - g.tintStart > g.tintDur) g.tintType = null;
       }
@@ -859,7 +881,9 @@
         if (c.dead) continue;
         c.t += dt;
         c.x = LANE_START + (LANE_END - LANE_START) * easeInOutCubic(Math.min(1, c.t / c.duration));
-        c.rotY += dt * 0.72; c.rotX += dt * 0.28;
+        c.rotY += dt * 0.36;
+        c.rotX = Math.sin(c.t * 1.1 + c.phase) * 0.14;
+        c.rotZ = Math.cos(c.t * 0.85 + c.phase * 1.3) * 0.08;
         c.bob = Math.sin(c.t * 2.3 + c.phase) * (c.small ? 0.008 : 0.012);
         c.trailAcc += dt;
         if (c.trailAcc >= 0.032) {
@@ -903,7 +927,8 @@
         kind: kind, gate: gateNum, action: action, small: !!crate.small,
         onDone: typeof crate.onDone === 'function' ? crate.onDone : null,
         t: 0, duration: TRAVEL_SECONDS, x: LANE_START, z: 0,
-        rotX: 0.24 + (fireCount % 5) * 0.08, rotY: 0.28 + (fireCount % 7) * 0.23, rotZ: 0.05,
+        rotX: ((fireCount % 5) - 2) * 0.06, rotY: 0.28 + (fireCount % 7) * 0.23,
+        rotZ: ((fireCount % 3) - 1) * 0.04,
         bob: 0, phase: (fireCount % 11) * 0.7, trail: [], trailAcc: 0,
         hit: [false, false, false, false, false], ringed: false, ringStart: 0,
         done: false, dead: false
@@ -955,10 +980,10 @@
           x: gx + (rng() - 0.5) * 0.24,
           y: low ? 0.025 + rng() * 0.05 : clamp(cy + (rng() - 0.5) * 0.52, 0.06, GATE_Y1 - 0.05),
           z: clamp((rng() - 0.5) * 0.68, -GATE_Z + 0.03, GATE_Z - 0.03),
-          rot: rng() * TAU, size: 0.03 + rng() * 0.042,
+          rot: rng() * TAU, size: 0.012 + rng() * 0.022,
           rgb: pick < 0.42 ? COL.textRgb : pick < 0.68 ? COL.amberRgb
             : pick < 0.86 ? COL.badRgb : '150,144,134',
-          life: low ? rng() * 0.2 : rng() * 0.22, maxLife: 1.4
+          life: low ? rng() * 0.2 : rng() * 0.22, maxLife: 0.7 + rng() * 0.5
         });
       }
       return out;
@@ -977,7 +1002,7 @@
       broken.crackSets.push(makeCrackSet(GATE_X[1], 0.31, 0, now - 800, 4242));
       var rc = {
         kind: 'normal', small: false, x: 0.88, z: 0,
-        rotX: 0.36, rotY: 1.95, rotZ: 0.10, bob: 0, ringed: false, ringStart: 0, trail: []
+        rotX: 0.16, rotY: 1.95, rotZ: 0.08, bob: 0, ringed: false, ringStart: 0, trail: []
       };
       var hy = 0.18 + crateHalf(rc);
       for (k = 0; k < 9; k++) {
