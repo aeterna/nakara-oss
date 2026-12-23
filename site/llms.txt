@@ -24,8 +24,8 @@ Every resource package declares its capabilities in oss.json (validated against 
   Link: https://github.com/aeterna/nakara-oss/releases?q=nakara_rongroi
   Player-side tool: https://aeterna.github.io/aeterna-rongroi/en/?ref=nakara-oss
 
-- Nakara Tickets (nakara_tickets + server image ghcr.io/aeterna/nakara-tickets:0.1.1): self-hosted Discord ticket system with a Thai/English dashboard and staff actions in game over a bridge that opens no port.
-  Link: https://github.com/aeterna/nakara-oss/releases/tag/nakara-tickets%400.1.1
+- Nakara Tickets (nakara_tickets + server image ghcr.io/aeterna/nakara-tickets:0.1.2): self-hosted Discord ticket system with a Thai/English dashboard and staff actions in game over a bridge that opens no port.
+  Link: https://github.com/aeterna/nakara-oss/releases/tag/nakara-tickets%400.1.2
   Guide: https://aeterna.github.io/nakara-oss/en/discord-tickets/
 
 - AETERNA Starter Kit (aeterna_core, aeterna_uikit, aeterna_notify, aeterna_layout, aeterna_hudkit, aeterna_phonekit, aeterna_invkit): MIT base resources for Qbox servers. Version 0.2.0 is the current release with twelve resources; it adds aeterna_radial, aeterna_loading, aeterna_testkit, aeterna_phonecall and aeterna_camera, and three theme presets (asphalt, paper, night-market). Version 0.4 is a pre-release pilot for Qbox and ESX on FiveM Legacy and Enhanced (ESX on Enhanced waits for upstream), tested from the console and not yet with a real player.
