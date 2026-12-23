@@ -1,4 +1,17 @@
 {
   "version": 1,
-  "leases": []
+  "leases": [
+    {
+      "id": "guard-show-a-0c012ab5",
+      "repo": "nakara-oss",
+      "lane": "guard-show-a",
+      "host": "mac",
+      "scope": [
+        "site/**"
+      ],
+      "plan": "guard-showcase",
+      "acquired": "2026-12-23T13:07:13Z",
+      "expires": "2026-12-23T17:07:13Z"
+    }
+  ]
 }
