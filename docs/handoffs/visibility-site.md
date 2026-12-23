@@ -21,6 +21,8 @@ that every script can be checked before it goes on a server ("ตรวจได
 | Growth W2 | `fivem-devkit` 0.2.0 is npm `latest` (left the pilot alone, ADR 0006 amendment) | done 2026-12-18 | #161; release run 50227424314; `npx @aeterna_game/fivem-devkit scan` run from npm |
 | Growth W3 | launch posts, monthly log, awesome-fivem | cancelled by the owner 2026-12-18 | — |
 
+| Guard showcase | Nakara Guard leads both home pages and both READMEs; pages `/guard/` and `/en/guard/`; interactive stage (`site/guard.js` controls, `site/guard-scene.js` canvas, `site/guard.css`); animated README diagram (`docs/assets/guard-{en,th}.svg`); packages that were released but not listed are now listed | in review 2026-12-23 | the PR that adds this row |
+
 Verified live on 2026-11-15: all 6 pages, `/og.png` (1200×630 PNG, Thai text renders) and `/sitemap.xml` return 200;
 the ownership meta is on `/`.
 
@@ -31,6 +33,10 @@ the ownership meta is on `/`.
 - Site copy, README text, repo metadata and images are public text: the owner approves every change (org `AGENTS.md` §6).
   Claims must match what the repo ships — check `gh release list` before naming a version; unreleased
   pieces are shown as "กำลังพัฒนา · ยังไม่มี release". No "verified by" or vouching badges.
+- The Guard stage simulates `guard.event`: gate order, modes and record text come from `docs/specs/aeterna_guard.md`. If the
+  package changes one of them, change `decide()` in `site/guard.js` too. The Guard version is written by hand (`0.2.1`) in the site,
+  both READMEs and `llms.txt`; there is no deploy token for it.
+- To find events without a rate limit the command is `fivem-devkit safety` (rule `net-event-rate-limit`); `check` and `scan` do not report it.
 - No binaries in `site/` (hard rule 4). `og.png` is not committed: `pages.yml` renders `docs/assets/og.svg` with
   `rsvg-convert` + `fonts-noto-core` at deploy. Edit the SVG, not a PNG.
 - `pages.yml` fills `{{devkit.version}}`, `{{cargen.version}}` and `{{site.date}}` at deploy. Keep the tokens in the HTML.
@@ -67,3 +73,5 @@ the ownership meta is on `/`.
   projects with a config. 0.2.0 also carries `guard-migrate`, which the pilot did not have. The Starter Kit was shared
   once in a Thai FiveM developer Discord. The only open idea is a short scan guide there, not before 2026-12-25, and the
   owner approves the text first. Agent: Claude Code - Claude Opus 5.5.
+- 2026-12-23: Guard showcase built after the owner saw that Guard was missing from the README and the home page. Texts and
+  visuals wait for the owner's review before the promotion to `main`. Agent: Claude Code - Claude Opus 5.6.

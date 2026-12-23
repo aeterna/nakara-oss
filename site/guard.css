@@ -1,0 +1,82 @@
+/* Nakara Guard interactive stage. Palette follows site/styles.css: night bg, warm panel,
+   amber records, green pass, red block. */
+:root{
+  --gs-bg:#121110; --gs-panel:#1a1714; --gs-text:#f2ede5; --gs-amber:#e9a66b; --gs-ok:#86c493; --gs-bad:#e48471;
+  --gs-line:rgba(240,228,212,.12); --gs-line2:rgba(240,228,212,.2); --gs-muted:#a99e91;
+}
+
+/* Homepage Guard hero */
+.guard-hero{padding-block:56px 24px}
+.guard-hero > :first-child{max-width:760px;margin:auto auto 32px;text-align:center}
+.guard-hero h1{font-size:clamp(34px,5vw,58px);line-height:1.15;margin:16px 0 12px}
+.guard-hero .lead{margin-inline:auto}
+.guard-hero .cta{justify-content:center}
+
+/* Optional wider stage on article pages */
+.gs-wide{width:100%;max-width:1120px;margin-top:40px;margin-inline:auto}
+
+/* Stage */
+.gs{display:flex;flex-direction:column;gap:16px;min-width:0;color:var(--gs-text)}
+.gs *{box-sizing:border-box}
+.gs-panel{height:460px;min-width:0;overflow:hidden;border:1px solid var(--gs-line);border-radius:18px;background:var(--gs-panel)}
+.gs-canvas{display:block;width:100%;height:100%}
+
+.gs-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.gs-controls{display:flex;flex-direction:column;gap:12px;min-width:0}
+.gs-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
+
+/* Controls: every target is at least 44px high and keeps a visible focus ring. */
+.gs-btn{
+  min-height:44px;padding:8px 12px;border:1px solid var(--gs-line2);border-radius:10px;
+  background:transparent;color:var(--gs-text);font:inherit;font-size:14px;line-height:1.25;
+  cursor:pointer;transition:background-color .15s var(--ease,ease),border-color .15s var(--ease,ease);
+}
+.gs-btn:hover{background:rgba(240,228,212,.06)}
+.gs-btn:focus-visible{outline:2px solid var(--gs-amber);outline-offset:2px}
+.gs-action-btn{overflow-wrap:anywhere}
+
+.gs-control-footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;min-width:0}
+.gs-modes{display:inline-flex;gap:0;min-width:0;padding:3px;border:1px solid var(--gs-line2);border-radius:999px}
+.gs-modes .gs-btn{min-height:44px;padding:6px 16px;border:0;border-radius:999px}
+.gs-modes .gs-btn[aria-pressed="true"]{background:var(--gs-amber);color:#1d1309}
+.gs-pause-btn{padding-inline:16px;border-radius:999px}
+.gs-pause-btn[hidden]{display:none}
+
+/* Record log: monospace, fixed height for five lines. */
+.gs-record-panel{
+  height:156px;min-width:0;padding:14px;overflow:hidden;border:1px solid var(--gs-line);
+  border-radius:16px;background:var(--gs-panel);
+  font-family:var(--f-mono,"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace);
+}
+.gs-records{
+  display:flex;flex-direction:column;gap:4px;height:100%;min-width:0;overflow:hidden;
+  color:var(--gs-text);font-size:clamp(11px,2.8vw,12.5px);line-height:22px;
+}
+.gs-empty{
+  display:flex;align-items:center;justify-content:center;height:100%;margin:0;
+  color:var(--gs-muted);font-size:13px;line-height:1.5;text-align:center;
+}
+.gs-record{
+  display:grid;grid-template-columns:4.5ch minmax(5.5ch,auto) minmax(0,1fr) auto;gap:8px;
+  align-items:baseline;height:22px;line-height:22px;min-width:0;white-space:nowrap;
+}
+.gs-code{color:var(--gs-muted)}
+.gs-event{color:var(--gs-text)}
+.gs-repeat{color:var(--gs-amber)}
+.gs-detail{min-width:0;overflow:hidden;color:var(--text2,#bdb3a6);text-overflow:ellipsis}
+.gs-action{font-weight:500}
+.gs-record[data-action="recorded"] .gs-action{color:var(--gs-amber)}
+.gs-record[data-action="blocked"] .gs-action{color:var(--gs-bad)}
+
+.gs-caption{max-width:72ch;margin:0;color:var(--gs-muted);font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+
+@media (max-width:880px){
+  .gs-row{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .gs-panel{height:380px}
+  .gs-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){
+  .gs-btn{transition:none}
+}

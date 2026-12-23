@@ -29,6 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../guard.css">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -62,7 +63,7 @@
   <header class="nav">
     <div class="nav-in">
       <a class="brand" href="#top"><i>N</i>nakara-oss</a>
-      <nav class="links" aria-label="Main navigation"><a href="#scan">Scan</a><a href="#packages">Packages</a><a href="#trust">Trust Architecture</a><a href="#limits">Limits</a><a href="#faq">FAQ</a></nav>
+      <nav class="links" aria-label="Main navigation"><a href="guard/">Guard</a><a href="#scan">Scan</a><a href="#packages">Packages</a><a href="#trust">Trust Architecture</a><a href="#limits">Limits</a><a href="#faq">FAQ</a></nav>
       <a class="nav-btn" href="https://github.com/aeterna/nakara-oss"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a>
       <a class="lang" href="../" hreflang="th">ไทย</a>
     </div>
@@ -70,10 +71,33 @@
   </header>
 
   <main class="wrap" id="top">
+    <section class="guard-hero" id="guard">
+      <div>
+        <span class="eyebrow"><span class="dot"></span>aeterna_guard 0.2.1 · free · MIT</span>
+        <h1>Stop trusting every event a client sends</h1>
+        <p class="lead">Nakara Guard checks events on your server before your code runs: who sent it, what is in it, whether they may, how often and from where. Start by watching, block when you are ready.</p>
+        <div class="cta">
+          <a class="btn btn-p" href="guard/">See Nakara Guard <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="btn btn-s" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_guard%400.2.1">Download 0.2.1</a>
+        </div>
+      </div>
+      <div data-guard-stage>
+        <noscript>
+          <ol>
+            <li>Source: the event came from a connected player.</li>
+            <li>Schema: the payload matches the event's schema.</li>
+            <li>ACE: the player has the ACE the event requires.</li>
+            <li>Rate: the player is within the event's rate limit.</li>
+            <li>Distance: the player is near the event's point and in the same routing bucket.</li>
+          </ol>
+        </noscript>
+      </div>
+    </section>
+
     <section class="hero">
       <div>
         <span class="eyebrow"><span class="dot"></span>MIT · open source · from the Nakara City team</span>
-        <h1 class="q">Pool Full crashes, messy Discord tickets, scripts you can't trust?</h1>
+        <h2 class="q" style="font-size:clamp(30px,4.2vw,46px);line-height:1.2;margin:20px 0 20px">Pool Full crashes, messy Discord tickets, scripts you can't trust?</h2>
         <p class="lead">Free tools that fix all three, and you can check them yourself before they touch your server.</p>
         <div class="cta">
           <a class="btn btn-p" href="starter-kit/">Start a server with the Starter Kit <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
@@ -105,10 +129,10 @@
     </section>
 
     <div class="stats" aria-label="Repository numbers">
-      <div>Released packages <b>12</b></div>
+      <div>Released packages <b>21</b></div>
       <div>fivem-devkit <b>{{devkit.version}}</b></div>
       <div>devkit checks <b>9</b></div>
-      <div>Required CI checks <b>4</b></div>
+      <div>Required CI checks <b>5</b></div>
     </div>
 
     <section class="sec" id="scan">
@@ -144,6 +168,7 @@
           <div class="card-h"><h3><a href="https://github.com/aeterna/nakara-oss/tree/main/packages/devkit">fivem-devkit</a></h3><span class="ver">{{devkit.version}}</span></div>
           <p>Finds dangerous code and silent bugs in anyone's resources, plus a busted harness for Lua tests</p>
           <div class="checks"><span>export-calls</span><span>export-self-param</span><span>export-funcref</span><span>nui-callbacks</span><span>nui-escape</span><span>+ 4 more checks</span></div>
+          <p><code>guard-migrate</code> prints a diff that moves old events onto Guard; it never edits files.</p>
           <p class="foot">
             <span class="mono">npx @aeterna_game/fivem-devkit check</span><br>
             <a href="safety-scanner/">How to use the safety scanner →</a>
@@ -163,10 +188,12 @@
         </article>
       </div>
       <div class="dev">
+      <p class="dev-group">Server protection</p>
+      <div class="dev-row"><b><a href="guard/">aeterna_guard</a></b><span>Event checks on your server before your code runs: source, schema, ACE, rate and distance · observe first, enforce when ready</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_guard%400.2.1">0.2.1</a></div>
       <p class="dev-group">FiveM resources</p>
       <div class="dev-row"><b>Nakara Tickets</b><span>Self-hosted Discord tickets · Thai/English dashboard · staff actions in game over a bridge that opens no port · <a href="https://github.com/aeterna/nakara-oss/blob/main/tickets/deploy/README.md">Guide</a></span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/nakara-tickets%400.1.2">0.1.2</a></div>
-      <div class="dev-row"><b>Rongroi Server Kit</b><span>Server side of aeterna-rongroi · direct or through a self-hosted Relay</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/nakara_rongroi%400.2.0">0.2.0</a></div>
-      <p class="dev-group">AETERNA Starter Kit · twelve base resources, five new in 0.2 · <a href="starter-kit/">Guide</a> · <a href="starter-kit/theme/">Theme playground</a></p>
+      <div class="dev-row"><b>Rongroi Server Kit</b><span>Server side of aeterna-rongroi · direct or through a self-hosted Relay</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/nakara_rongroi%400.3.0">0.3.0</a></div>
+      <p class="dev-group">AETERNA Starter Kit · seventeen base resources · 0.4 is a pilot (pre-release); the versions listed are the latest stable ones, or a pilot where the version says pilot · <a href="starter-kit/">Guide</a> · <a href="starter-kit/theme/">Theme playground</a></p>
       <div class="dev-row"><b>aeterna_core</b><span>Shared foundation: logging, an event bus, Thai-aware text helpers</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_core%400.2.0">0.2.0</a></div>
       <div class="dev-row"><b>aeterna_uikit</b><span>Server-owned UI panels, prompts and a shared menu</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_uikit%400.2.0">0.2.0</a></div>
       <div class="dev-row"><b>aeterna_notify</b><span>Toasts, server-wide banners and a message-of-the-day card</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_notify%400.2.0">0.2.0</a></div>
@@ -179,8 +206,13 @@
       <div class="dev-row"><b>aeterna_testkit</b><span>One button that tests the whole kit and writes a report</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_testkit%400.1.0">0.1.0</a></div>
       <div class="dev-row"><b>aeterna_phonecall</b><span>Numbers, messages and voice calls inside the phone</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_phonecall%400.1.0">0.1.0</a></div>
       <div class="dev-row"><b>aeterna_camera</b><span>Camera and gallery in the phone; photos stay on your server</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_camera%400.1.0">0.1.0</a></div>
+      <div class="dev-row"><b>aeterna_firsthour</b><span>First-hour path for new players: steps, hints, a small reward</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_firsthour%400.2.0-pilot.1">0.2.0-pilot.1</a></div>
+      <div class="dev-row"><b>aeterna_thai</b><span>Thai fonts for NUI and a Thai word breaker</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_thai%400.1.0-pilot.2">0.1.0-pilot.2</a></div>
+      <div class="dev-row"><b>aeterna_gate</b><span>Whitelist by Discord application, needs nakara_tickets</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_gate%400.1.0-pilot.2">0.1.0-pilot.2</a></div>
+      <div class="dev-row"><b>aeterna_pulse</b><span>Play-session retention sent to Tickets, needs nakara_tickets</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_pulse%400.1.0-pilot.2">0.1.0-pilot.2</a></div>
       <p class="dev-group">Tools</p>
       <div class="dev-row"><b>AETERNA Game Launcher</b><span>A launcher for your own server, written in Rust · <a href="https://github.com/aeterna/aeterna-launcher-template">Template for server owners</a></span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/launcher-v0.2.0">0.2.0</a></div>
+      <div class="dev-row"><b><a href="https://github.com/aeterna/nakara-oss/tree/main/recipes">txAdmin recipes</a></b><span>Install Qbox (FXServer b180) or ESX (FiveM Legacy) with the 0.4 pilot kit</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/tree/main/recipes">Recipes</a></div>
     </div>
     </section>
 
@@ -307,5 +339,7 @@
   </main>
 
   <script src="../flow.js" defer></script>
+  <script src="../guard-scene.js" defer></script>
+  <script src="../guard.js" defer></script>
 </body>
 </html>
