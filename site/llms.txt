@@ -8,6 +8,10 @@ Every resource package declares its capabilities in oss.json (validated against 
 
 ## Released Packages
 
+- aeterna_guard (0.2.1): Server-side checks for FiveM net events, explosions, entity creation, money moved through AeternaCore.fw.money, commands and a resource watchdog. Every check starts in observe; source, schema and ACE always block, the rest record until enforce.
+  Link: https://github.com/aeterna/nakara-oss/tree/main/packages/guard
+  Guide: https://aeterna.github.io/nakara-oss/en/guard/
+
 - fivem-devkit ({{devkit.version}}): static scanner (lexer-based, no code execution) and busted test harness for FiveM resources. Detects undeclared capabilities and dangerous runtime patterns (such as dynamic code loading or operating system command execution) in any resource directory.
   Link: https://github.com/aeterna/nakara-oss/tree/main/packages/devkit
   Guide: https://aeterna.github.io/nakara-oss/en/safety-scanner/

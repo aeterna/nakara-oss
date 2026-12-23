@@ -4,8 +4,63 @@
 
   <defs>
     <clipPath id="sceneClip">
-      <rect x="6" y="102" width="1188" height="380"/>
+      <rect x="6" y="98" width="1188" height="392"/>
     </clipPath>
+    <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#121110"/>
+      <stop offset="1" stop-color="#1a1714"/>
+    </linearGradient>
+    <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a1714"/>
+      <stop offset="1" stop-color="#121110"/>
+    </linearGradient>
+    <linearGradient id="glassSheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0e4d4" stop-opacity=".18"/>
+      <stop offset=".35" stop-color="#f0e4d4" stop-opacity=".05"/>
+      <stop offset=".58" stop-color="#f0e4d4" stop-opacity=".02"/>
+      <stop offset=".8" stop-color="#f0e4d4" stop-opacity=".11"/>
+      <stop offset="1" stop-color="#f0e4d4" stop-opacity=".04"/>
+    </linearGradient>
+    <linearGradient id="trailGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e9a66b" stop-opacity="0"/>
+      <stop offset=".55" stop-color="#e9a66b" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#f6d2b0" stop-opacity=".32"/>
+    </linearGradient>
+    <path id="q1" d="M-5 -4 L4 -5 L6 2 L-2 5 Z"/>
+    <path id="q2" d="M-4 -5 L5 -2 L3 5 L-5 2 Z"/>
+    <path id="q3" d="M-6 -1 L3 -6 L6 1 L0 5 Z"/>
+    <path id="q4" d="M-5 -4 L5 -3 L4 4 L-4 5 Z"/>
+    <path id="q5" d="M-3 -6 L6 0 L1 6 L-6 2 Z"/>
+    <path id="q6" d="M-6 0 L0 -6 L6 1 L-1 5 Z"/>
+    <g id="miniCube">
+      <ellipse class="crateShadow" cx="0" cy="30" rx="22" ry="5.5"/>
+      <polygon points="0,-26 23,-13 0,0 -23,-13" class="miniTop"/>
+      <polygon points="-23,-13 0,0 0,26 -23,13" class="miniLeft"/>
+      <polygon points="23,-13 23,13 0,26 0,0" class="miniRight"/>
+      <polygon points="-23,-4 0,9 0,16 -23,3" class="miniBand"/>
+      <polygon points="23,-4 23,3 0,16 0,9" class="miniBand"/>
+      <path class="miniEdge" d="M0 -26 L23 -13 L23 13 L0 26 L-23 13 L-23 -13 Z M-23 -13 L0 0 L23 -13 M0 0 L0 26"/>
+    </g>
+    <g id="shardSet">
+      <g class="shard shard-1"><use href="#q1" class="shardGrey" transform="scale(1.15)"/></g>
+      <g class="shard shard-2"><use href="#q2" class="shardLight" transform="scale(.85)"/></g>
+      <g class="shard shard-3"><use href="#q3" class="shardRed" transform="scale(1.05)"/></g>
+      <g class="shard shard-4"><use href="#q4" class="shardGrey" transform="scale(1.35)"/></g>
+      <g class="shard shard-5"><use href="#q5" class="shardLight" transform="scale(.75)"/></g>
+      <g class="shard shard-6"><use href="#q6" class="shardGrey" transform="scale(1)"/></g>
+      <g class="shard shard-7"><use href="#q1" class="shardLight" transform="scale(.7)"/></g>
+      <g class="shard shard-8"><use href="#q2" class="shardRed" transform="scale(1.2)"/></g>
+      <g class="shard shard-9"><use href="#q3" class="shardGrey" transform="scale(1.4)"/></g>
+      <g class="shard shard-10"><use href="#q4" class="shardLight" transform="scale(.9)"/></g>
+      <g class="shard shard-11"><use href="#q5" class="shardGrey" transform="scale(1.1)"/></g>
+      <g class="shard shard-12"><use href="#q6" class="shardRed" transform="scale(.8)"/></g>
+      <g class="shard shard-13"><use href="#q1" class="shardGrey" transform="scale(1.25)"/></g>
+      <g class="shard shard-14"><use href="#q2" class="shardLight" transform="scale(1)"/></g>
+      <g class="shard shard-15"><use href="#q3" class="shardRed" transform="scale(.7)"/></g>
+      <g class="shard shard-16"><use href="#q4" class="shardGrey" transform="scale(1.15)"/></g>
+      <g class="shard shard-17"><use href="#q5" class="shardLight" transform="scale(1.3)"/></g>
+      <g class="shard shard-18"><use href="#q6" class="shardGrey" transform="scale(.85)"/></g>
+    </g>
   </defs>
 
   <style>
@@ -14,110 +69,190 @@
     .panelBorder { fill: none; stroke: rgba(240,228,212,.16); stroke-width: 1.5; }
     .title { fill: #f0e4d4; font: 600 28px 'Noto Sans Thai','IBM Plex Sans Thai',-apple-system,'Segoe UI',sans-serif; letter-spacing: .01em; }
     .subtitle { fill: #bfb3a4; font: 17px 'Noto Sans Thai','IBM Plex Sans Thai',-apple-system,'Segoe UI',sans-serif; }
-    .note { fill: #b6aa9b; font: 15.5px 'Noto Sans Thai','IBM Plex Sans Thai',-apple-system,'Segoe UI',sans-serif; }
-    .rule { stroke: rgba(240,228,212,.10); stroke-width: 1; }
+    .note { fill: #bfb3a4; font: 15.5px 'Noto Sans Thai','IBM Plex Sans Thai',-apple-system,'Segoe UI',sans-serif; opacity: .86; }
+    .rule { stroke: rgba(240,228,212,.12); stroke-width: 1; }
 
-    /* Night lane and perspective floor. */
-    .star { fill: #f0e4d4; }
-    .horizon { stroke: rgba(240,228,212,.13); stroke-width: 1.2; }
+    /* Night stage and moving perspective floor. */
+    .horizon { stroke: rgba(240,228,212,.14); stroke-width: 1.2; }
     .floorLine { fill: none; stroke: rgba(240,228,212,.09); stroke-width: 1.2; }
-    .floorCross { fill: none; stroke: rgba(240,228,212,.06); stroke-width: 1; }
+    .floorCross { stroke: rgba(240,228,212,.10); stroke-width: 1; opacity: 0; animation: floor-cross 14s linear infinite; }
+    .floorCrossStill { fill: none; stroke: rgba(240,228,212,.10); stroke-width: 1; opacity: 0; }
 
-    /* Endpoints: client and handler. */
+    /* Endpoints: client monitor and server rack handler. */
     .terminalLabel { fill: #f0e4d4; font: 16.5px 'Noto Sans Thai','IBM Plex Sans Thai',-apple-system,'Segoe UI',sans-serif; }
-    .termBody { fill: #1a1714; stroke: #5a4e42; stroke-width: 1.4; }
-    .termScreen { fill: #121110; stroke: #3b342d; stroke-width: 1.2; }
+    .termBody { fill: #1a1714; stroke: #4a4036; stroke-width: 1.4; }
+    .termScreen { fill: #121110; stroke: #3a332c; stroke-width: 1.2; }
     .port { fill: #e9a66b; }
-    .handlerGlow rect { fill: #86c493; fill-opacity: .08; stroke: #86c493; stroke-width: 2; }
+    .termShadow { fill: #121110; opacity: .42; }
+    .rackUnit { fill: #171512; stroke: #3a332c; stroke-width: 1.1; }
+    .rackSlot { fill: #f0e4d4; opacity: .08; }
+    .ledBase { fill: #2a2622; stroke: #3a332c; stroke-width: .7; }
+    .ledOn { fill: #86c493; opacity: 0; animation: led-on 14s linear infinite; }
+    .led-u1 { animation-delay: 4.0s; }
+    .led-u2 { animation-delay: 4.12s; }
+    .led-u3 { animation-delay: 4.24s; }
+    .handlerGlow rect { fill: #86c493; fill-opacity: .07; stroke: #86c493; stroke-width: 2; }
     .handlerGlow { opacity: 0; animation: handler-light 14s linear infinite; }
 
-    /* Five glass gates as upright parallelograms in depth. */
-    .glass { fill: rgba(134,196,147,.055); stroke: #6c9388; stroke-width: 1.5; }
-    .glassInner { fill: none; stroke: rgba(240,228,212,.12); stroke-width: 1; }
-    .gatePass { fill: #86c493; fill-opacity: .16; stroke: #86c493; stroke-width: 2; opacity: 0; }
-    .gateRipple { fill: none; stroke: #86c493; stroke-width: 2; stroke-linejoin: round; opacity: 0; }
-    .gateFlash { fill: #e48471; fill-opacity: .16; stroke: #e48471; stroke-width: 2; stroke-linejoin: round; opacity: 0; }
-    .gateLabel { fill: #eadfce; font: 600 16px 'Noto Sans Thai','IBM Plex Sans Thai',-apple-system,'Segoe UI',sans-serif; text-anchor: middle; }
+    /* Five glass gates with thickness, sheen, brackets and scan lines. */
+    .glassBack { fill: rgba(240,228,212,.035); stroke: rgba(240,228,212,.13); stroke-width: 1; }
+    .glassEdge { fill: rgba(240,228,212,.06); stroke: rgba(240,228,212,.16); stroke-width: 1; }
+    .glass { fill: url(#glassSheen); stroke: rgba(134,196,147,.55); stroke-width: 1.5; }
+    .glassShine { fill: #f0e4d4; opacity: .035; }
+    .glassTop { fill: none; stroke: #f0e4d4; stroke-opacity: .65; stroke-width: 1.8; stroke-linecap: round; }
+    .bracket { fill: none; stroke: rgba(240,228,212,.45); stroke-width: 1.4; stroke-linecap: square; }
+    .gatePass { fill: #86c493; fill-opacity: .14; stroke: #86c493; stroke-width: 1.8; opacity: 0; animation: gate-pass 14s linear infinite; }
+    .gateFlash { fill: #e48471; fill-opacity: .14; stroke: #e48471; stroke-width: 1.8; opacity: 0; animation: gate-flash 14s linear infinite; }
+    .ring { fill: none; stroke: #86c493; stroke-width: 2; stroke-linejoin: round; opacity: 0; transform-box: fill-box; transform-origin: center; animation: ring 14s linear infinite; }
+    .scan { stroke: #f6d2b0; stroke-width: 2; stroke-linecap: round; opacity: 0; transform: translateY(132px); animation: scan-sweep 14s linear infinite; }
+    .gateLabel { fill: #f0e4d4; font: 600 16px 'Noto Sans Thai','IBM Plex Sans Thai',-apple-system,'Segoe UI',sans-serif; text-anchor: middle; }
     .gateNum { fill: #86c493; }
+    .gateShadowWide { fill: #121110; opacity: .22; }
+    .gateShadowCore { fill: #121110; opacity: .4; }
 
-    /* Moving cargo and its pieces. */
-    .crateAmber { fill: #e9a66b; stroke: #f6d2b0; stroke-width: 1.2; }
-    .crateAmberBand { fill: none; stroke: #121110; stroke-opacity: .38; stroke-width: 1.6; }
+    /* Gate hit timing: two green rings 120 ms apart, a scan line and a tint. */
+    .gate1 .gatePass { animation-delay: .40s; }
+    .gate1 .ringA { animation-delay: .40s; }
+    .gate1 .ringB { animation-delay: .52s; }
+    .gate1 .scan { animation-delay: .38s; }
+    .gate1 .scanStop { animation-delay: 7.58s; }
+    .gate1 .gateFlash { animation-delay: 7.644s; }
+    .gate2 .gatePass { animation-delay: 1.18s; }
+    .gate2 .ringA { animation-delay: 1.18s; }
+    .gate2 .ringB { animation-delay: 1.30s; }
+    .gate2 .scan { animation-delay: 1.16s; }
+    .gate2 .scanStop { animation-delay: 5.34s; }
+    .gate2 .gateFlash { animation-delay: 5.397s; }
+    .gate3 .gatePass { animation-delay: 1.96s; }
+    .gate3 .ringA { animation-delay: 1.96s; }
+    .gate3 .ringB { animation-delay: 2.08s; }
+    .gate3 .scan { animation-delay: 1.94s; }
+    .gate4 .gatePass { animation-delay: 2.73s; }
+    .gate4 .ringA { animation-delay: 2.73s; }
+    .gate4 .ringB { animation-delay: 2.85s; }
+    .gate4 .scan { animation-delay: 2.71s; }
+    .gate4 .scanStop { animation-delay: 12.04s; }
+    .gate4 .gateFlash { animation-delay: 12.103s; }
+    .gate5 .gatePass { animation-delay: 3.51s; }
+    .gate5 .ringA { animation-delay: 3.51s; }
+    .gate5 .ringB { animation-delay: 3.63s; }
+    .gate5 .scan { animation-delay: 3.49s; }
+
+    /* Crates: three visible faces, a strap, a shadow and an amber trail. */
+    .crateShadow { fill: #121110; opacity: .5; }
+    .crateShadowSoft { fill: #121110; opacity: .22; }
+    .trail { fill: url(#trailGrad); }
+    .crateAmberTop { fill: #f6d2b0; }
+    .crateAmberLeft { fill: #e9a66b; }
+    .crateAmberRight { fill: #cf8b53; }
+    .crateAmberBand { fill: #121110; fill-opacity: .34; }
+    .crateAmberEdge { fill: none; stroke: #f6d2b0; stroke-opacity: .55; stroke-width: 1; stroke-linejoin: round; }
+    .crateGreyTop { fill: #d8ccbc; }
+    .crateGreyLeft { fill: #bfb3a4; }
+    .crateGreyRight { fill: #9c9082; }
+    .crateGreyBand { fill: #121110; fill-opacity: .36; }
+    .crateGreyEdge { fill: none; stroke: #f0e4d4; stroke-opacity: .4; stroke-width: 1; stroke-linejoin: round; }
+    .miniTop { fill: #f0e4d4; }
+    .miniLeft { fill: #bfb3a4; }
+    .miniRight { fill: #9c9082; }
+    .miniBand { fill: #121110; fill-opacity: .32; }
+    .miniEdge { fill: none; stroke: #f0e4d4; stroke-opacity: .5; stroke-width: 2; stroke-linejoin: round; }
     .amberCrate { opacity: 0; animation: amber-run 14s linear infinite; }
-    .crateGrey { fill: #8c948d; stroke: #c6cdc6; stroke-width: 1.2; }
-    .crateGreyBand { fill: none; stroke: #121110; stroke-opacity: .35; stroke-width: 1.5; }
     .greyCrate { opacity: 0; animation: grey-crate 14s linear infinite; }
     .amountTag { fill: #f0e4d4; font: 15px ui-monospace,Menlo,Consolas,monospace; text-anchor: middle; paint-order: stroke; stroke: #121110; stroke-width: 3; stroke-linejoin: round; opacity: 0; animation: amount-label 14s linear infinite; }
-    .crateGhost { fill: #8c948d; fill-opacity: .10; stroke: #9aa59e; stroke-width: 1.6; stroke-dasharray: 5 4; }
-    .crateGhostMark { fill: none; stroke: #e48471; stroke-width: 1.7; stroke-dasharray: 3 3; stroke-linecap: round; }
+    .crateGhostFace { fill: rgba(191,179,164,.07); stroke: #bfb3a4; stroke-width: 1.4; stroke-dasharray: 5 4; stroke-opacity: .8; }
+    .crateGhostMark { fill: none; stroke: #e48471; stroke-width: 1.8; stroke-dasharray: 3 3; stroke-linecap: round; }
     .noSender { opacity: 0; animation: no-sender 14s linear infinite; }
-    .shard { opacity: 0; transform-box: fill-box; transform-origin: center; }
-    .shardGrey { fill: #8c948d; }
-    .shardLight { fill: #c6cdc6; }
-    .shardRed { fill: #e48471; }
-    .miniCrate { fill: #cfc0ad; stroke: #f0e4d4; stroke-width: 1.1; }
-    .miniBand { fill: none; stroke: #121110; stroke-opacity: .35; stroke-width: 1.1; }
     .burst { opacity: 0; }
-    .stillCrate { opacity: 0; }
-
-    /* Record log. */
-    .logPanel { fill: #161411; stroke: #3a332c; stroke-width: 1.2; }
-    .rec { fill: #eadfce; font: 15px ui-monospace,Menlo,Consolas,monospace; white-space: pre; opacity: 0; }
-
-    /* Gate animations, timed to the 14 s loop. */
-    .gate1 .gatePass, .gate1 .gateRipple { animation: pass-gate-1 14s linear infinite; }
-    .gate2 .gatePass, .gate2 .gateRipple { animation: pass-gate-2 14s linear infinite; }
-    .gate3 .gatePass, .gate3 .gateRipple { animation: pass-gate-3 14s linear infinite; }
-    .gate4 .gatePass, .gate4 .gateRipple { animation: pass-gate-4 14s linear infinite; }
-    .gate5 .gatePass, .gate5 .gateRipple { animation: pass-gate-5 14s linear infinite; }
-    .gate1 .gateFlash { animation: flash-gate-1 14s linear infinite; }
-    .gate2 .gateFlash { animation: flash-gate-2 14s linear infinite; }
-    .gate4 .gateFlash { animation: flash-gate-4 14s linear infinite; }
-
-    /* Shard trajectories: gate 2 (schema break) and gate 1 (bad source break). */
-    .fall-g2a { animation: shard-g2-a 14s linear infinite; }
-    .fall-g2b { animation: shard-g2-b 14s linear infinite; }
-    .fall-g2c { animation: shard-g2-c 14s linear infinite; }
-    .fall-g2d { animation: shard-g2-d 14s linear infinite; }
-    .fall-g1a { animation: shard-g1-a 14s linear infinite; }
-    .fall-g1b { animation: shard-g1-b 14s linear infinite; }
-    .fall-g1c { animation: shard-g1-c 14s linear infinite; }
-    .fall-g1d { animation: shard-g1-d 14s linear infinite; }
-
-    /* Fast burst: first three pass, last three stop at gate 4. */
     .burst1 { animation: burst-1 14s linear infinite; }
     .burst2 { animation: burst-2 14s linear infinite; }
     .burst3 { animation: burst-3 14s linear infinite; }
     .burst4 { animation: burst-4 14s linear infinite; }
     .burst5 { animation: burst-5 14s linear infinite; }
     .burst6 { animation: burst-6 14s linear infinite; }
+    .stillCrate { opacity: 0; }
 
-    /* Record lines: one appears per blocked phase, all fade in 13 to 14 s. */
+    /* Stop effects: bright hit flash, red cracks and 18 curved shards. */
+    .hitFlash { fill: #f0e4d4; opacity: 0; transform-box: fill-box; transform-origin: center; animation: hit-flash 14s linear infinite; animation-delay: var(--hd, 0s); }
+    .crack { fill: none; stroke: #e48471; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; animation: crack-grow 14s linear infinite; animation-delay: var(--hd, 0s); }
+    .shard { opacity: 0; }
+    .shardGrey { fill: #bfb3a4; }
+    .shardLight { fill: #f0e4d4; }
+    .shardRed { fill: #e48471; }
+    .shard-1 { animation: shard-1 14s linear infinite; }
+    .shard-2 { animation: shard-2 14s linear infinite; }
+    .shard-3 { animation: shard-3 14s linear infinite; }
+    .shard-4 { animation: shard-4 14s linear infinite; }
+    .shard-5 { animation: shard-5 14s linear infinite; }
+    .shard-6 { animation: shard-6 14s linear infinite; }
+    .shard-7 { animation: shard-7 14s linear infinite; }
+    .shard-8 { animation: shard-8 14s linear infinite; }
+    .shard-9 { animation: shard-9 14s linear infinite; }
+    .shard-10 { animation: shard-10 14s linear infinite; }
+    .shard-11 { animation: shard-11 14s linear infinite; }
+    .shard-12 { animation: shard-12 14s linear infinite; }
+    .shard-13 { animation: shard-13 14s linear infinite; }
+    .shard-14 { animation: shard-14 14s linear infinite; }
+    .shard-15 { animation: shard-15 14s linear infinite; }
+    .shard-16 { animation: shard-16 14s linear infinite; }
+    .shard-17 { animation: shard-17 14s linear infinite; }
+    .shard-18 { animation: shard-18 14s linear infinite; }
+    .shard { animation-delay: var(--sd, 0s); }
+    .stop-g1 { --hd: 7.644s; --sd: 7.694s; }
+    .stop-g2 { --hd: 5.397s; --sd: 5.447s; }
+    .stop-g4 { --hd: 12.103s; --sd: 12.153s; }
+
+    /* Record log. */
+    .logPanel { fill: #171512; stroke: #3a332c; stroke-width: 1.2; }
+    .rec { fill: #f0e4d4; font: 14.5px ui-monospace,Menlo,Consolas,monospace; white-space: pre; opacity: 0; }
     .rec1 { animation: record-1 14s linear infinite; }
     .rec2 { animation: record-2 14s linear infinite; }
     .rec3 { animation: record-3 14s linear infinite; }
 
+    @keyframes floor-cross {
+      0% { transform: translateY(0); opacity: 0; }
+      6% { opacity: .5; }
+      10% { transform: translateY(1px); opacity: .5; }
+      20% { transform: translateY(5px); }
+      30% { transform: translateY(13px); }
+      40% { transform: translateY(26px); }
+      50% { transform: translateY(45px); }
+      60% { transform: translateY(70px); }
+      70% { transform: translateY(101px); }
+      80% { transform: translateY(139px); }
+      90% { transform: translateY(185px); opacity: .35; }
+      96% { opacity: .15; }
+      100% { transform: translateY(238px); opacity: 0; }
+    }
+
+    @keyframes led-on {
+      0% { opacity: 0; }
+      0.4% { opacity: 1; }
+      3.4% { opacity: 1; }
+      5% { opacity: 0; }
+      100% { opacity: 0; }
+    }
+
     @keyframes handler-light {
-      0%, 27.55% { opacity: 0; }
-      28.57% { opacity: 1; }
-      29.35% { opacity: 1; }
-      30.15%, 100% { opacity: 0; }
+      0%, 28.45% { opacity: 0; }
+      28.75% { opacity: 1; }
+      31.4% { opacity: 1; }
+      33.4%, 100% { opacity: 0; }
     }
 
     @keyframes amber-run {
-      0% { transform: translateX(0); opacity: 0; }
+      0% { transform: translate(0,0); opacity: 0; }
       0.8% { opacity: 1; }
-      28.57% { transform: translateX(834px); opacity: 1; }
-      30.15% { transform: translateX(834px); opacity: 0; }
-      100% { transform: translateX(834px); opacity: 0; }
+      28.57% { transform: translate(834px,0); opacity: 1; }
+      30.15%, 100% { transform: translate(834px,0); opacity: 0; }
     }
 
     @keyframes grey-crate {
-      0%, 30.35% { transform: translateX(0); opacity: 0; }
-      30.95% { transform: translateX(14px); opacity: 1; }
-      35.0% { transform: translateX(250px); opacity: 1; }
-      38.57% { transform: translateX(250px); opacity: 1; }
-      38.75%, 100% { transform: translateX(250px); opacity: 0; }
+      0%, 30.35% { transform: translate(0,0); opacity: 0; }
+      30.95% { transform: translate(14px,0); opacity: 1; }
+      38.15% { transform: translate(246px,0); opacity: 1; }
+      38.6% { transform: translate(246px,0); opacity: 1; }
+      38.7%, 100% { transform: translate(246px,0); opacity: 0; }
     }
 
     @keyframes amount-label {
@@ -128,152 +263,251 @@
     }
 
     @keyframes no-sender {
-      0%, 50.1% { transform: translateX(0); opacity: 0; }
-      50.8% { transform: translateX(6px); opacity: 1; }
-      54.64% { transform: translateX(86px); opacity: 1; }
-      54.8%, 100% { transform: translateX(86px); opacity: 0; }
+      0%, 50.1% { transform: translate(0,0); opacity: 0; }
+      50.8% { transform: translate(6px,0); opacity: 1; }
+      54.32% { transform: translate(84px,0); opacity: 1; }
+      54.65% { transform: translate(84px,0); opacity: 1; }
+      54.75%, 100% { transform: translate(84px,0); opacity: 0; }
     }
 
-    @keyframes pass-gate-1 {
-      0%, 1.9% { opacity: 0; stroke-width: 1.6; }
-      2.9% { opacity: 1; stroke-width: 2.2; }
-      4.3% { opacity: .55; }
-      6.0%, 100% { opacity: 0; stroke-width: 4.8; }
-    }
-    @keyframes pass-gate-2 {
-      0%, 7.7% { opacity: 0; stroke-width: 1.6; }
-      8.6% { opacity: 1; stroke-width: 2.2; }
-      9.9% { opacity: .55; }
-      11.7%, 100% { opacity: 0; stroke-width: 4.8; }
-    }
-    @keyframes pass-gate-3 {
-      0%, 13.4% { opacity: 0; stroke-width: 1.6; }
-      14.3% { opacity: 1; stroke-width: 2.2; }
-      15.6% { opacity: .55; }
-      17.4%, 100% { opacity: 0; stroke-width: 4.8; }
-    }
-    @keyframes pass-gate-4 {
-      0%, 19.05% { opacity: 0; stroke-width: 1.6; }
-      19.95% { opacity: 1; stroke-width: 2.2; }
-      21.25% { opacity: .55; }
-      23.1%, 100% { opacity: 0; stroke-width: 4.8; }
-    }
-    @keyframes pass-gate-5 {
-      0%, 24.75% { opacity: 0; stroke-width: 1.6; }
-      25.65% { opacity: 1; stroke-width: 2.2; }
-      26.65% { opacity: .55; }
-      27.55%, 100% { opacity: 0; stroke-width: 4.8; }
+    @keyframes gate-pass {
+      0% { opacity: 0; }
+      0.7% { opacity: 1; }
+      3.2% { opacity: .5; }
+      6% { opacity: 0; }
+      100% { opacity: 0; }
     }
 
-    @keyframes flash-gate-1 {
-      0%, 54.15% { opacity: 0; stroke-width: 1.8; }
-      54.9% { opacity: 1; stroke-width: 2.4; }
-      56.8% { opacity: .72; }
-      59.0%, 100% { opacity: 0; stroke-width: 5; }
-    }
-    @keyframes flash-gate-2 {
-      0%, 38.0% { opacity: 0; stroke-width: 1.8; }
-      38.75% { opacity: 1; stroke-width: 2.4; }
-      40.6% { opacity: .72; }
-      43.0%, 100% { opacity: 0; stroke-width: 5; }
-    }
-    @keyframes flash-gate-4 {
-      0%, 83.3% { opacity: 0; stroke-width: 1.8; }
-      84.1% { opacity: 1; stroke-width: 2.4; }
-      86.6% { opacity: .78; }
-      90.8%, 100% { opacity: 0; stroke-width: 5; }
+    @keyframes gate-flash {
+      0% { opacity: 0; }
+      0.7% { opacity: 1; }
+      4.8% { opacity: .6; }
+      8% { opacity: 0; }
+      100% { opacity: 0; }
     }
 
-    @keyframes shard-g2-a {
-      0%, 38.65% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
-      39.15% { opacity: 1; }
-      46.5% { opacity: .9; }
-      48.6%, 100% { opacity: 0; transform: translate(-24px, 44px) rotate(-80deg); }
+    @keyframes ring {
+      0% { transform: scale(.15); opacity: 0; stroke-width: 2.6; }
+      0.7% { opacity: .95; }
+      2.4% { transform: scale(1); opacity: .6; stroke-width: 1.9; }
+      5% { transform: scale(2.1); opacity: 0; stroke-width: 1; }
+      100% { transform: scale(2.1); opacity: 0; stroke-width: 1; }
     }
-    @keyframes shard-g2-b {
-      0%, 38.65% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
-      39.15% { opacity: 1; }
-      46.5% { opacity: .9; }
-      48.6%, 100% { opacity: 0; transform: translate(26px, 48px) rotate(85deg); }
+
+    @keyframes scan-sweep {
+      0% { transform: translateY(132px); opacity: 0; }
+      0.3% { opacity: .95; }
+      1.6% { transform: translateY(382px); opacity: .9; }
+      2.4% { transform: translateY(382px); opacity: 0; }
+      100% { transform: translateY(382px); opacity: 0; }
     }
-    @keyframes shard-g2-c {
-      0%, 38.65% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
-      39.15% { opacity: 1; }
-      46.5% { opacity: .9; }
-      48.6%, 100% { opacity: 0; transform: translate(4px, 46px) rotate(35deg); }
+
+    @keyframes hit-flash {
+      0% { opacity: 0; transform: scale(.3); }
+      0.25% { opacity: 1; transform: scale(1.2); }
+      1.5% { opacity: .85; transform: scale(2.2); }
+      3% { opacity: 0; transform: scale(2.8); }
+      100% { opacity: 0; transform: scale(2.8); }
     }
-    @keyframes shard-g2-d {
-      0%, 38.65% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
-      39.15% { opacity: 1; }
-      46.5% { opacity: .9; }
-      48.6%, 100% { opacity: 0; transform: translate(-11px, 49px) rotate(-50deg); }
+
+    @keyframes crack-grow {
+      0% { stroke-dashoffset: 1; opacity: 0; }
+      0.4% { opacity: 1; }
+      2.8% { stroke-dashoffset: 0; opacity: .95; }
+      7% { stroke-dashoffset: 0; opacity: .8; }
+      9.5%, 100% { stroke-dashoffset: 0; opacity: 0; }
     }
-    @keyframes shard-g1-a {
-      0%, 54.7% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
-      55.2% { opacity: 1; }
-      62.4% { opacity: .9; }
-      64.6%, 100% { opacity: 0; transform: translate(-20px, 42px) rotate(-70deg); }
+
+    @keyframes shard-1 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(-32px,-30px) rotate(80deg); }
+      6% { transform: translate(-56px,10px) rotate(190deg); }
+      8.4% { transform: translate(-70px,60px) rotate(270deg); }
+      11%, 100% { opacity: 0; transform: translate(-70px,60px) rotate(270deg); }
     }
-    @keyframes shard-g1-b {
-      0%, 54.7% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
-      55.2% { opacity: 1; }
-      62.4% { opacity: .9; }
-      64.6%, 100% { opacity: 0; transform: translate(22px, 46px) rotate(75deg); }
+    @keyframes shard-2 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(30px,-34px) rotate(-70deg); }
+      6% { transform: translate(58px,4px) rotate(-170deg); }
+      8.4% { transform: translate(76px,62px) rotate(-250deg); }
+      11%, 100% { opacity: 0; transform: translate(76px,62px) rotate(-250deg); }
     }
-    @keyframes shard-g1-c {
-      0%, 54.7% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
-      55.2% { opacity: 1; }
-      62.4% { opacity: .9; }
-      64.6%, 100% { opacity: 0; transform: translate(3px, 45px) rotate(30deg); }
+    @keyframes shard-3 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(-18px,-40px) rotate(110deg); }
+      6% { transform: translate(-42px,-6px) rotate(230deg); }
+      8.4% { transform: translate(-54px,58px) rotate(330deg); }
+      11%, 100% { opacity: 0; transform: translate(-54px,58px) rotate(330deg); }
     }
-    @keyframes shard-g1-d {
-      0%, 54.7% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
-      55.2% { opacity: 1; }
-      62.4% { opacity: .9; }
-      64.6%, 100% { opacity: 0; transform: translate(-9px, 47px) rotate(-45deg); }
+    @keyframes shard-4 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(22px,-20px) rotate(-95deg); }
+      6% { transform: translate(48px,16px) rotate(-200deg); }
+      8.4% { transform: translate(64px,66px) rotate(-320deg); }
+      11%, 100% { opacity: 0; transform: translate(64px,66px) rotate(-320deg); }
+    }
+    @keyframes shard-5 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(-40px,-12px) rotate(60deg); }
+      6% { transform: translate(-74px,18px) rotate(160deg); }
+      8.4% { transform: translate(-92px,64px) rotate(260deg); }
+      11%, 100% { opacity: 0; transform: translate(-92px,64px) rotate(260deg); }
+    }
+    @keyframes shard-6 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(40px,-16px) rotate(-60deg); }
+      6% { transform: translate(72px,22px) rotate(-150deg); }
+      8.4% { transform: translate(88px,68px) rotate(-240deg); }
+      11%, 100% { opacity: 0; transform: translate(88px,68px) rotate(-240deg); }
+    }
+    @keyframes shard-7 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(-24px,-44px) rotate(130deg); }
+      6% { transform: translate(-38px,-4px) rotate(260deg); }
+      8.4% { transform: translate(-46px,59px) rotate(380deg); }
+      11%, 100% { opacity: 0; transform: translate(-46px,59px) rotate(380deg); }
+    }
+    @keyframes shard-8 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(28px,-28px) rotate(-120deg); }
+      6% { transform: translate(44px,8px) rotate(-240deg); }
+      8.4% { transform: translate(56px,61px) rotate(-350deg); }
+      11%, 100% { opacity: 0; transform: translate(56px,61px) rotate(-350deg); }
+    }
+    @keyframes shard-9 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(-36px,-22px) rotate(85deg); }
+      6% { transform: translate(-62px,14px) rotate(185deg); }
+      8.4% { transform: translate(-78px,65px) rotate(285deg); }
+      11%, 100% { opacity: 0; transform: translate(-78px,65px) rotate(285deg); }
+    }
+    @keyframes shard-10 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(36px,-38px) rotate(-85deg); }
+      6% { transform: translate(66px,-2px) rotate(-190deg); }
+      8.4% { transform: translate(82px,63px) rotate(-290deg); }
+      11%, 100% { opacity: 0; transform: translate(82px,63px) rotate(-290deg); }
+    }
+    @keyframes shard-11 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(-14px,-28px) rotate(150deg); }
+      6% { transform: translate(-24px,20px) rotate(290deg); }
+      8.4% { transform: translate(-30px,62px) rotate(420deg); }
+      11%, 100% { opacity: 0; transform: translate(-30px,62px) rotate(420deg); }
+    }
+    @keyframes shard-12 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(16px,-34px) rotate(-140deg); }
+      6% { transform: translate(28px,14px) rotate(-280deg); }
+      8.4% { transform: translate(34px,64px) rotate(-400deg); }
+      11%, 100% { opacity: 0; transform: translate(34px,64px) rotate(-400deg); }
+    }
+    @keyframes shard-13 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(-28px,-46px) rotate(105deg); }
+      6% { transform: translate(-52px,-8px) rotate(215deg); }
+      8.4% { transform: translate(-66px,58px) rotate(320deg); }
+      11%, 100% { opacity: 0; transform: translate(-66px,58px) rotate(320deg); }
+    }
+    @keyframes shard-14 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(32px,-24px) rotate(-105deg); }
+      6% { transform: translate(54px,20px) rotate(-225deg); }
+      8.4% { transform: translate(68px,67px) rotate(-340deg); }
+      11%, 100% { opacity: 0; transform: translate(68px,67px) rotate(-340deg); }
+    }
+    @keyframes shard-15 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(-20px,-36px) rotate(70deg); }
+      6% { transform: translate(-30px,16px) rotate(175deg); }
+      8.4% { transform: translate(-38px,63px) rotate(275deg); }
+      11%, 100% { opacity: 0; transform: translate(-38px,63px) rotate(275deg); }
+    }
+    @keyframes shard-16 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(20px,-42px) rotate(-75deg); }
+      6% { transform: translate(38px,-4px) rotate(-185deg); }
+      8.4% { transform: translate(48px,60px) rotate(-295deg); }
+      11%, 100% { opacity: 0; transform: translate(48px,60px) rotate(-295deg); }
+    }
+    @keyframes shard-17 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(-44px,-18px) rotate(95deg); }
+      6% { transform: translate(-76px,12px) rotate(205deg); }
+      8.4% { transform: translate(-96px,66px) rotate(310deg); }
+      11%, 100% { opacity: 0; transform: translate(-96px,66px) rotate(310deg); }
+    }
+    @keyframes shard-18 {
+      0% { opacity: 0; transform: translate(0,0) rotate(0deg); }
+      0.5% { opacity: 1; }
+      3% { transform: translate(44px,-14px) rotate(-90deg); }
+      6% { transform: translate(78px,16px) rotate(-195deg); }
+      8.4% { transform: translate(98px,64px) rotate(-305deg); }
+      11%, 100% { opacity: 0; transform: translate(98px,64px) rotate(-305deg); }
     }
 
     @keyframes burst-1 {
-      0%, 71.43% { transform: translateX(0); opacity: 0; }
-      71.9% { transform: translateX(16px); opacity: 1; }
-      84.0% { transform: translateX(834px); opacity: 1; }
-      85.0%, 100% { transform: translateX(834px); opacity: 0; }
+      0%, 71.43% { transform: translate(0,0); opacity: 0; }
+      71.9% { transform: translate(16px,0); opacity: 1; }
+      84.0% { transform: translate(834px,0); opacity: 1; }
+      85.0%, 100% { transform: translate(834px,0); opacity: 0; }
     }
     @keyframes burst-2 {
-      0%, 72.7% { transform: translateX(0); opacity: 0; }
-      73.15% { transform: translateX(16px); opacity: 1; }
-      85.25% { transform: translateX(834px); opacity: 1; }
-      86.1%, 100% { transform: translateX(834px); opacity: 0; }
+      0%, 72.7% { transform: translate(0,0); opacity: 0; }
+      73.15% { transform: translate(16px,0); opacity: 1; }
+      85.25% { transform: translate(834px,0); opacity: 1; }
+      86.1%, 100% { transform: translate(834px,0); opacity: 0; }
     }
     @keyframes burst-3 {
-      0%, 74.0% { transform: translateX(0); opacity: 0; }
-      74.45% { transform: translateX(16px); opacity: 1; }
-      86.5% { transform: translateX(834px); opacity: 1; }
-      87.35%, 100% { transform: translateX(834px); opacity: 0; }
+      0%, 74.0% { transform: translate(0,0); opacity: 0; }
+      74.45% { transform: translate(16px,0); opacity: 1; }
+      86.5% { transform: translate(834px,0); opacity: 1; }
+      87.35%, 100% { transform: translate(834px,0); opacity: 0; }
     }
     @keyframes burst-4 {
-      0%, 75.3% { transform: translateX(0); opacity: 0; }
-      75.75% { transform: translateX(12px); opacity: 1; }
-      84.0% { transform: translateX(576px); opacity: 1; }
-      84.8% { transform: translateX(568px); opacity: 1; }
-      86.2% { transform: translateX(574px); opacity: 1; }
-      88.6%, 100% { transform: translateX(574px); opacity: 0; }
+      0%, 75.3% { transform: translate(0,0); opacity: 0; }
+      75.75% { transform: translate(14px,0); opacity: 1; }
+      82.6% { transform: translate(556px,0); opacity: 1; }
+      83.1% { transform: translate(548px,0); opacity: 1; }
+      83.6% { transform: translate(554px,0); opacity: 1; }
+      86.45% { transform: translate(554px,0); opacity: 1; }
+      86.9% { transform: translate(548px,-6px) rotate(-22deg); opacity: 0; }
+      100% { transform: translate(548px,-6px) rotate(-22deg); opacity: 0; }
     }
     @keyframes burst-5 {
-      0%, 76.55% { transform: translateX(0); opacity: 0; }
-      77.0% { transform: translateX(12px); opacity: 1; }
-      85.25% { transform: translateX(576px); opacity: 1; }
-      86.05% { transform: translateX(568px); opacity: 1; }
-      87.45% { transform: translateX(574px); opacity: 1; }
-      89.8%, 100% { transform: translateX(574px); opacity: 0; }
+      0%, 76.55% { transform: translate(0,0); opacity: 0; }
+      77.0% { transform: translate(14px,0); opacity: 1; }
+      83.9% { transform: translate(562px,-10px); opacity: 1; }
+      84.4% { transform: translate(560px,-8px); opacity: 1; }
+      86.55% { transform: translate(560px,-8px); opacity: 1; }
+      87.0% { transform: translate(558px,-18px) rotate(20deg); opacity: 0; }
+      100% { transform: translate(558px,-18px) rotate(20deg); opacity: 0; }
     }
     @keyframes burst-6 {
-      0%, 77.8% { transform: translateX(0); opacity: 0; }
-      78.25% { transform: translateX(12px); opacity: 1; }
-      86.5% { transform: translateX(576px); opacity: 1; }
-      87.3% { transform: translateX(568px); opacity: 1; }
-      88.7% { transform: translateX(574px); opacity: 1; }
-      91.0%, 100% { transform: translateX(574px); opacity: 0; }
+      0%, 77.8% { transform: translate(0,0); opacity: 0; }
+      78.25% { transform: translate(14px,0); opacity: 1; }
+      85.2% { transform: translate(550px,-20px); opacity: 1; }
+      85.7% { transform: translate(552px,-18px); opacity: 1; }
+      86.6% { transform: translate(552px,-18px); opacity: 1; }
+      87.1% { transform: translate(548px,-26px) rotate(-15deg); opacity: 0; }
+      100% { transform: translate(548px,-26px) rotate(-15deg); opacity: 0; }
     }
 
     @keyframes record-1 {
@@ -298,9 +532,11 @@
     /* Reduced motion: a composed still with gates, one crate at the handler, and all three records. */
     @media (prefers-reduced-motion: reduce) {
       * { animation: none !important; }
-      .amberCrate, .greyCrate, .noSender, .burst, .shard,
-      .gatePass, .gateRipple, .gateFlash { opacity: 0 !important; }
+      .amberCrate, .greyCrate, .noSender, .burst, .shard, .crack, .ring,
+      .gatePass, .gateFlash, .scan, .hitFlash, .floorCross { opacity: 0 !important; }
+      .floorCrossStill { opacity: .35 !important; }
       .handlerGlow { opacity: .9 !important; }
+      .ledOn { opacity: 1 !important; }
       .rec { opacity: 1 !important; }
       .stillCrate { opacity: 1 !important; }
     }
@@ -308,185 +544,279 @@
 
   <!-- Rounded dark panel and header -->
   <rect x="6" y="6" width="1188" height="508" rx="18" class="panel"/>
-  <text x="42" y="57" class="title">Nakara Guard</text>
-  <text x="42" y="86" class="subtitle">ทุก event ถูกตรวจบนเซิร์ฟก่อนโค้ดของคุณทำงาน</text>
-  <path d="M36 102 H1164" class="rule"/>
+  <text x="42" y="52" class="title">Nakara Guard</text>
+  <text x="42" y="80" class="subtitle">ทุก event ถูกตรวจบนเซิร์ฟก่อนโค้ดของคุณทำงาน</text>
+  <path d="M36 96 H1164" class="rule"/>
 
-  <!-- Night inspection lane: floor lines converge on (600, 218) -->
+  <!-- Night inspection stage and perspective floor -->
   <g clip-path="url(#sceneClip)">
-    <rect x="6" y="218" width="1188" height="264" fill="#171513"/>
-    <path class="floorCross" d="M6 252 H1194 M6 288 H1194 M6 334 H1194 M6 394 H1194 M6 466 H1194"/>
-    <path class="floorLine" d="M600 218 L-300 490 M600 218 L-140 490 M600 218 L20 490 M600 218 L180 490 M600 218 L340 490 M600 218 L500 490 M600 218 L660 490 M600 218 L820 490 M600 218 L980 490 M600 218 L1140 490 M600 218 L1300 490 M600 218 L1460 490"/>
-    <path class="horizon" d="M6 218 H1194"/>
-  </g>
+    <rect x="6" y="98" width="1188" height="150" fill="url(#wallGrad)"/>
+    <rect x="6" y="246" width="1188" height="244" fill="url(#floorGrad)"/>
+    <path class="floorLine" d="M600 246 L-300 490 M600 246 L-80 490 M600 246 L120 490 M600 246 L290 490 M600 246 L430 490 M600 246 L550 490 M600 246 L650 490 M600 246 L770 490 M600 246 L910 490 M600 246 L1080 490 M600 246 L1280 490 M600 246 L1500 490"/>
+    <line class="floorCross" x1="6" x2="1194" y1="246" y2="246" style="animation-delay:0s"/>
+    <line class="floorCross" x1="6" x2="1194" y1="246" y2="246" style="animation-delay:-1.4s"/>
+    <line class="floorCross" x1="6" x2="1194" y1="246" y2="246" style="animation-delay:-2.8s"/>
+    <line class="floorCross" x1="6" x2="1194" y1="246" y2="246" style="animation-delay:-4.2s"/>
+    <line class="floorCross" x1="6" x2="1194" y1="246" y2="246" style="animation-delay:-5.6s"/>
+    <line class="floorCross" x1="6" x2="1194" y1="246" y2="246" style="animation-delay:-7.0s"/>
+    <line class="floorCross" x1="6" x2="1194" y1="246" y2="246" style="animation-delay:-8.4s"/>
+    <line class="floorCross" x1="6" x2="1194" y1="246" y2="246" style="animation-delay:-9.8s"/>
+    <line class="floorCross" x1="6" x2="1194" y1="246" y2="246" style="animation-delay:-11.2s"/>
+    <line class="floorCross" x1="6" x2="1194" y1="246" y2="246" style="animation-delay:-12.6s"/>
+    <path class="floorCrossStill" d="M6 258 H1194 M6 274 H1194 M6 296 H1194 M6 326 H1194 M6 366 H1194 M6 420 H1194 M6 470 H1194"/>
+    <path class="horizon" d="M6 246 H1194"/>
 
-  <!-- Distant night points -->
-  <g class="star">
-    <circle cx="78" cy="126" r="1.4" opacity=".42"/>
-    <circle cx="152" cy="152" r="1.1" opacity=".3"/>
-    <circle cx="322" cy="122" r="1.2" opacity=".34"/>
-    <circle cx="486" cy="144" r="1.5" opacity=".38"/>
-    <circle cx="688" cy="120" r="1.1" opacity=".3"/>
-    <circle cx="842" cy="154" r="1.3" opacity=".36"/>
-    <circle cx="1036" cy="124" r="1.4" opacity=".4"/>
-    <circle cx="1128" cy="166" r="1.1" opacity=".3"/>
-  </g>
+    <!-- Soft contact shadows under the five gates -->
+    <g class="gateShadows">
+      <ellipse cx="260" cy="394" rx="72" ry="11" class="gateShadowWide"/><ellipse cx="260" cy="394" rx="58" ry="7" class="gateShadowCore"/>
+      <ellipse cx="422" cy="394" rx="72" ry="11" class="gateShadowWide"/><ellipse cx="422" cy="394" rx="58" ry="7" class="gateShadowCore"/>
+      <ellipse cx="584" cy="394" rx="72" ry="11" class="gateShadowWide"/><ellipse cx="584" cy="394" rx="58" ry="7" class="gateShadowCore"/>
+      <ellipse cx="746" cy="394" rx="72" ry="11" class="gateShadowWide"/><ellipse cx="746" cy="394" rx="58" ry="7" class="gateShadowCore"/>
+      <ellipse cx="908" cy="394" rx="72" ry="11" class="gateShadowWide"/><ellipse cx="908" cy="394" rx="58" ry="7" class="gateShadowCore"/>
+    </g>
 
-  <!-- Client terminal, left -->
-  <text x="44" y="240" class="terminalLabel">ไคลเอนต์</text>
-  <g class="terminal client">
-    <rect x="44" y="260" width="118" height="112" rx="13" class="termBody"/>
-    <rect x="56" y="272" width="94" height="58" rx="7" class="termScreen"/>
-    <rect x="68" y="286" width="44" height="5" rx="2.5" fill="#e9a66b" opacity=".75"/>
-    <rect x="68" y="297" width="66" height="5" rx="2.5" fill="#f0e4d4" opacity=".22"/>
-    <rect x="68" y="308" width="52" height="5" rx="2.5" fill="#86c493" opacity=".6"/>
-    <rect x="56" y="342" width="94" height="6" rx="3" fill="#f0e4d4" opacity=".08"/>
-    <rect x="152" y="309" width="10" height="14" rx="2" class="port"/>
-    <circle cx="58" cy="350" r="3" fill="#86c493" opacity=".55"/>
-  </g>
+    <!-- Five glass gates, same perspective skew, thickness on the left edge -->
+    <g class="gate gate1" transform="translate(200 0)">
+      <polygon points="-9,136 111,150 111,400 -9,386" class="glassBack"/>
+      <polygon points="-9,136 0,132 0,382 -9,386" class="glassEdge"/>
+      <polygon points="0,132 120,146 120,396 0,382" class="glass"/>
+      <polygon points="18,134.1 44,137.1 22,379.7 6,378.1" class="glassShine"/>
+      <polygon points="0,132 120,146 120,396 0,382" class="gatePass"/>
+      <polygon points="0,132 120,146 120,396 0,382" class="gateFlash"/>
+      <path class="glassTop" d="M0 132 L120 146"/>
+      <path class="bracket" d="M3 146 L3 132.5 L18 134.3"/>
+      <path class="bracket" d="M102 144 L117 145.7 L117 160"/>
+      <path class="bracket" d="M117 382 L117 395.6 L102 393.9"/>
+      <path class="bracket" d="M18 380.3 L3 382.4 L3 368"/>
+      <ellipse class="ring ringA" cx="60" cy="336" rx="16" ry="27"/>
+      <ellipse class="ring ringB" cx="60" cy="336" rx="16" ry="27"/>
+      <line class="scan" x1="0" y1="0" x2="120" y2="14"/>
+      <line class="scan scanStop" x1="0" y1="0" x2="120" y2="14"/>
+    </g>
+    <g class="gate gate2" transform="translate(362 0)">
+      <polygon points="-9,136 111,150 111,400 -9,386" class="glassBack"/>
+      <polygon points="-9,136 0,132 0,382 -9,386" class="glassEdge"/>
+      <polygon points="0,132 120,146 120,396 0,382" class="glass"/>
+      <polygon points="18,134.1 44,137.1 22,379.7 6,378.1" class="glassShine"/>
+      <polygon points="0,132 120,146 120,396 0,382" class="gatePass"/>
+      <polygon points="0,132 120,146 120,396 0,382" class="gateFlash"/>
+      <path class="glassTop" d="M0 132 L120 146"/>
+      <path class="bracket" d="M3 146 L3 132.5 L18 134.3"/>
+      <path class="bracket" d="M102 144 L117 145.7 L117 160"/>
+      <path class="bracket" d="M117 382 L117 395.6 L102 393.9"/>
+      <path class="bracket" d="M18 380.3 L3 382.4 L3 368"/>
+      <ellipse class="ring ringA" cx="60" cy="336" rx="16" ry="27"/>
+      <ellipse class="ring ringB" cx="60" cy="336" rx="16" ry="27"/>
+      <line class="scan" x1="0" y1="0" x2="120" y2="14"/>
+      <line class="scan scanStop" x1="0" y1="0" x2="120" y2="14"/>
+    </g>
+    <g class="gate gate3" transform="translate(524 0)">
+      <polygon points="-9,136 111,150 111,400 -9,386" class="glassBack"/>
+      <polygon points="-9,136 0,132 0,382 -9,386" class="glassEdge"/>
+      <polygon points="0,132 120,146 120,396 0,382" class="glass"/>
+      <polygon points="18,134.1 44,137.1 22,379.7 6,378.1" class="glassShine"/>
+      <polygon points="0,132 120,146 120,396 0,382" class="gatePass"/>
+      <path class="glassTop" d="M0 132 L120 146"/>
+      <path class="bracket" d="M3 146 L3 132.5 L18 134.3"/>
+      <path class="bracket" d="M102 144 L117 145.7 L117 160"/>
+      <path class="bracket" d="M117 382 L117 395.6 L102 393.9"/>
+      <path class="bracket" d="M18 380.3 L3 382.4 L3 368"/>
+      <ellipse class="ring ringA" cx="60" cy="336" rx="16" ry="27"/>
+      <ellipse class="ring ringB" cx="60" cy="336" rx="16" ry="27"/>
+      <line class="scan" x1="0" y1="0" x2="120" y2="14"/>
+    </g>
+    <g class="gate gate4" transform="translate(686 0)">
+      <polygon points="-9,136 111,150 111,400 -9,386" class="glassBack"/>
+      <polygon points="-9,136 0,132 0,382 -9,386" class="glassEdge"/>
+      <polygon points="0,132 120,146 120,396 0,382" class="glass"/>
+      <polygon points="18,134.1 44,137.1 22,379.7 6,378.1" class="glassShine"/>
+      <polygon points="0,132 120,146 120,396 0,382" class="gatePass"/>
+      <polygon points="0,132 120,146 120,396 0,382" class="gateFlash"/>
+      <path class="glassTop" d="M0 132 L120 146"/>
+      <path class="bracket" d="M3 146 L3 132.5 L18 134.3"/>
+      <path class="bracket" d="M102 144 L117 145.7 L117 160"/>
+      <path class="bracket" d="M117 382 L117 395.6 L102 393.9"/>
+      <path class="bracket" d="M18 380.3 L3 382.4 L3 368"/>
+      <ellipse class="ring ringA" cx="60" cy="336" rx="16" ry="27"/>
+      <ellipse class="ring ringB" cx="60" cy="336" rx="16" ry="27"/>
+      <line class="scan" x1="0" y1="0" x2="120" y2="14"/>
+      <line class="scan scanStop" x1="0" y1="0" x2="120" y2="14"/>
+    </g>
+    <g class="gate gate5" transform="translate(848 0)">
+      <polygon points="-9,136 111,150 111,400 -9,386" class="glassBack"/>
+      <polygon points="-9,136 0,132 0,382 -9,386" class="glassEdge"/>
+      <polygon points="0,132 120,146 120,396 0,382" class="glass"/>
+      <polygon points="18,134.1 44,137.1 22,379.7 6,378.1" class="glassShine"/>
+      <polygon points="0,132 120,146 120,396 0,382" class="gatePass"/>
+      <path class="glassTop" d="M0 132 L120 146"/>
+      <path class="bracket" d="M3 146 L3 132.5 L18 134.3"/>
+      <path class="bracket" d="M102 144 L117 145.7 L117 160"/>
+      <path class="bracket" d="M117 382 L117 395.6 L102 393.9"/>
+      <path class="bracket" d="M18 380.3 L3 382.4 L3 368"/>
+      <ellipse class="ring ringA" cx="60" cy="336" rx="16" ry="27"/>
+      <ellipse class="ring ringB" cx="60" cy="336" rx="16" ry="27"/>
+      <line class="scan" x1="0" y1="0" x2="120" y2="14"/>
+    </g>
 
-  <!-- Handler terminal, right; glow marks a successful delivery -->
-  <g class="handlerGlow">
-    <rect x="1016" y="250" width="152" height="134" rx="20"/>
-  </g>
-  <text x="1028" y="240" class="terminalLabel">handler ของคุณ</text>
-  <g class="terminal handler">
-    <rect x="1028" y="260" width="128" height="112" rx="13" class="termBody"/>
-    <rect x="1040" y="272" width="104" height="58" rx="7" class="termScreen"/>
-    <rect x="1052" y="286" width="48" height="5" rx="2.5" fill="#e9a66b" opacity=".55"/>
-    <rect x="1052" y="297" width="76" height="5" rx="2.5" fill="#f0e4d4" opacity=".22"/>
-    <rect x="1052" y="308" width="60" height="5" rx="2.5" fill="#86c493" opacity=".6"/>
-    <rect x="1040" y="342" width="104" height="6" rx="3" fill="#f0e4d4" opacity=".08"/>
-    <rect x="1018" y="309" width="10" height="14" rx="2" class="port"/>
-    <circle cx="1042" cy="350" r="3" fill="#86c493" opacity=".55"/>
-  </g>
+    <!-- Gate labels, in lane order -->
+    <g class="gateLabels">
+      <text x="260" y="118" class="gateLabel"><tspan class="gateNum">1</tspan> · Source</text>
+      <text x="422" y="118" class="gateLabel"><tspan class="gateNum">2</tspan> · Schema</text>
+      <text x="584" y="118" class="gateLabel"><tspan class="gateNum">3</tspan> · ACE</text>
+      <text x="746" y="118" class="gateLabel"><tspan class="gateNum">4</tspan> · Rate</text>
+      <text x="908" y="118" class="gateLabel"><tspan class="gateNum">5</tspan> · Distance</text>
+    </g>
 
-  <!-- Five glass gates, upright parallelograms in depth -->
-  <g class="gate gate1">
-    <polygon points="221,226.64 315,213.36 315,369.36 221,382.64" class="glass"/>
-    <polygon points="231,235.23 305,224.77 305,360.77 231,371.23" class="glassInner"/>
-    <polygon points="221,226.64 315,213.36 315,369.36 221,382.64" class="gatePass"/>
-    <polygon points="213,220.64 323,207.36 323,375.36 213,388.64" class="gateRipple"/>
-    <polygon points="221,226.64 315,213.36 315,369.36 221,382.64" class="gateFlash"/>
-  </g>
-  <g class="gate gate2">
-    <polygon points="387,223.32 481,216.68 481,372.68 387,379.32" class="glass"/>
-    <polygon points="397,232.60 471,227.40 471,363.40 397,368.60" class="glassInner"/>
-    <polygon points="387,223.32 481,216.68 481,372.68 387,379.32" class="gatePass"/>
-    <polygon points="379,217.32 489,210.68 489,378.68 379,385.32" class="gateRipple"/>
-    <polygon points="387,223.32 481,216.68 481,372.68 387,379.32" class="gateFlash"/>
-  </g>
-  <g class="gate gate3">
-    <polygon points="553,220 647,220 647,376 553,376" class="glass"/>
-    <polygon points="563,230 637,230 637,366 563,366" class="glassInner"/>
-    <polygon points="553,220 647,220 647,376 553,376" class="gatePass"/>
-    <polygon points="545,214 655,214 655,382 545,382" class="gateRipple"/>
-  </g>
-  <g class="gate gate4">
-    <polygon points="719,216.68 813,223.32 813,379.32 719,372.68" class="glass"/>
-    <polygon points="729,227.40 803,232.60 803,368.60 729,363.40" class="glassInner"/>
-    <polygon points="719,216.68 813,223.32 813,379.32 719,372.68" class="gatePass"/>
-    <polygon points="711,210.68 821,217.32 821,385.32 711,378.68" class="gateRipple"/>
-    <polygon points="719,216.68 813,223.32 813,379.32 719,372.68" class="gateFlash"/>
-  </g>
-  <g class="gate gate5">
-    <polygon points="885,213.36 979,226.64 979,382.64 885,369.36" class="glass"/>
-    <polygon points="895,224.77 969,235.23 969,371.23 895,360.77" class="glassInner"/>
-    <polygon points="885,213.36 979,226.64 979,382.64 885,369.36" class="gatePass"/>
-    <polygon points="877,207.36 987,220.64 987,388.64 877,375.36" class="gateRipple"/>
-  </g>
+    <!-- Client monitor on a stand, left -->
+    <text x="30" y="226" class="terminalLabel">Client</text>
+    <ellipse cx="84" cy="387" rx="40" ry="6" class="termShadow"/>
+    <g class="terminal client">
+      <rect x="84" y="322" width="18" height="54" class="termBody"/>
+      <rect x="54" y="374" width="60" height="12" rx="6" class="termBody"/>
+      <rect x="30" y="238" width="108" height="84" rx="10" class="termBody"/>
+      <rect x="39" y="247" width="90" height="50" rx="5" class="termScreen"/>
+      <rect x="48" y="256" width="42" height="5" rx="2.5" fill="#e9a66b" opacity=".8"/>
+      <rect x="48" y="267" width="64" height="5" rx="2.5" fill="#f0e4d4" opacity=".22"/>
+      <rect x="48" y="278" width="50" height="5" rx="2.5" fill="#86c493" opacity=".65"/>
+      <rect x="39" y="305" width="90" height="5" rx="2.5" fill="#f0e4d4" opacity=".08"/>
+      <rect x="138" y="280" width="10" height="14" rx="2" class="port"/>
+      <circle cx="42" cy="312" r="3" fill="#86c493" opacity=".6"/>
+    </g>
 
-  <!-- Gate labels, in lane order -->
-  <g class="gateLabels">
-    <text x="268" y="193" class="gateLabel"><tspan class="gateNum">1</tspan> · แหล่งที่มา</text>
-    <text x="434" y="193" class="gateLabel"><tspan class="gateNum">2</tspan> · สคีมา</text>
-    <text x="600" y="193" class="gateLabel"><tspan class="gateNum">3</tspan> · ACE</text>
-    <text x="766" y="193" class="gateLabel"><tspan class="gateNum">4</tspan> · อัตรา</text>
-    <text x="932" y="193" class="gateLabel"><tspan class="gateNum">5</tspan> · ระยะทาง</text>
-  </g>
+    <!-- Handler server rack: three units with status lights -->
+    <text x="1032" y="190" class="terminalLabel">handler ของคุณ</text>
+    <ellipse cx="1092" cy="393" rx="66" ry="9" class="termShadow"/>
+    <g class="handlerGlow"><rect x="1020" y="194" width="144" height="210" rx="14"/></g>
+    <g class="terminal handler">
+      <rect x="1032" y="204" width="120" height="188" rx="8" class="termBody"/>
+      <rect x="1042" y="212" width="100" height="54" rx="4" class="rackUnit"/>
+      <rect x="1042" y="272" width="100" height="54" rx="4" class="rackUnit"/>
+      <rect x="1042" y="332" width="100" height="54" rx="4" class="rackUnit"/>
+      <circle cx="1052" cy="228" r="3.4" class="ledBase"/><circle cx="1062" cy="228" r="3.4" class="ledBase"/><circle cx="1072" cy="228" r="3.4" class="ledBase"/>
+      <circle cx="1052" cy="288" r="3.4" class="ledBase"/><circle cx="1062" cy="288" r="3.4" class="ledBase"/><circle cx="1072" cy="288" r="3.4" class="ledBase"/>
+      <circle cx="1052" cy="348" r="3.4" class="ledBase"/><circle cx="1062" cy="348" r="3.4" class="ledBase"/><circle cx="1072" cy="348" r="3.4" class="ledBase"/>
+      <g class="ledOn led-u1"><circle cx="1052" cy="228" r="3.4"/><circle cx="1062" cy="228" r="3.4"/><circle cx="1072" cy="228" r="3.4"/></g>
+      <g class="ledOn led-u2"><circle cx="1052" cy="288" r="3.4"/><circle cx="1062" cy="288" r="3.4"/><circle cx="1072" cy="288" r="3.4"/></g>
+      <g class="ledOn led-u3"><circle cx="1052" cy="348" r="3.4"/><circle cx="1062" cy="348" r="3.4"/><circle cx="1072" cy="348" r="3.4"/></g>
+      <rect x="1094" y="225" width="38" height="4" rx="2" class="rackSlot"/>
+      <rect x="1094" y="233" width="26" height="4" rx="2" class="rackSlot"/>
+      <rect x="1094" y="285" width="38" height="4" rx="2" class="rackSlot"/>
+      <rect x="1094" y="293" width="26" height="4" rx="2" class="rackSlot"/>
+      <rect x="1094" y="345" width="38" height="4" rx="2" class="rackSlot"/>
+      <rect x="1094" y="353" width="26" height="4" rx="2" class="rackSlot"/>
+      <rect x="1052" y="248" width="80" height="5" rx="2.5" class="rackSlot"/>
+      <rect x="1052" y="308" width="80" height="5" rx="2.5" class="rackSlot"/>
+      <rect x="1052" y="368" width="80" height="5" rx="2.5" class="rackSlot"/>
+    </g>
 
-  <!-- Traffic: amber pass, schema break, bad source break, rate burst -->
-  <g transform="translate(184 316)">
-    <g class="amberCrate">
-      <ellipse cx="0" cy="0" rx="30" ry="20" fill="#e9a66b" opacity=".13"/>
-      <rect x="-46" y="-3" width="11" height="6" rx="3" fill="#e9a66b" opacity=".18"/>
-      <rect x="-34" y="-4" width="13" height="8" rx="4" fill="#e9a66b" opacity=".32"/>
-      <rect x="-21" y="-6" width="14" height="12" rx="5" fill="#e9a66b" opacity=".5"/>
-      <rect x="-15" y="-12" width="30" height="24" rx="5" class="crateAmber"/>
-      <path d="M-15 -4 H15 M-15 4 H15" class="crateAmberBand"/>
+    <!-- Traffic: amber pass, schema break, bad source break, rate burst -->
+    <g transform="translate(176 336)">
+      <g class="amberCrate">
+        <path class="trail" d="M-22 -18 L-182 -4 L-182 4 L-22 18 Z"/>
+        <ellipse class="crateShadowSoft" cx="0" cy="31" rx="28" ry="8"/>
+        <ellipse class="crateShadow" cx="0" cy="30" rx="21" ry="5.5"/>
+        <polygon points="0,-26 23,-13 0,0 -23,-13" class="crateAmberTop"/>
+        <polygon points="-23,-13 0,0 0,26 -23,13" class="crateAmberLeft"/>
+        <polygon points="23,-13 23,13 0,26 0,0" class="crateAmberRight"/>
+        <polygon points="-23,-4 0,9 0,16 -23,3" class="crateAmberBand"/>
+        <polygon points="23,-4 23,3 0,16 0,9" class="crateAmberBand"/>
+        <path class="crateAmberEdge" d="M0 -26 L23 -13 L23 13 L0 26 L-23 13 L-23 -13 Z M-23 -13 L0 0 L23 -13 M0 0 L0 26"/>
+      </g>
+    </g>
+
+    <g transform="translate(176 336)">
+      <g class="greyCrate">
+        <ellipse class="crateShadowSoft" cx="0" cy="31" rx="28" ry="8"/>
+        <ellipse class="crateShadow" cx="0" cy="30" rx="21" ry="5.5"/>
+        <polygon points="0,-26 23,-13 0,0 -23,-13" class="crateGreyTop"/>
+        <polygon points="-23,-13 0,0 0,26 -23,13" class="crateGreyLeft"/>
+        <polygon points="23,-13 23,13 0,26 0,0" class="crateGreyRight"/>
+        <polygon points="-23,-4 0,9 0,16 -23,3" class="crateGreyBand"/>
+        <polygon points="23,-4 23,3 0,16 0,9" class="crateGreyBand"/>
+        <path class="crateGreyEdge" d="M0 -26 L23 -13 L23 13 L0 26 L-23 13 L-23 -13 Z M-23 -13 L0 0 L23 -13 M0 0 L0 26"/>
+        <text x="0" y="-36" class="amountTag">amount = 9999</text>
+      </g>
+    </g>
+
+    <g transform="translate(176 336)">
+      <g class="noSender">
+        <ellipse class="crateShadowSoft" cx="0" cy="31" rx="26" ry="7"/>
+        <polygon points="0,-26 23,-13 0,0 -23,-13" class="crateGhostFace"/>
+        <polygon points="-23,-13 0,0 0,26 -23,13" class="crateGhostFace"/>
+        <polygon points="23,-13 23,13 0,26 0,0" class="crateGhostFace"/>
+        <path class="crateGhostMark" d="M-10 1 L10 17 M10 1 L-10 17"/>
+      </g>
+    </g>
+
+    <!-- Burst of six small cubes; the last three pile at gate 4 and break -->
+    <g transform="translate(176 342)"><g class="burst burst1"><g transform="scale(.42)"><use href="#miniCube"/></g></g></g>
+    <g transform="translate(176 334)"><g class="burst burst2"><g transform="scale(.42)"><use href="#miniCube"/></g></g></g>
+    <g transform="translate(176 348)"><g class="burst burst3"><g transform="scale(.42)"><use href="#miniCube"/></g></g></g>
+    <g transform="translate(176 342)"><g class="burst burst4"><g transform="scale(.42)"><use href="#miniCube"/></g></g></g>
+    <g transform="translate(176 342)"><g class="burst burst5"><g transform="scale(.42)"><use href="#miniCube"/></g></g></g>
+    <g transform="translate(176 342)"><g class="burst burst6"><g transform="scale(.42)"><use href="#miniCube"/></g></g></g>
+
+    <!-- Reduced motion still: one amber crate at the handler -->
+    <g transform="translate(1010 336)">
+      <g class="stillCrate">
+        <ellipse class="crateShadowSoft" cx="0" cy="31" rx="28" ry="8"/>
+        <ellipse class="crateShadow" cx="0" cy="30" rx="21" ry="5.5"/>
+        <polygon points="0,-26 23,-13 0,0 -23,-13" class="crateAmberTop"/>
+        <polygon points="-23,-13 0,0 0,26 -23,13" class="crateAmberLeft"/>
+        <polygon points="23,-13 23,13 0,26 0,0" class="crateAmberRight"/>
+        <polygon points="-23,-4 0,9 0,16 -23,3" class="crateAmberBand"/>
+        <polygon points="23,-4 23,3 0,16 0,9" class="crateAmberBand"/>
+        <path class="crateAmberEdge" d="M0 -26 L23 -13 L23 13 L0 26 L-23 13 L-23 -13 Z M-23 -13 L0 0 L23 -13 M0 0 L0 26"/>
+      </g>
+    </g>
+
+    <!-- Stop at gate 2: schema break -->
+    <g class="stop stop-g2" transform="translate(422 336)">
+      <circle class="hitFlash" r="14"/>
+      <path class="crack" pathLength="1" d="M0 0 L-11 -7 L-5 -14 L-21 -23 L-17 -30 L-33 -43"/>
+      <path class="crack" pathLength="1" d="M0 0 L10 -6 L18 -2 L30 -11 L37 -8 L48 -20"/>
+      <path class="crack" pathLength="1" d="M0 0 L7 9 L2 17 L12 27 L6 33 L14 45"/>
+      <path class="crack" pathLength="1" d="M0 0 L-9 8 L-12 18 L-23 25 L-21 35 L-31 47"/>
+      <path class="crack" pathLength="1" d="M0 0 L-5 -13 L3 -23 L-3 -33 L6 -45"/>
+      <path class="crack" pathLength="1" d="M0 0 L13 4 L19 14 L33 19 L37 29 L50 35"/>
+      <use href="#shardSet"/>
+    </g>
+
+    <!-- Stop at gate 1: bad source break -->
+    <g class="stop stop-g1" transform="translate(260 336)">
+      <circle class="hitFlash" r="14"/>
+      <path class="crack" pathLength="1" d="M0 0 L-11 -7 L-5 -14 L-21 -23 L-17 -30 L-33 -43"/>
+      <path class="crack" pathLength="1" d="M0 0 L10 -6 L18 -2 L30 -11 L37 -8 L48 -20"/>
+      <path class="crack" pathLength="1" d="M0 0 L7 9 L2 17 L12 27 L6 33 L14 45"/>
+      <path class="crack" pathLength="1" d="M0 0 L-9 8 L-12 18 L-23 25 L-21 35 L-31 47"/>
+      <path class="crack" pathLength="1" d="M0 0 L-5 -13 L3 -23 L-3 -33 L6 -45"/>
+      <path class="crack" pathLength="1" d="M0 0 L13 4 L19 14 L33 19 L37 29 L50 35"/>
+      <use href="#shardSet"/>
+    </g>
+
+    <!-- Stop at gate 4: burst piles up and breaks -->
+    <g class="stop stop-g4" transform="translate(746 336)">
+      <circle class="hitFlash" r="14"/>
+      <path class="crack" pathLength="1" d="M0 0 L-11 -7 L-5 -14 L-21 -23 L-17 -30 L-33 -43"/>
+      <path class="crack" pathLength="1" d="M0 0 L10 -6 L18 -2 L30 -11 L37 -8 L48 -20"/>
+      <path class="crack" pathLength="1" d="M0 0 L7 9 L2 17 L12 27 L6 33 L14 45"/>
+      <path class="crack" pathLength="1" d="M0 0 L-9 8 L-12 18 L-23 25 L-21 35 L-31 47"/>
+      <path class="crack" pathLength="1" d="M0 0 L-5 -13 L3 -23 L-3 -33 L6 -45"/>
+      <path class="crack" pathLength="1" d="M0 0 L13 4 L19 14 L33 19 L37 29 L50 35"/>
+      <use href="#shardSet"/>
     </g>
   </g>
 
-  <g transform="translate(184 316)">
-    <g class="greyCrate">
-      <rect x="-15" y="-12" width="30" height="24" rx="5" class="crateGrey"/>
-      <path d="M-15 -4 H15 M-15 4 H15" class="crateGreyBand"/>
-      <text x="0" y="-23" class="amountTag">amount = 9999</text>
-    </g>
-  </g>
-
-  <g transform="translate(184 316)">
-    <g class="noSender">
-      <rect x="-15" y="-12" width="30" height="24" rx="5" class="crateGhost"/>
-      <path d="M-8 0 H8" class="crateGhostMark"/>
-    </g>
-  </g>
-
-  <!-- 14 shards from the schema break at gate 2 -->
-  <g transform="translate(414 305)"><g class="shard fall-g2a"><path class="shardGrey" d="M-5 -4 L4 -5 L6 2 L-2 5 Z"/></g></g>
-  <g transform="translate(424 300)"><g class="shard fall-g2b"><path class="shardLight" d="M-4 -5 L5 -2 L3 5 L-5 2 Z"/></g></g>
-  <g transform="translate(434 298)"><g class="shard fall-g2c"><path class="shardGrey" d="M-6 -1 L3 -6 L6 1 L0 5 Z"/></g></g>
-  <g transform="translate(444 301)"><g class="shard fall-g2d"><path class="shardRed" d="M-5 -4 L5 -3 L4 4 L-4 5 Z"/></g></g>
-  <g transform="translate(453 307)"><g class="shard fall-g2a"><path class="shardGrey" d="M-4 -5 L5 -2 L3 5 L-5 2 Z"/></g></g>
-  <g transform="translate(456 317)"><g class="shard fall-g2b"><path class="shardLight" d="M-6 -1 L3 -6 L6 1 L0 5 Z"/></g></g>
-  <g transform="translate(451 325)"><g class="shard fall-g2c"><path class="shardGrey" d="M-5 -4 L5 -3 L4 4 L-4 5 Z"/></g></g>
-  <g transform="translate(443 331)"><g class="shard fall-g2d"><path class="shardGrey" d="M-5 -4 L4 -5 L6 2 L-2 5 Z"/></g></g>
-  <g transform="translate(432 333)"><g class="shard fall-g2a"><path class="shardRed" d="M-4 -5 L5 -2 L3 5 L-5 2 Z"/></g></g>
-  <g transform="translate(422 329)"><g class="shard fall-g2b"><path class="shardGrey" d="M-6 -1 L3 -6 L6 1 L0 5 Z"/></g></g>
-  <g transform="translate(413 323)"><g class="shard fall-g2c"><path class="shardLight" d="M-5 -4 L5 -3 L4 4 L-4 5 Z"/></g></g>
-  <g transform="translate(411 313)"><g class="shard fall-g2d"><path class="shardGrey" d="M-5 -4 L4 -5 L6 2 L-2 5 Z"/></g></g>
-  <g transform="translate(430 311)"><g class="shard fall-g2a"><path class="shardGrey" d="M-6 -1 L3 -6 L6 1 L0 5 Z"/></g></g>
-  <g transform="translate(442 318)"><g class="shard fall-g2b"><path class="shardGrey" d="M-5 -4 L5 -3 L4 4 L-4 5 Z"/></g></g>
-
-  <!-- 10 shards from the bad source break at gate 1 -->
-  <g transform="translate(253 307)"><g class="shard fall-g1a"><path class="shardGrey" d="M-5 -4 L4 -5 L6 2 L-2 5 Z"/></g></g>
-  <g transform="translate(263 302)"><g class="shard fall-g1b"><path class="shardGrey" d="M-4 -5 L5 -2 L3 5 L-5 2 Z"/></g></g>
-  <g transform="translate(274 301)"><g class="shard fall-g1c"><path class="shardLight" d="M-6 -1 L3 -6 L6 1 L0 5 Z"/></g></g>
-  <g transform="translate(284 305)"><g class="shard fall-g1d"><path class="shardGrey" d="M-5 -4 L5 -3 L4 4 L-4 5 Z"/></g></g>
-  <g transform="translate(290 314)"><g class="shard fall-g1a"><path class="shardRed" d="M-6 -1 L3 -6 L6 1 L0 5 Z"/></g></g>
-  <g transform="translate(286 323)"><g class="shard fall-g1b"><path class="shardGrey" d="M-5 -4 L4 -5 L6 2 L-2 5 Z"/></g></g>
-  <g transform="translate(277 330)"><g class="shard fall-g1c"><path class="shardGrey" d="M-5 -4 L5 -3 L4 4 L-4 5 Z"/></g></g>
-  <g transform="translate(266 332)"><g class="shard fall-g1d"><path class="shardLight" d="M-4 -5 L5 -2 L3 5 L-5 2 Z"/></g></g>
-  <g transform="translate(256 327)"><g class="shard fall-g1a"><path class="shardGrey" d="M-6 -1 L3 -6 L6 1 L0 5 Z"/></g></g>
-  <g transform="translate(250 318)"><g class="shard fall-g1b"><path class="shardGrey" d="M-5 -4 L5 -3 L4 4 L-4 5 Z"/></g></g>
-
-  <!-- Burst of six small crates; the last three stop at gate 4 -->
-  <g transform="translate(184 314)"><g class="burst burst1"><rect x="-9" y="-7" width="18" height="14" rx="3" class="miniCrate"/><path d="M-9 0 H9" class="miniBand"/></g></g>
-  <g transform="translate(184 318)"><g class="burst burst2"><rect x="-9" y="-7" width="18" height="14" rx="3" class="miniCrate"/><path d="M-9 0 H9" class="miniBand"/></g></g>
-  <g transform="translate(184 315)"><g class="burst burst3"><rect x="-9" y="-7" width="18" height="14" rx="3" class="miniCrate"/><path d="M-9 0 H9" class="miniBand"/></g></g>
-  <g transform="translate(184 314)"><g class="burst burst4"><rect x="-9" y="-7" width="18" height="14" rx="3" class="miniCrate"/><path d="M-9 0 H9" class="miniBand"/></g></g>
-  <g transform="translate(184 318)"><g class="burst burst5"><rect x="-9" y="-7" width="18" height="14" rx="3" class="miniCrate"/><path d="M-9 0 H9" class="miniBand"/></g></g>
-  <g transform="translate(184 316)"><g class="burst burst6"><rect x="-9" y="-7" width="18" height="14" rx="3" class="miniCrate"/><path d="M-9 0 H9" class="miniBand"/></g></g>
-
-  <!-- Reduced motion still: one amber crate at the handler -->
-  <g transform="translate(1018 316)">
-    <g class="stillCrate">
-      <ellipse cx="0" cy="0" rx="26" ry="18" fill="#e9a66b" opacity=".12"/>
-      <rect x="-15" y="-12" width="30" height="24" rx="5" class="crateAmber"/>
-      <path d="M-15 -4 H15 M-15 4 H15" class="crateAmberBand"/>
-    </g>
-  </g>
-
-  <!-- Record log: one line appears per blocked phase -->
+  <!-- Record log: bottom right, one line appears per blocked phase -->
   <g class="recordPanel">
-    <rect x="42" y="394" width="384" height="80" rx="10" class="logPanel"/>
-    <text x="60" y="420" class="rec rec1" xml:space="preserve">g1a  event  amount: max 10  blocked</text>
-    <text x="60" y="442" class="rec rec2" xml:space="preserve">g1b  event  bad source  blocked</text>
-    <text x="60" y="464" class="rec rec3" xml:space="preserve">g1c  event  rate 10/10000  blocked</text>
+    <rect x="754" y="414" width="404" height="72" rx="10" class="logPanel"/>
+    <text x="772" y="436" class="rec rec1" xml:space="preserve">g1a  event  amount: max 10  blocked</text>
+    <text x="772" y="455" class="rec rec2" xml:space="preserve">g1b  event  bad source  blocked</text>
+    <text x="772" y="474" class="rec rec3" xml:space="preserve">g1c  event  rate 10/10000  blocked</text>
   </g>
 
   <!-- Footer note -->
-  <text x="42" y="501" class="note">ภาพนี้คือโหมด enforce ค่าตั้งต้นคือ observe ด่าน rate และ distance จะบันทึกอย่างเดียว</text>
+  <text x="42" y="505" class="note">ภาพนี้คือโหมด enforce ค่าตั้งต้นคือ observe ด่าน rate และ distance จะบันทึกอย่างเดียว</text>
 
   <!-- Panel outline on top so clips never cover it -->
   <rect x="6" y="6" width="1188" height="508" rx="18" class="panelBorder"/>
