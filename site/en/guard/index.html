@@ -34,7 +34,7 @@
 <header class="nav">
   <div class="nav-in">
     <a class="brand" href="../"><i>N</i>nakara-oss</a>
-    <nav class="links" aria-label="Main navigation"><a href="../#scan">Scan</a><a href="../#packages">Packages</a><a href="../#trust">Trust Architecture</a><a href="../#limits">Limits</a><a href="../#faq">FAQ</a></nav>
+    <nav class="links" aria-label="Main navigation"><a href="../guard/" aria-current="page">Guard</a><a href="../#scan">Scan</a><a href="../#packages">Packages</a><a href="../#trust">Trust Architecture</a><a href="../#limits">Limits</a><a href="../#faq">FAQ</a></nav>
     <a class="nav-btn" href="https://github.com/aeterna/nakara-oss"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a>
     <a class="lang" href="../../guard/" hreflang="th">ไทย</a>
   </div>
@@ -48,20 +48,22 @@
     </nav>
     <p class="kicker">Nakara Guard 0.2.1 · free · MIT</p>
     <h1>Nakara Guard: server-side checks for FiveM events</h1>
-    <p class="lede">Nakara Guard checks events on your server before your code runs: who sent it, what is in it, whether they may, how often and from where. It starts in observe so you can see your own traffic, then you turn on enforce when you are ready.</p>
+    <p class="lede">Nakara Guard checks events on your server before your code runs: who sent it, what is in it, whether they may, how often and from where. Rate, distance, explosion, entity, money and command-rate checks start in observe and only record; source, schema, ACE and command tiers block from the start. Turn the observe checks to enforce when you are ready.</p>
+  </article>
 
-    <div data-guard-stage>
-      <noscript>
-        <ol>
-          <li>Source: the event came from a connected player.</li>
-          <li>Schema: the payload matches the event's schema.</li>
-          <li>ACE: the player has the ACE the event requires.</li>
-          <li>Rate: the player is within the event's rate limit.</li>
-          <li>Distance: the player is near the event's point and in the same routing bucket.</li>
-        </ol>
-      </noscript>
-    </div>
+  <div data-guard-stage class="gs-wide">
+    <noscript>
+      <ol>
+        <li>Source: the event came from a connected player.</li>
+        <li>Schema: the payload matches the event's schema.</li>
+        <li>ACE: the player has the ACE the event requires.</li>
+        <li>Rate: the player is within the event's rate limit.</li>
+        <li>Distance: the player is near the event's point and in the same routing bucket.</li>
+      </ol>
+    </noscript>
+  </div>
 
+  <div class="article" style="padding-block:0">
     <div class="prose">
       <h2>What it checks</h2>
       <ul>
@@ -75,11 +77,11 @@
       </ul>
 
       <h2>Observe, then enforce</h2>
-      <p>Every check starts in <code>observe</code> (<code>aeterna_guard_mode</code> defaults to <code>observe</code>). In <code>observe</code> it records what would happen and changes nothing for players. Set a check to <code>enforce</code> in <code>server.cfg</code> when you are ready.</p>
+      <p>Rate, distance, explosion, entity, money and command-rate checks start in <code>observe</code> (<code>aeterna_guard_mode</code> defaults to <code>observe</code>) and only record what would happen; source, schema, ACE and command tiers block from the start. Set a check to <code>enforce</code> in <code>server.cfg</code> when you are ready.</p>
       <ul>
         <li><strong>Always block, in both modes:</strong> source, schema and ACE checks on an event, and command tiers. A fake source, a payload that fails its schema, a missing ACE or a command without the right tier never reaches the handler.</li>
         <li><strong>Record only until enforce:</strong> rate limits, distance and routing bucket, explosions, entity and entity-model limits, money caps and command rate limits are recorded in <code>observe</code> and enforced only in <code>enforce</code>.</li>
-        <li><strong>Ways to check:</strong> <code>aeterna_guard_status</code> shows each check, <code>aeterna_guard_audit</code> shows recent records, and <code>aeterna_guard_why &lt;code&gt;</code> explains one record and which setting to change. <code>aeterna_guard_preset watch|standard|strict</code> prints mode lines to paste and restart; no command changes a running server.</li>
+        <li><strong>Ways to check:</strong> <code>aeterna_guard_status</code> shows each check, <code>aeterna_guard_audit</code> shows recent records, and <code>aeterna_guard_why &lt;code&gt;</code> explains one record and which setting to change. <code>aeterna_guard_preset watch|standard|strict</code> prints mode lines to paste and restart; no command switches a mode; <code>aeterna_guard_reload</code> (console only) re-reads the modes from <code>server.cfg</code> settings.</li>
       </ul>
 
       <h2>Install</h2>
@@ -111,7 +113,7 @@ end)</code></pre>
       <h2>What it does not do</h2>
       <ul>
         <li><strong>It is not an anticheat.</strong> It does not see cheats on the player's PC (aim assistance, wall views, speed, menus). It checks only what reaches the server: events, explosions, entity creation, money moved through the kit, commands.</li>
-        <li><strong>It does not cover events registered with <code>RegisterNetEvent</code> directly.</strong> <code>guard.event</code> protects only events registered through it. To find unguarded events, run <code>fivem-devkit check</code> and look at the <code>net-event-rate-limit</code> rule.</li>
+        <li><strong>It does not cover events registered with <code>RegisterNetEvent</code> directly.</strong> <code>guard.event</code> protects only events registered through it. To list events without a rate limit, run <code>fivem-devkit safety</code> and look at the <code>net-event-rate-limit</code> rule. A resource without <code>oss.json</code> also gets capability errors.</li>
         <li><strong>It does not cover money moved through the framework directly.</strong> Caps apply only to moves made through <code>AeternaCore.fw.money</code>.</li>
         <li><strong>It needs <code>aeterna_core</code> whose current version is a pilot.</strong></li>
         <li><strong>The default entity limit is 30 per 10 s and ambient traffic can pass it.</strong> Read the audit on your own server before you enforce it.</li>
@@ -125,7 +127,7 @@ end)</code></pre>
         <a class="btn btn-s" href="https://github.com/aeterna/nakara-oss/blob/main/docs/guard-is-not-an-anticheat.md">Guard is not an anticheat</a>
       </div>
     </div>
-  </article>
+  </div>
 
   <nav class="next" aria-label="Next steps">
     <a href="https://github.com/aeterna/nakara-oss/releases"><b>Follow releases</b><span>Watch → Custom → Releases on GitHub to hear about new versions</span></a>
@@ -141,6 +143,7 @@ end)</code></pre>
   </footer>
 </main>
 
+<script src="../../guard-scene.js" defer></script>
 <script src="../../guard.js" defer></script>
 </body>
 </html>

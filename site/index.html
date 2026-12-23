@@ -194,7 +194,7 @@
       <p class="dev-group">Resource สำหรับ FiveM</p>
       <div class="dev-row"><b>Nakara Tickets</b><span>ระบบตั๋ว Discord ที่ host เอง · dashboard ไทย/อังกฤษ · ทีมงานสั่งในเกมได้ ผ่าน bridge ที่ไม่เปิด port · <a href="https://github.com/aeterna/nakara-oss/blob/main/tickets/deploy/README.md">คู่มือ</a></span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/nakara-tickets%400.1.2">0.1.2</a></div>
       <div class="dev-row"><b>Rongroi Server Kit</b><span>ฝั่ง server ของ aeterna-rongroi · ส่งตรงหรือผ่าน Relay ที่ host เอง</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/nakara_rongroi%400.3.0">0.3.0</a></div>
-      <p class="dev-group">AETERNA Starter Kit · ชุดพื้นฐาน 17 ตัว · 0.4 เป็นรุ่น pilot (pre-release) เวอร์ชันที่แสดงด้านล่างเป็นรุ่น stable ล่าสุด · <a href="starter-kit/">คู่มือ</a> · <a href="starter-kit/theme/">ลองธีม</a></p>
+      <p class="dev-group">AETERNA Starter Kit · ชุดพื้นฐาน 17 ตัว · 0.4 เป็นรุ่น pilot (pre-release) เวอร์ชันที่แสดงด้านล่างเป็นรุ่น stable ล่าสุด หรือเป็นรุ่น pilot เมื่อเวอร์ชันระบุว่า pilot · <a href="starter-kit/">คู่มือ</a> · <a href="starter-kit/theme/">ลองธีม</a></p>
       <div class="dev-row"><b>aeterna_core</b><span>ฐานร่วม: log · event bus · ตัวช่วยข้อความภาษาไทย</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_core%400.2.0">0.2.0</a></div>
       <div class="dev-row"><b>aeterna_uikit</b><span>panel UI ที่ server คุม · prompt · เมนูร่วม</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_uikit%400.2.0">0.2.0</a></div>
       <div class="dev-row"><b>aeterna_notify</b><span>toast · banner ประกาศทั้งเซิร์ฟ · การ์ดข้อความประจำวัน</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_notify%400.2.0">0.2.0</a></div>
@@ -207,7 +207,7 @@
       <div class="dev-row"><b>aeterna_testkit</b><span>ปุ่มเดียวทดสอบทั้งชุด พร้อมรายงาน</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_testkit%400.1.0">0.1.0</a></div>
       <div class="dev-row"><b>aeterna_phonecall</b><span>เบอร์โทร ข้อความ และโทรด้วยเสียงในโทรศัพท์</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_phonecall%400.1.0">0.1.0</a></div>
       <div class="dev-row"><b>aeterna_camera</b><span>กล้องและแกลเลอรีในโทรศัพท์ รูปอยู่บนเซิร์ฟคุณ</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_camera%400.1.0">0.1.0</a></div>
-      <div class="dev-row"><b>aeterna_firsthour</b><span>ชั่วโมงแรกของผู้เล่นใหม่: ขั้นตอน คำใบ้ และรางวัลเล็ก ๆ</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_firsthour%400.2.0-pilot.1">0.2.0-pilot.1</a></div>
+      <div class="dev-row"><b>aeterna_firsthour</b><span>ชั่วโมงแรกของผู้เล่นใหม่: ขั้นตอน คำใบ้ และรางวัลเล็กๆ</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_firsthour%400.2.0-pilot.1">0.2.0-pilot.1</a></div>
       <div class="dev-row"><b>aeterna_thai</b><span>ฟอนต์ไทยสำหรับ NUI และตัวตัดคำภาษาไทย</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_thai%400.1.0-pilot.2">0.1.0-pilot.2</a></div>
       <div class="dev-row"><b>aeterna_gate</b><span>ทำ whitelist จากใบสมัคร Discord ต้องใช้ nakara_tickets</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_gate%400.1.0-pilot.2">0.1.0-pilot.2</a></div>
       <div class="dev-row"><b>aeterna_pulse</b><span>ติดตามการกลับมาเล่นในแต่ละเซสชันแล้วส่งไปที่ Tickets ต้องใช้ nakara_tickets</span><a class="chip-rel" href="https://github.com/aeterna/nakara-oss/releases/tag/aeterna_pulse%400.1.0-pilot.2">0.1.0-pilot.2</a></div>
@@ -340,6 +340,7 @@
 </main>
 
 <script src="flow.js" defer></script>
+<script src="guard-scene.js" defer></script>
 <script src="guard.js" defer></script>
 </body>
 </html>

@@ -34,7 +34,7 @@
 <header class="nav">
   <div class="nav-in">
     <a class="brand" href="../"><i>N</i>nakara-oss</a>
-    <nav class="links" aria-label="เมนูหลัก"><a href="../#scan">ตรวจก่อนลง</a><a href="../#packages">มีอะไรบ้าง</a><a href="../#trust">Trust Architecture</a><a href="../#limits">ข้อจำกัด</a><a href="../#faq">คำถาม</a></nav>
+    <nav class="links" aria-label="เมนูหลัก"><a href="../guard/" aria-current="page">Guard</a><a href="../#scan">ตรวจก่อนลง</a><a href="../#packages">มีอะไรบ้าง</a><a href="../#trust">Trust Architecture</a><a href="../#limits">ข้อจำกัด</a><a href="../#faq">คำถาม</a></nav>
     <a class="nav-btn" href="https://github.com/aeterna/nakara-oss"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a>
     <a class="lang" href="../../en/guard/" hreflang="en">EN</a>
   </div>
@@ -48,38 +48,40 @@
     </nav>
     <p class="kicker">Nakara Guard 0.2.1 · ฟรี · MIT</p>
     <h1>Nakara Guard: ด่านตรวจ event ฝั่งเซิร์ฟเวอร์สำหรับ FiveM</h1>
-    <p class="lede">Nakara Guard ตรวจ event บนเซิร์ฟก่อนโค้ดของคุณทำงาน: ใครส่ง ส่งอะไร มีสิทธิ์ไหม ถี่แค่ไหน และอยู่ตรงไหน เริ่มจาก observe เพื่อดู traffic ของตัวเองก่อน แล้วค่อยเปิด enforce เมื่อพร้อม</p>
+    <p class="lede">Nakara Guard ตรวจ event บนเซิร์ฟก่อนโค้ดของคุณทำงาน: ใครส่ง ส่งอะไร มีสิทธิ์ไหม ถี่แค่ไหน และอยู่ตรงไหน การตรวจ rate, distance, explosion, entity, money และ command-rate เริ่มใน observe และบันทึกอย่างเดียว ส่วน source, schema, ACE และ command tiers บล็อกตั้งแต่ต้น แล้วค่อยเปิด enforce สำหรับการตรวจที่ observe เมื่อพร้อม</p>
+  </article>
 
-    <div data-guard-stage>
-      <noscript>
-        <ol>
-          <li>Source: event มาจากผู้เล่นที่เชื่อมต่ออยู่จริง</li>
-          <li>Schema: payload ตรงกับ schema ของ event</li>
-          <li>ACE: ผู้เล่นมีสิทธิ์ ACE ที่ event กำหนด</li>
-          <li>Rate: ผู้เล่นไม่เกินอัตราที่ event กำหนด</li>
-          <li>Distance: ผู้เล่นอยู่ใกล้จุดของ event และอยู่ใน routing bucket เดียวกัน</li>
-        </ol>
-      </noscript>
-    </div>
+  <div data-guard-stage class="gs-wide">
+    <noscript>
+      <ol>
+        <li>Source: event มาจากผู้เล่นที่เชื่อมต่ออยู่จริง</li>
+        <li>Schema: payload ตรงกับ schema ของ event</li>
+        <li>ACE: ผู้เล่นมีสิทธิ์ ACE ที่ event กำหนด</li>
+        <li>Rate: ผู้เล่นไม่เกินอัตราที่ event กำหนด</li>
+        <li>Distance: ผู้เล่นอยู่ใกล้จุดของ event และอยู่ใน routing bucket เดียวกัน</li>
+      </ol>
+    </noscript>
+  </div>
 
+  <div class="article" style="padding-block:0">
     <div class="prose">
       <h2>ตรวจอะไรบ้าง</h2>
       <ul>
         <li><strong>Event</strong> ที่ลงทะเบียนผ่าน <code>AeternaGuard.event</code>: source ต้องเป็นผู้เล่นที่เชื่อมต่ออยู่จริง, schema ของ payload, ACE ถ้ากำหนด, rate limit และตรวจระยะทางกับ routing bucket ถ้ากำหนด</li>
         <li><strong>ระเบิด</strong>: นับจำนวนต่อผู้เล่นในช่วงเวลา และรายการประเภทระเบิดที่เซิร์ฟเวอร์ปฏิเสธ</li>
         <li><strong>การสร้าง entity</strong>: นับ networked entity ต่อผู้เล่น พร้อมรายการ model ที่อนุญาต (ถ้ากำหนด)</li>
-        <li><strong>เงิน</strong>ที่ย้ายผ่าน <code>AeternaCore.fw.money</code>: เพดานต่อครั้งและต่อช่วงเวลา พร้อมบัญชีต่อผู้เล่น เงินที่เรียก framework ตรง ๆ อยู่นอกการตรวจนี้</li>
+        <li><strong>เงิน</strong>ที่ย้ายผ่าน <code>AeternaCore.fw.money</code>: เพดานต่อครั้งและต่อช่วงเวลา พร้อมบัญชีต่อผู้เล่น เงินที่เรียก framework ตรงๆ อยู่นอกการตรวจนี้</li>
         <li><strong>คำสั่ง</strong>ที่ลงทะเบียนผ่าน <code>AeternaGuard.command</code>: ระดับ ACE และ rate limit ต่อผู้เล่น</li>
         <li><strong>Resource watchdog</strong>: บันทึกเมื่อ resource ที่อยู่ในรายการหยุดทำงานหรือรายการไฟล์สคริปต์เปลี่ยน ทำงานแค่บันทึกและเตือน ไม่เริ่มหรือหยุดอะไรเอง</li>
         <li><strong>ข้อความเฉพาะเจาะจง</strong>: <code>guard.channel</code> ส่งข้อความจากเซิร์ฟเวอร์ถึงผู้เล่นที่เลือกไว้ แทนการส่งถึงทุกคน</li>
       </ul>
 
       <h2>Observe ก่อน แล้วค่อย enforce</h2>
-      <p>ทุกการตรวจเริ่มที่ <code>observe</code> (ค่าเริ่มต้นของ <code>aeterna_guard_mode</code> คือ <code>observe</code>) ใน <code>observe</code> ระบบบันทึกว่าจะเกิดอะไรขึ้น แต่ยังไม่เปลี่ยนอะไรให้ผู้เล่น ตั้งการตรวจเป็น <code>enforce</code> ใน <code>server.cfg</code> เมื่อพร้อม</p>
+      <p>การตรวจ rate, distance, explosion, entity, money และ command-rate เริ่มใน <code>observe</code> (ค่าเริ่มต้นของ <code>aeterna_guard_mode</code> คือ <code>observe</code>) และบันทึกเพียงอย่างเดียวว่าจะเกิดอะไรขึ้น ส่วน source, schema, ACE และ command tiers บล็อกตั้งแต่ต้น ตั้งการตรวจเป็น <code>enforce</code> ใน <code>server.cfg</code> เมื่อพร้อม</p>
       <ul>
         <li><strong>บล็อกเสมอในทั้งสองโหมด:</strong> การตรวจ source, schema และ ACE ของ event รวมถึงระดับ ACE ของคำสั่ง source ปลอม, payload ผิด schema, ACE ที่ไม่มี หรือคำสั่งที่ไม่มีสิทธิ์ จะไม่ถึง handler เลย</li>
         <li><strong>บันทึกอย่างเดียวจนกว่าจะ enforce:</strong> rate limit, ระยะทางและ routing bucket, ระเบิด, เพดาน entity และ entity model, เพดานเงิน และ rate limit ของคำสั่ง จะถูกบันทึกใน <code>observe</code> และบังคับใช้เมื่อเป็น <code>enforce</code> เท่านั้น</li>
-        <li><strong>วิธีตรวจ:</strong> <code>aeterna_guard_status</code> แสดงแต่ละการตรวจ, <code>aeterna_guard_audit</code> แสดงบันทึกล่าสุด และ <code>aeterna_guard_why &lt;code&gt;</code> อธิบายบันทึกหนึ่งรายการพร้อมค่าตั้งที่ควรแก้ <code>aeterna_guard_preset watch|standard|strict</code> พิมพ์บรรทัดโหมดให้คัดลอกไปวางแล้วรีสตาร์ต ไม่มีคำสั่งไหนเปลี่ยนเซิร์ฟเวอร์ที่รันอยู่ทันที</li>
+        <li><strong>วิธีตรวจ:</strong> <code>aeterna_guard_status</code> แสดงแต่ละการตรวจ, <code>aeterna_guard_audit</code> แสดงบันทึกล่าสุด และ <code>aeterna_guard_why &lt;code&gt;</code> อธิบายบันทึกหนึ่งรายการพร้อมค่าตั้งที่ควรแก้ <code>aeterna_guard_preset watch|standard|strict</code> พิมพ์บรรทัดโหมดให้คัดลอกไปวางแล้วรีสตาร์ต ไม่มีคำสั่งไหนสลับโหมด ส่วน <code>aeterna_guard_reload</code> (ใช้ได้เฉพาะคอนโซล) จะอ่านโหมดจากค่าตั้งใน <code>server.cfg</code> ใหม่</li>
       </ul>
 
       <h2>ติดตั้ง</h2>
@@ -111,11 +113,11 @@ end)</code></pre>
       <h2>สิ่งที่ Guard ไม่ได้ทำ</h2>
       <ul>
         <li><strong>Guard ไม่ใช่ระบบกันโกง (anticheat)</strong> ไม่เห็นโปรแกรมโกงบนเครื่องผู้เล่น (ช่วยเล็ง มองทะลุ วิ่งเร็ว เมนู) ตรวจเฉพาะสิ่งที่มาถึงเซิร์ฟเวอร์: event, ระเบิด, การสร้าง entity, เงินที่ย้ายผ่าน kit และคำสั่ง</li>
-        <li><strong>ไม่ครอบคลุม event ที่ลงทะเบียนด้วย <code>RegisterNetEvent</code> ตรง ๆ</strong> <code>guard.event</code> ครอบคลุมเฉพาะ event ที่ลงทะเบียนผ่านมัน หา event ที่ยังไม่ถูกตรวจได้ด้วย rule <code>net-event-rate-limit</code> ของ <code>fivem-devkit</code> (รัน <code>fivem-devkit check</code>)</li>
-        <li><strong>ไม่ครอบคลุมเงินที่ย้ายโดยเรียก framework ตรง ๆ</strong> เพดานเงินใช้เฉพาะการย้ายผ่าน <code>AeternaCore.fw.money</code></li>
+        <li><strong>ไม่ครอบคลุม event ที่ลงทะเบียนด้วย <code>RegisterNetEvent</code> ตรงๆ</strong> <code>guard.event</code> ครอบคลุมเฉพาะ event ที่ลงทะเบียนผ่านมัน รัน <code>fivem-devkit safety</code> แล้วดู rule <code>net-event-rate-limit</code> เพื่อดูรายการ event ที่ยังไม่มี rate limit; resource ที่ไม่มี <code>oss.json</code> จะได้ capability error ด้วย</li>
+        <li><strong>ไม่ครอบคลุมเงินที่ย้ายโดยเรียก framework ตรงๆ</strong> เพดานเงินใช้เฉพาะการย้ายผ่าน <code>AeternaCore.fw.money</code></li>
         <li><strong>ต้องใช้ <code>aeterna_core</code> ซึ่งเวอร์ชันปัจจุบันยังเป็นรุ่น pilot</strong></li>
         <li><strong>เพดาน entity ค่าเริ่มต้น 30 ต่อ 10 วินาที อาจถูก ambient traffic ชนได้</strong> ควรอ่าน audit ของเซิร์ฟเวอร์คุณก่อนเปิด enforce</li>
-        <li><strong>เพดานทุกตัวเป็นค่ากลาง ๆ ไม่ได้ปรับมาเพื่อกันการโจมตีรูปแบบใดรูปแบบหนึ่ง</strong> เซิร์ฟเวอร์ที่คนเยอะอาจต้องใช้ค่าสูงขึ้น เริ่มจาก observe อ่าน audit แล้วค่อยเพิ่มเพดานหรือเปิด enforce</li>
+        <li><strong>เพดานทุกตัวเป็นค่ากลางๆ ไม่ได้ปรับมาเพื่อกันการโจมตีรูปแบบใดรูปแบบหนึ่ง</strong> เซิร์ฟเวอร์ที่คนเยอะอาจต้องใช้ค่าสูงขึ้น เริ่มจาก observe อ่าน audit แล้วค่อยเพิ่มเพดานหรือเปิด enforce</li>
       </ul>
 
       <div class="cta">
@@ -125,7 +127,7 @@ end)</code></pre>
         <a class="btn btn-s" href="https://github.com/aeterna/nakara-oss/blob/main/docs/guard-is-not-an-anticheat.md">Guard ไม่ใช่ระบบกันโกง</a>
       </div>
     </div>
-  </article>
+  </div>
 
   <nav class="next" aria-label="ไปต่อ">
     <a href="https://github.com/aeterna/nakara-oss/releases"><b>ติดตาม release</b><span>กด Watch → Custom → Releases บน GitHub แล้วรู้เมื่อมีเวอร์ชันใหม่</span></a>
@@ -141,6 +143,7 @@ end)</code></pre>
   </footer>
 </main>
 
+<script src="../../guard-scene.js" defer></script>
 <script src="../../guard.js" defer></script>
 </body>
 </html>
