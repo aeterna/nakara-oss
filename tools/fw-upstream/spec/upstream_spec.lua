@@ -227,6 +227,20 @@ describe('aeterna_core bridge against real upstream source', function()
             assert.are.same({ true }, { fw.item.remove(1, 'water', 1) })
             assert.are.equal(2, fw.item.count(1, 'water'))
         end)
+
+        it(('ESX %s: refuses writes for a dropped player and keeps the player untouched'):format(version.tag), function()
+            local fw, player = setup(version)
+            natives.remove_player(1)
+            natives.stub('GetPlayerIdentifiers', function() return {} end)
+            local bank = player.getAccount('bank').money
+            local water = player.getInventoryItem('water').count
+            assert.are.same({ false, 'no_player' }, { fw.money.add(1, 'bank', 50, 'test') })
+            assert.are.same({ false, 'no_player' }, { fw.money.remove(1, 'bank', 30, 'test') })
+            assert.are.same({ false, 'no_player' }, { fw.item.add(1, 'water', 1) })
+            assert.are.same({ false, 'no_player' }, { fw.item.remove(1, 'water', 1) })
+            assert.are.equal(bank, player.getAccount('bank').money)
+            assert.are.equal(water, player.getInventoryItem('water').count)
+        end)
     end
 
     for _, version in ipairs(QBX) do

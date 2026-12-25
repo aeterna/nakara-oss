@@ -18,6 +18,14 @@ local function warn(msg, fields)
     end
 end
 
+-- GetPlayerName answers nil after a drop while a qbx_core playerDropped handler that raised can leave the player
+-- object returned; ask at write time only so writes inside playerDropped handlers keep working.
+local function connected(src)
+    if type(GetPlayerName) ~= 'function' then return false end
+    local ok, name = pcall(GetPlayerName, tonumber(src) or src)
+    return ok and type(name) == 'string' and name ~= ''
+end
+
 local function validMoneyAmount(amount)
     return type(amount) == 'number' and amount == amount and amount ~= math.huge and amount ~= -math.huge
         and math.floor(amount) == amount and amount >= 1 and amount <= 1000000000
@@ -56,6 +64,7 @@ end
 function Adapter.ready(src)
     local player = playerObject(src)
     if not player then return false end
+    if not connected(src) then return false end
     if not oxStarted() then return true end
     -- ox_inventory keys inventories by number; playerObject accepted the source only as a number.
     local ok, inv = pcall(function() return exports.ox_inventory:GetInventory(tonumber(src)) end)
@@ -118,6 +127,7 @@ function Adapter.moneyAdd(src, account, amount, reason)
     if not validMoneyAmount(amount) then return false, 'bad_amount' end
     local player, err = playerObject(src)
     if not player then return false, err or 'no_player' end
+    if not connected(src) then return false, 'no_player' end
     local id = tonumber(src)
     local ok, result = pcall(function() return exports.qbx_core:AddMoney(id, account, amount, reason) end)
     if not ok or result ~= true then
@@ -132,6 +142,7 @@ function Adapter.moneyRemove(src, account, amount, reason)
     if not validMoneyAmount(amount) then return false, 'bad_amount' end
     local player, err = playerObject(src)
     if not player then return false, err or 'no_player' end
+    if not connected(src) then return false, 'no_player' end
     local balance = readMoney(player, account)
     if balance == nil then return false, 'framework' end
     if balance < amount then return false, 'insufficient' end
@@ -162,6 +173,7 @@ function Adapter.itemAdd(src, name, count, metadata)
     if not validItemName(name) then return false, 'bad_item' end
     if not validItemCount(count) then return false, 'bad_amount' end
     if not oxStarted() then return false, 'unsupported' end
+    if not connected(src) then return false, 'no_player' end
     -- verify in live test: ox_inventory CanCarryItem(src, name, count) returns false when full.
     local okCan, can = pcall(function() return exports.ox_inventory:CanCarryItem(src, name, count) end)
     if not okCan then
@@ -183,6 +195,7 @@ function Adapter.itemRemove(src, name, count)
     if not validItemName(name) then return false, 'bad_item' end
     if not validItemCount(count) then return false, 'bad_amount' end
     if not oxStarted() then return false, 'unsupported' end
+    if not connected(src) then return false, 'no_player' end
     local current, err = Adapter.itemCount(src, name)
     if err then return false, err end
     if current < count then return false, 'insufficient' end

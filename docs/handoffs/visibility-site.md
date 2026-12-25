@@ -22,6 +22,7 @@ that every script can be checked before it goes on a server ("ตรวจได
 | Growth W3 | launch posts, monthly log, awesome-fivem | cancelled by the owner 2026-12-18 | — |
 
 | Guard showcase | Nakara Guard leads both home pages and both READMEs; pages `/guard/` and `/en/guard/`; interactive stage (`site/guard.js` controls, `site/guard-scene.js` canvas, `site/guard.css`); animated README diagram (`docs/assets/guard-{en,th}.svg`); packages that were released but not listed are now listed | done 2026-12-23 · live | #187; promotion #188 (`42f5034`, Pages run 51360283175) |
+| Short home page | Home pages cut to about a third: Guard, four tasks, one scan command, support table, four questions. Styles in `site/home.css`. The Trust Architecture lane (`flow.js`) moved to `/safety-scanner/#trust` | merged to `dev`; not live until a promotion to `main` | #194 `75ef17c` |
 
 Verified live on 2026-11-15: all 6 pages, `/og.png` (1200×630 PNG, Thai text renders) and `/sitemap.xml` return 200;
 the ownership meta is on `/`.
@@ -37,6 +38,13 @@ the ownership meta is on `/`.
   package changes one of them, change `decide()` in `site/guard.js` too. The Guard version is written by hand (`0.2.1`) in the site,
   both READMEs and `llms.txt`; there is no deploy token for it.
 - To find events without a rate limit the command is `fivem-devkit safety` (rule `net-event-rate-limit`); `check` and `scan` do not report it.
+- The support table on both home pages must agree with the kit evidence: `tools/kit-evidence/test/home.test.mjs` fails when the
+  counts in the starter-kit tables change. Update the sentence "15 of 17" in both languages in the same change.
+- Framework logos load from each project's GitHub avatar, so nothing is copied into this repo. Names stay beside them. Do not add
+  the FiveM, Rockstar or GTA logos.
+- Logo and name are one link to the project's own site. VI:MP and XEL get no outside link (`home.test.mjs` checks this).
+- The SixM lab box is study only (owner, 2026-12-25): no download, no support claim, no game files, no real client. Keep that text
+  with any mention of SixM.
 - No binaries in `site/` (hard rule 4). `og.png` is not committed: `pages.yml` renders `docs/assets/og.svg` with
   `rsvg-convert` + `fonts-noto-core` at deploy. Edit the SVG, not a PNG.
 - `pages.yml` fills `{{devkit.version}}`, `{{cargen.version}}` and `{{site.date}}` at deploy. Keep the tokens in the HTML.
@@ -49,9 +57,12 @@ the ownership meta is on `/`.
 ## Owner's open items
 
 - W3 measurement around 2026-12-13 and the decision on the in-browser scanner.
+- `Config.entity.perPlayer` default (`docs/handoffs/guard-0-2.md`): the Guard page tells readers that ambient traffic can pass 30 per 10 s.
+  If the default changes, change that line on both Guard pages.
 
 ## Way back
 
+- Guard showcase only: `git revert 1b4fdc3` (#187) in a PR to `dev`, then promote. The docs correction #189 can stay.
 - Site: revert the merge commit on `main` (`git revert f85d1af`, `d102591`, `6a46ecc` in that order) via a PR;
   Pages redeploys from `main`. To take the site down entirely: Settings → Pages → disable.
 - Repo metadata: `gh repo edit aeterna/nakara-oss --description … --homepage … --remove-topic …`.
@@ -75,3 +86,7 @@ the ownership meta is on `/`.
   owner approves the text first. Agent: Claude Code - Claude Opus 5.5.
 - 2026-12-23: Guard showcase built after the owner saw that Guard was missing from the README and the home page. The owner
   passed the visuals and texts the same day. The Guard docs named two lints that were never built; corrected right after. Agent: Claude Code - Claude Opus 5.6.
+- 2026-12-24: Guard showcase closed. Live since #188; the corrected Guard docs reached `main` with #190 (`aa89c57`). The squash message of
+  #187 misses two engineer runs (`20261223-204337-e4d060` for `guard.js` and `guard.css`, `20261223-204339-7d5c2d` for `guard-scene.js`); they
+  are in the merge commit of #188. Lesson: a release that adds a package also updates both READMEs, both home pages and `llms.txt`.
+  To preview: `python3 -m http.server --directory .` and open `/site/`. Agent: Claude Code - Claude Opus 5.6.

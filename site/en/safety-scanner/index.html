@@ -71,7 +71,7 @@
 <header class="nav">
   <div class="nav-in">
     <a class="brand" href="../#top"><i>N</i>nakara-oss</a>
-    <nav class="links" aria-label="Main navigation"><a href="../#scan">Scan</a><a href="../#packages">Packages</a><a href="../#trust">Trust Architecture</a><a href="../#limits">Limits</a><a href="../#faq">FAQ</a></nav>
+    <nav class="links" aria-label="Main navigation"><a href="../#scan">Scan</a><a href="../#packages">Packages</a><a href="#trust">Trust Architecture</a><a href="#limits">Limits</a><a href="../#faq">FAQ</a></nav>
     <a class="nav-btn" href="https://github.com/aeterna/nakara-oss"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a>
     <a class="lang" href="../../safety-scanner/" hreflang="th">ไทย</a>
   </div>
@@ -272,7 +272,7 @@ safety: 3 error(s), 0 warning(s)</code></pre>
         <li><strong>Rules that can never be allowlisted:</strong> <code>secret-convar</code> and <code>ace-command</code> cannot be exempted under any circumstance. Allowing credential reads exposes database passwords and API keys, while allowing ACE command execution grants complete server takeover capabilities. Any allowlist entry targeting them is rejected with <code>invalid-allow</code>.</li>
       </ul>
 
-      <div class="callout callout-warn">
+      <div class="callout callout-warn" id="limits">
         <h3>What it cannot catch</h3>
         <ul>
           <li><strong>Logic bombs inside allowed APIs:</strong> A resource declared to access <code>db.tables: ["players"]</code> can drop or wipe player records on a specified date. An endpoint declared for HTTP can transmit arbitrary payloads.</li>
@@ -294,6 +294,89 @@ safety: 3 error(s), 0 warning(s)</code></pre>
     </div>
   </article>
 
+    <section class="sec" id="trust">
+      <p class="kicker">🏗️ Trust Architecture</p>
+      <h2>What one piece of code passes <em>before it reaches your server</em></h2>
+      <p class="sub">The orange crate declares what its code does, so it passes every gate to your machine. The grey crate calls an HTTP host it never declared, so the first gate stops it. Gates two and three run in our CI. The last one you repeat yourself.</p>
+      <div class="flow-panel">
+        <button class="flow-ctl" type="button" id="flow-toggle" aria-pressed="false"><svg viewBox="0 0 12 12" id="flow-ico"><g id="flow-ico-pause"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></g><g id="flow-ico-play" hidden><path d="M3 1.5v9l7.5-4.5z"/></g></svg><span id="flow-lab">Pause</span></button>
+        <div class="flow-scroll">
+        <svg class="flow anim" id="flow" viewBox="0 80 1120 360" role="img" aria-labelledby="flow-t flow-d">
+          <title id="flow-t">Trust Architecture of nakara-oss</title>
+          <desc id="flow-d">Animated diagram: a crate that declares capabilities in oss.json matching its code passes the PR gate (devkit check and devkit safety), gets an attestation at release in CI, reaches your server for three re-checks, then ensure. A crate calling an undeclared HTTP host is stopped at the PR gate by devkit safety; the PR fails, no release.</desc>
+          <rect class="road" x="60" y="186" width="1000" height="28" rx="14"/>
+          <line class="road-line" x1="80" y1="200" x2="1040" y2="200"/>
+
+          <!-- station 1: author -->
+          <text class="st-lab" x="150" y="118" text-anchor="middle">Author</text>
+          <text class="st-sub" x="150" y="140" text-anchor="middle">source + oss.json</text>
+          <rect class="chipbox" x="58" y="240" width="190" height="70" rx="9"/>
+          <text class="chip-k" x="72" y="262">oss.json</text>
+          <text class="chip-t" x="72" y="282">http  api.example.com</text>
+          <text class="chip-t" x="72" y="300">netEvents  server ×2</text>
+
+          <!-- gate 2: PR gate -->
+          <g class="g2">
+            <rect class="beam" x="392" y="148" width="76" height="9" rx="3"/>
+            <line class="post" x1="400" y1="157" x2="400" y2="214"/>
+            <line class="post" x1="460" y1="157" x2="460" y2="214"/>
+          </g>
+          <text class="st-lab" x="430" y="104" text-anchor="middle">PR gate · CI</text>
+          <text class="st-sub" x="430" y="126" text-anchor="middle">devkit check · devkit safety</text>
+          <rect class="chipbox" x="318" y="240" width="236" height="34" rx="9"/>
+          <text class="chip-t" x="332" y="262">more than oss.json = PR fails</text>
+          <rect class="chipbox" x="318" y="282" width="236" height="34" rx="9"/>
+          <text class="chip-t" x="332" y="304">oss.json changed → CODEOWNERS</text>
+
+          <g class="tray-g">
+            <rect class="tray" x="330" y="340" width="250" height="72" rx="12"/>
+            <text class="tray-t" x="400" y="370">✗ safety/undeclared-http</text>
+            <text class="tray-s" x="400" y="392">PR fails · no release</text>
+          </g>
+
+          <!-- gate 3: release -->
+          <g class="g3">
+            <rect class="beam" x="652" y="148" width="76" height="9" rx="3"/>
+            <line class="post" x1="660" y1="157" x2="660" y2="214"/>
+            <line class="post" x1="720" y1="157" x2="720" y2="214"/>
+          </g>
+          <text class="st-lab" x="690" y="118" text-anchor="middle">Release · CI</text>
+          <text class="st-sub" x="690" y="140" text-anchor="middle">zip built in CI only</text>
+          <rect class="chipbox" x="592" y="240" width="196" height="34" rx="9"/>
+          <text class="chip-t" x="606" y="262">provenance attestation</text>
+          <rect class="chipbox" x="592" y="282" width="196" height="34" rx="9"/>
+          <text class="chip-t" x="606" y="304">SHA256SUMS</text>
+
+          <!-- station 4: your server -->
+          <text class="st-lab" x="950" y="118" text-anchor="middle">Your server</text>
+          <text class="st-sub" x="950" y="140" text-anchor="middle">re-check with the same tools</text>
+          <circle class="ck ck1" cx="862" cy="257" r="6"/><text class="ck-t" x="878" y="261">gh attestation verify</text>
+          <circle class="ck ck2" cx="862" cy="287" r="6"/><text class="ck-t" x="878" y="291">sha256sum -c SHA256SUMS</text>
+          <circle class="ck ck3" cx="862" cy="317" r="6"/><text class="ck-t" x="878" y="321">devkit safety ./resource</text>
+          <rect class="ens-box" x="848" y="340" width="204" height="40" rx="10"/>
+          <text class="ens-t" x="950" y="365" text-anchor="middle">ensure resource</text>
+
+          <!-- packets -->
+          <g class="pk pk-b">
+            <rect class="crate" x="-15" y="-15" width="30" height="30" rx="6"/>
+            <line class="band" x1="-15" y1="0" x2="15" y2="0"/>
+            <text class="tag-t" x="0" y="-24" text-anchor="middle">http ?</text>
+          </g>
+          <g class="pk pk-a">
+            <circle class="seal" r="22"/>
+            <rect class="crate" x="-15" y="-15" width="30" height="30" rx="6"/>
+            <line class="band" x1="-15" y1="0" x2="15" y2="0"/>
+            <text class="tag-t" x="0" y="-28" text-anchor="middle">oss.json ✓</text>
+          </g>
+        </svg>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>Declares what its code does: passes the PR gate, gets an attestation at release, three re-checks, then ensure</span>
+          <span><i style="background:var(--bad)"></i>Calls an undeclared HTTP host: devkit safety stops it, the PR fails, no release</span>
+        </div>
+      </div>
+    </section>
+
   <nav class="next" aria-label="Next steps">
     <a href="https://github.com/aeterna/nakara-oss/releases"><b>Follow releases</b><span>Watch → Custom → Releases on GitHub to hear about new versions</span></a>
     <a href="../free/#support"><b>Get help</b><span>Free stays free · where to ask and how far we answer</span></a>
@@ -307,5 +390,6 @@ safety: 3 error(s), 0 warning(s)</code></pre>
     <span>Let players check their own PC before they join → <a href="https://aeterna.github.io/aeterna-rongroi/en/">Rongroi, a free FiveM PC check</a></span>
   </footer>
 </main>
+<script src="../../flow.js" defer></script>
 </body>
 </html>

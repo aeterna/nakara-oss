@@ -689,7 +689,7 @@ restarts; one `warn` when it stops.
 | Call | Returns | Notes |
 | --- | --- | --- |
 | `AeternaCore.fw.name()` | `'qbx'` · `'esx'` · `'standalone'` | The adapter picked at start |
-| `AeternaCore.fw.ready(src)` | strict `boolean` | True when the player is loaded and can receive money and items right now; never raises. esx/qbx: `false` when no player is found; with `ox_inventory` started it needs the player's inventory to exist (`exports.ox_inventory:GetInventory(src)` inside `pcall` returning a table). standalone: `false`. Server export `fw_ready` |
+| `AeternaCore.fw.ready(src)` | strict `boolean` | True when the player is loaded and can receive money and items right now; never raises. esx/qbx: `false` when no player is found or the source is no longer connected (`GetPlayerName` answers nothing); with `ox_inventory` started it needs the player's inventory to exist (`exports.ox_inventory:GetInventory(src)` inside `pcall` returning a table). standalone: `false`. Server export `fw_ready` |
 | `AeternaCore.fw.player(src)` | `{ src, citizenid, name, job = { name, label, grade, gradeLabel, onDuty } }` or `nil` | `citizenid` = qbx `citizenid` or ESX `identifier`. `name` = character first and last name (qbx `charinfo`, ESX `getName()`). `grade` is always a number. `nil` when the player is not loaded |
 | `AeternaCore.fw.group(src)` | `string` or `nil` | Read only (0.4, for `aeterna_guard` bypass; `docs/specs/aeterna_guard.md` § 0.2). esx: `xPlayer.getGroup()`; qbx and standalone: `nil` (Qbox permissions are ACE principals). Never raises. Server export `fw_group(src)` |
 | `AeternaCore.fw.money.get(src, account)` | `number` or `nil` | `account` is `'cash'` or `'bank'`. ESX `money` = `cash`. `nil` for no player, a bad account, or standalone |
@@ -709,7 +709,7 @@ restarts; one `warn` when it stops.
 
 | `err` | When |
 | --- | --- |
-| `'no_player'` | `src` is not a connected player, or the framework has no loaded player for it |
+| `'no_player'` | `src` is not a connected player, or the framework has no loaded player for it. Writes check the connection even when the framework still holds the player; inside a `playerDropped` handler the player counts as connected until the handler first yields |
 | `'bad_amount'` | `amount`/`count` is not a positive integer, or is over 1,000,000,000 (money) / 1000 (items) |
 | `'bad_account'` | `account` is not `'cash'` or `'bank'` |
 | `'bad_item'` | `name` is not a string of 1–64 `[%w_%-%.]` characters (items only) (decided 2026-12-05, Orchestrator) |
