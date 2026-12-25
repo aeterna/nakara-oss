@@ -10,7 +10,7 @@ local function load_fw(opts)
     opts = opts or {}
     local started = { es_extended = true }
     for _, name in ipairs(opts.started or {}) do started[name] = true end
-    natives.reset({ resource = 'aeterna_core', side = 'server', players = { [1] = 'Alice Doe' } })
+    natives.reset({ resource = 'aeterna_core', side = 'server', players = { [1] = 'Alice Doe', [2] = 'Alice Doe' } })
     rawset(_G, 'AeternaCore', nil)
     natives.spy('RegisterCommand')
     natives.stub('GetResourceState', function(name) return started[name] and 'started' or 'missing' end)
