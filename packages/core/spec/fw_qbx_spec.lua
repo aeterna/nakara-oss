@@ -17,7 +17,8 @@ end
 -- Load aeterna_core's server scripts with fake framework exports. opts.started defaults to qbx only.
 local function setup(opts)
     opts = opts or {}
-    natives.reset({ resource = 'aeterna_core', side = 'server', convars = opts.convars or {} })
+    natives.reset({ resource = 'aeterna_core', side = 'server', convars = opts.convars or {},
+        players = { [1] = 'Jane Doe' } })
     rawset(_G, 'AeternaCore', nil)
     natives.spy('RegisterCommand')
     local started = opts.started or { qbx_core = true }
@@ -428,5 +429,83 @@ describe('aeterna_core fw qbx adapter', function()
             })
             assert.is_true(fwNoOx.ready(1))
         end)
+    end)
+end)
+
+describe('aeterna_core fw qbx adapter: a player who left', function()
+    local function load_left()
+        local player, money, calls, qbx = makePlayer({ cash = 100, bank = 500 })
+        local ox, state = makeInventory({ water = 1 })
+        local counters = { add = 0, remove = 0 }
+        local fw = setup({
+            GetPlayer = function() return player end,
+            AddMoney = function(...) counters.add = counters.add + 1 return qbx.AddMoney(...) end,
+            RemoveMoney = function(...) counters.remove = counters.remove + 1 return qbx.RemoveMoney(...) end,
+            ox = ox,
+            started = { qbx_core = true, ox_inventory = true },
+        })
+        return fw, money, calls, state, counters
+    end
+
+    it('refuses writes after the drop and calls no framework or ox_inventory write', function()
+        local fw, money, calls, state, counters = load_left()
+        natives.remove_player(1)
+        assert.is_false(fw.ready(1))
+        assert.are.same({ false, 'no_player' }, { fw.money.add(1, 'cash', 5, 'test') })
+        assert.are.same({ false, 'no_player' }, { fw.money.remove(1, 'cash', 5, 'test') })
+        assert.are.same({ false, 'no_player' }, { fw.money.add(1, 'bank', 5, 'test') })
+        assert.are.same({ false, 'no_player' }, { fw.money.remove(1, 'bank', 5, 'test') })
+        assert.are.same({ false, 'no_player' }, { fw.item.add(1, 'water', 1) })
+        assert.are.same({ false, 'no_player' }, { fw.item.remove(1, 'water', 1) })
+        assert.are.same({ 100, 500 }, { money.cash, money.bank })
+        assert.are.equal(0, #calls)
+        assert.are.same({ 0, 0 }, { counters.add, counters.remove })
+        assert.are.equal(1, state.counts.water)
+        assert.are.equal(0, #state.adds)
+        assert.are.equal(0, #state.removes)
+    end)
+
+    it('still allows writes inside playerDropped, then refuses them after remove_player', function()
+        local fw, money, calls, state, counters = load_left()
+        local results
+        AddEventHandler('playerDropped', function()
+            local src = tonumber(source)
+            results = {
+                { fw.money.add(src, 'cash', 5, 'quit') },
+                { fw.money.remove(src, 'bank', 10, 'quit') },
+                { fw.item.add(src, 'water', 1) },
+                { fw.item.remove(src, 'water', 1) },
+            }
+        end)
+        rawset(_G, 'source', 1)
+        natives.fire('playerDropped', 'quit')
+        rawset(_G, 'source', nil)
+        assert.are.same({ { true }, { true }, { true }, { true } }, results)
+        assert.are.same({ 105, 490, 1 }, { money.cash, money.bank, state.counts.water })
+        local moneyCalls, adds, removes = #calls, #state.adds, #state.removes
+        assert.are.same({ 2, 1, 1 }, { moneyCalls, adds, removes })
+        natives.remove_player(1)
+        assert.are.same({ false, 'no_player' }, { fw.money.add(1, 'cash', 5, 'quit') })
+        assert.are.same({ false, 'no_player' }, { fw.money.remove(1, 'bank', 10, 'quit') })
+        assert.are.same({ false, 'no_player' }, { fw.item.add(1, 'water', 1) })
+        assert.are.same({ false, 'no_player' }, { fw.item.remove(1, 'water', 1) })
+        assert.are.same({ moneyCalls, adds, removes }, { #calls, #state.adds, #state.removes })
+        assert.are.same({ 105, 490, 1 }, { money.cash, money.bank, state.counts.water })
+        assert.are.same({ 1, 1 }, { counters.add, counters.remove })
+    end)
+
+    it('still answers reads after the drop', function()
+        local fw, money = load_left()
+        natives.remove_player(1)
+        local info = fw.player(1)
+        assert.is_not_nil(info)
+        assert.are.equal('QBC123', info.citizenid)
+        assert.are.equal(100, fw.money.get(1, 'cash'))
+        assert.are.equal(500, fw.money.get(1, 'bank'))
+    end)
+
+    it('treats a numeric string source as connected while the player is connected', function()
+        local fw = load_left()
+        assert.are.same({ true }, { fw.money.add('1', 'cash', 5) })
     end)
 end)

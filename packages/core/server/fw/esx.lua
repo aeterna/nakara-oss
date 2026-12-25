@@ -58,6 +58,14 @@ local function esx()
     return object
 end
 
+-- GetPlayerName answers nil after a drop while ESX keeps the old player object until its final save. Ask at write
+-- time only: GetPlayerName still answers inside playerDropped handlers, so writes made there keep working.
+local function connected(src)
+    if type(GetPlayerName) ~= 'function' then return false end
+    local ok, name = pcall(GetPlayerName, tonumber(src) or src)
+    return ok and type(name) == 'string' and name ~= ''
+end
+
 -- ESX keeps the old player object until its save finishes, while FiveM Enhanced already gave the server ID away.
 -- A connected identifier (without its prefix) must end xPlayer.identifier, alone or after a ':' (char1:, license:).
 -- When there is nothing to compare, the player is accepted.
@@ -83,6 +91,14 @@ local function playerOf(ESX, src)
     local ok, xPlayer = pcall(ESX.GetPlayerFromId, src)
     if not ok then return nil, fail('GetPlayerFromId', xPlayer) end
     if type(xPlayer) ~= 'table' or not sameConnection(xPlayer, src) then return nil, 'no_player' end
+    return xPlayer
+end
+
+-- playerOf first, then the connection check, so a dropped source keeps the framework/unsupported error order.
+local function writablePlayer(ESX, src)
+    local xPlayer, perr = playerOf(ESX, src)
+    if not xPlayer then return nil, perr end
+    if not connected(src) then return nil, 'no_player' end
     return xPlayer
 end
 
@@ -163,7 +179,7 @@ end
 function Adapter.ready(src)
     local ESX = esx()
     if not ESX then return false end
-    local xPlayer = playerOf(ESX, src)
+    local xPlayer = writablePlayer(ESX, src)
     if not xPlayer then return false end
     return canReceive(src)
 end
@@ -220,7 +236,7 @@ function Adapter.moneyAdd(src, account, amount, reason)
     if account == 'cash' and not canReceive(src) then return false, 'no_player' end
     local ESX, ferr = esx()
     if not ESX then return false, ferr end
-    local xPlayer, perr = playerOf(ESX, src)
+    local xPlayer, perr = writablePlayer(ESX, src)
     if not xPlayer then return false, perr end
     if not callable(xPlayer.addAccountMoney) then return false, 'framework' end
     local ok, result = pcall(xPlayer.addAccountMoney, acct, amount, reason)
@@ -236,7 +252,7 @@ function Adapter.moneyRemove(src, account, amount, reason)
     if account == 'cash' and not canReceive(src) then return false, 'no_player' end
     local ESX, ferr = esx()
     if not ESX then return false, ferr end
-    local xPlayer, perr = playerOf(ESX, src)
+    local xPlayer, perr = writablePlayer(ESX, src)
     if not xPlayer then return false, perr end
     local balance, berr = balanceOf(xPlayer, acct)
     if balance == nil then return false, berr end
@@ -270,7 +286,9 @@ end
 function Adapter.itemAdd(src, name, count, metadata)
     if not validItem(name) then return false, 'bad_item' end
     if not validAmount(count, MAX_ITEMS) then return false, 'bad_amount' end
-    local xPlayer, perr = currentPlayer(src)
+    local ESX, ferr = esx()
+    if not ESX then return false, ferr end
+    local xPlayer, perr = writablePlayer(ESX, src)
     if not xPlayer then return false, perr end
     if oxStarted() then
         local okCan, can = pcall(function() return exports.ox_inventory:CanCarryItem(src, name, count) end) -- verify in live test
@@ -298,7 +316,9 @@ end
 function Adapter.itemRemove(src, name, count)
     if not validItem(name) then return false, 'bad_item' end
     if not validAmount(count, MAX_ITEMS) then return false, 'bad_amount' end
-    local xPlayer, perr = currentPlayer(src)
+    local ESX, ferr = esx()
+    if not ESX then return false, ferr end
+    local xPlayer, perr = writablePlayer(ESX, src)
     if not xPlayer then return false, perr end
     if oxStarted() then
         local have, herr = oxCount(src, name)

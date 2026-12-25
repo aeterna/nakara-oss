@@ -4,6 +4,16 @@ All notable changes to `aeterna_core` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- ESX and Qbox: `AeternaCore.fw.money.add`, `money.remove`, `item.add` and `item.remove` answer `false, 'no_player'` and
+  change nothing when the player has left. On ESX they could report success while ESX still held that player for its
+  final save; Qbox normally clears the player at once. `fw.ready` answers `false` for such a player. Writes in a
+  `playerDropped` handler still work until the handler first waits (`Wait`, an awaited query); after that the player is
+  gone. The read functions work as before.
+
 ## [0.4.0-pilot.1] - 2026-12-22
 
 ### Added

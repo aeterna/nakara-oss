@@ -10,7 +10,7 @@ local function load_fw(opts)
     opts = opts or {}
     local started = { es_extended = true }
     for _, name in ipairs(opts.started or {}) do started[name] = true end
-    natives.reset({ resource = 'aeterna_core', side = 'server' })
+    natives.reset({ resource = 'aeterna_core', side = 'server', players = { [1] = 'Alice Doe', [2] = 'Alice Doe' } })
     rawset(_G, 'AeternaCore', nil)
     natives.spy('RegisterCommand')
     natives.stub('GetResourceState', function(name) return started[name] and 'started' or 'missing' end)
@@ -463,5 +463,98 @@ describe('aeterna_core esx adapter: whose player object is it', function()
         assert.are.equal(1, #warns)
         assert.are.equal('addInventoryItem.metadata', warns[1].call)
         assert.are.equal(3, player.inventory.water)
+    end)
+end)
+
+describe('aeterna_core esx adapter: a player who left', function()
+    local function setup_left(opts)
+        opts = opts or {}
+        local player = fake_player(1, opts.inventory)
+        local fw = load_fw({ esx = fake_esx({ [1] = player }), started = opts.started, ox = opts.ox })
+        natives.stub('GetPlayerIdentifiers', function(src)
+            local name = GetPlayerName(src)
+            if type(name) == 'string' and name ~= '' then return { 'license:abc' } end
+            return {}
+        end)
+        return fw, player
+    end
+
+    it('refuses writes after the drop and leaves the ESX player untouched', function()
+        local fw, player = setup_left({ inventory = { water = 1 } })
+        local changed = 0
+        AddEventHandler('aeterna_core:fw:moneyChanged', function() changed = changed + 1 end)
+        natives.remove_player(1)
+        assert.is_false(fw.ready(1))
+        assert.are.same({ false, 'no_player' }, { fw.money.add(1, 'cash', 5, 'test') })
+        assert.are.same({ false, 'no_player' }, { fw.money.remove(1, 'cash', 5, 'test') })
+        assert.are.same({ false, 'no_player' }, { fw.money.add(1, 'bank', 5, 'test') })
+        assert.are.same({ false, 'no_player' }, { fw.money.remove(1, 'bank', 5, 'test') })
+        assert.are.same({ false, 'no_player' }, { fw.item.add(1, 'water', 1) })
+        assert.are.same({ false, 'no_player' }, { fw.item.remove(1, 'water', 1) })
+        assert.are.same({ false, 'no_player' }, { exports.aeterna_core:fw_money_add(1, 'bank', 5, 'test') })
+        assert.are.same({ 100, 500, 1 }, { player.money.money, player.money.bank, player.inventory.water })
+        assert.are.equal(0, changed)
+    end)
+
+    it('never calls ox_inventory writes for a dropped player', function()
+        local added, removed = 0, 0
+        local fw = setup_left({
+            started = { 'ox_inventory' },
+            ox = {
+                GetInventory = function(src) return tonumber(src) == 1 and {} or nil end,
+                Search = function() return 5 end,
+                CanCarryItem = function() return true end,
+                AddItem = function() added = added + 1; return true end,
+                RemoveItem = function() removed = removed + 1; return true end,
+            },
+        })
+        assert.is_true(fw.ready(1))
+        natives.remove_player(1)
+        assert.is_false(fw.ready(1))
+        assert.are.same({ false, 'no_player' }, { fw.item.add(1, 'water', 1) })
+        assert.are.same({ false, 'no_player' }, { fw.item.remove(1, 'water', 1) })
+        assert.are.same({ false, 'no_player' }, { fw.money.add(1, 'cash', 5) })
+        assert.are.same({ false, 'no_player' }, { fw.money.remove(1, 'cash', 5) })
+        assert.are.same({ 0, 0 }, { added, removed })
+    end)
+
+    it('still allows writes inside playerDropped, then refuses them after remove_player', function()
+        local fw, player = setup_left({ inventory = { water = 1 } })
+        local results
+        AddEventHandler('playerDropped', function()
+            local src = tonumber(source)
+            results = {
+                { fw.money.add(src, 'cash', 5, 'quit') },
+                { fw.money.remove(src, 'bank', 10, 'quit') },
+                { fw.item.add(src, 'water', 1) },
+                { fw.item.remove(src, 'water', 1) },
+            }
+        end)
+        rawset(_G, 'source', 1)
+        natives.fire('playerDropped', 'quit')
+        rawset(_G, 'source', nil)
+        assert.are.same({ { true }, { true }, { true }, { true } }, results)
+        assert.are.same({ 105, 490, 1 }, { player.money.money, player.money.bank, player.inventory.water })
+        natives.remove_player(1)
+        assert.are.same({ false, 'no_player' }, { fw.money.add(1, 'cash', 5, 'quit') })
+        assert.are.same({ false, 'no_player' }, { fw.money.remove(1, 'bank', 10, 'quit') })
+        assert.are.same({ false, 'no_player' }, { fw.item.add(1, 'water', 1) })
+        assert.are.same({ false, 'no_player' }, { fw.item.remove(1, 'water', 1) })
+        assert.are.same({ 105, 490, 1 }, { player.money.money, player.money.bank, player.inventory.water })
+    end)
+
+    it('still answers reads after the drop', function()
+        local fw = setup_left()
+        natives.remove_player(1)
+        local info = fw.player(1)
+        assert.is_not_nil(info)
+        assert.are.equal('char1:abc', info.citizenid)
+        assert.are.equal(100, fw.money.get(1, 'cash'))
+        assert.are.equal(500, fw.money.get(1, 'bank'))
+    end)
+
+    it('treats a numeric string source as connected while the player is connected', function()
+        local fw = setup_left()
+        assert.are.same({ true }, { fw.money.add('1', 'cash', 5) })
     end)
 end)
