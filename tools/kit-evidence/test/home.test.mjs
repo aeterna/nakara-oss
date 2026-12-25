@@ -33,6 +33,11 @@ const PAGES = {
 const TOKENS = new Set(['{{devkit.version}}', '{{cargen.version}}', '{{site.date}}']);
 const REQUIRED_IDS = ['guard', 'packages', 'scan', 'support', 'lab', 'faq'];
 const REMOVED_IDS = ['trust', 'limits'];
+const PROJECT_URLS = {
+  ESX: 'https://www.esx-framework.org/',
+  Qbox: 'https://qbox.re/',
+  ox_inventory: 'https://overextended.dev/docs/ox_inventory',
+};
 
 const stripTags = (html) => html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 const idsOf = (html) => [...html.matchAll(/\sid\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map((m) => m[1] ?? m[2]);
@@ -107,6 +112,110 @@ function homeSupport(html, lang) {
     : /(\d+)\s+of\s+(\d+)\s+packages tested\. Money and rewards are not tested yet, and there are no results from real players\./.exec(sectionText);
   assert.ok(sentence, `${lang}: missing support summary sentence`);
   return { cells, passed: Number(sentence[1]), packages: Number(sentence[2]), sectionText };
+}
+
+function attr(attrs, name) {
+  const m = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(attrs);
+  return m ? (m[1] ?? m[2]) : undefined;
+}
+
+function anchors(html) {
+  return [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => ({
+    attrs: m[1],
+    href: attr(m[1], 'href'),
+    inner: m[2],
+  }));
+}
+
+function elementByClass(html, className) {
+  const re = new RegExp(`<([a-z][a-z0-9]*)\\b[^>]*\\sclass\\s*=\\s*["'](?:[^"']*\\s)?${className}(?:\\s[^"']*)?["'][^>]*>`, 'i');
+  const open = re.exec(html);
+  assert.ok(open, `missing .${className}`);
+  const tag = open[1].toLowerCase();
+  const openEnd = open.index + open[0].length;
+  const scan = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'gi');
+  scan.lastIndex = openEnd;
+  let depth = 1;
+  for (let m = scan.exec(html); m; m = scan.exec(html)) {
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) {
+      return {
+        openTag: open[0],
+        inner: html.slice(openEnd, m.index),
+      };
+    }
+  }
+  assert.fail(`unclosed .${className}`);
+}
+
+function assertNoNestedAnchors(lang, html) {
+  const tags = /<(\/?)a\b[^>]*>/gi;
+  let depth = 0;
+  for (const m of html.matchAll(tags)) {
+    depth += m[1] ? -1 : 1;
+    assert.ok(depth <= 1, `${lang}: an <a> must not contain another <a>`);
+    assert.ok(depth >= 0, `${lang}: stray </a>`);
+  }
+  assert.equal(depth, 0, `${lang}: unclosed <a>`);
+}
+
+function supportSection(html, lang) {
+  const at = html.indexOf('id="support"');
+  assert.notEqual(at, -1, `${lang}: missing id="support"`);
+  const end = html.indexOf('</section>', at);
+  assert.notEqual(end, -1, `${lang}: unclosed #support section`);
+  return html.slice(at, end);
+}
+
+function checkFrameworkLink(scopeHtml, name, label) {
+  const links = anchors(scopeHtml).filter((a) => a.href === PROJECT_URLS[name]);
+  assert.equal(links.length, 1, `${label}: expected exactly one ${name} link`);
+  const [link] = links;
+  assert.equal(attr(link.attrs, 'rel'), 'noopener', `${label}: ${name} link needs rel="noopener"`);
+  assert.ok(/<img\b/i.test(link.inner), `${label}: ${name} link must wrap its <img>`);
+  assert.equal(stripTags(link.inner), name, `${label}: ${name} link must wrap the name`);
+}
+
+function checkStripLinks(lang, page) {
+  const html = readFileSync(page, 'utf8');
+  const compat = elementByClass(html, 'compat');
+  assertNoNestedAnchors(lang, html);
+  const compatAnchors = anchors(compat.inner);
+  const fiveM = compatAnchors.filter((a) => a.href === '#support');
+  assert.equal(fiveM.length, 1, `${lang}: FiveM label must link once to #support`);
+  assert.equal(stripTags(fiveM[0].inner), 'FiveM', `${lang}: FiveM link must wrap the label`);
+  for (const name of ['ESX', 'Qbox', 'ox_inventory']) {
+    checkFrameworkLink(compat.inner, name, `${lang} .compat`);
+  }
+  const six = compatAnchors.filter((a) => classesOf(a.attrs).includes('six'));
+  assert.equal(six.length, 1, `${lang}: SixM group must be one link`);
+  assert.equal(six[0].href, '#lab', `${lang}: SixM group must link to #lab`);
+  const sixText = stripTags(six[0].inner);
+  for (const name of ['SixM', 'VI:MP', 'XEL']) {
+    assert.ok(sixText.includes(name), `${lang}: SixM link must contain ${name}`);
+  }
+  for (const name of ['VI:MP', 'XEL']) {
+    assert.equal(compatAnchors.filter((a) => stripTags(a.inner) === name).length, 0, `${lang}: ${name} must not be its own link`);
+    const external = compatAnchors.filter((a) => stripTags(a.inner).includes(name) && /^https?:/i.test(a.href ?? ''));
+    assert.equal(external.length, 0, `${lang}: ${name} must not have an external link`);
+  }
+  assert.ok(/^<div\b/i.test(compat.openTag), `${lang}: .compat must be a <div>`);
+}
+
+function checkSupportLinks(lang, page) {
+  const html = readFileSync(page, 'utf8');
+  const section = supportSection(html, lang);
+  const table = section.match(/<table\b[^>]*>([\s\S]*?)<\/table>/);
+  assert.ok(table, `${lang}: missing support table`);
+  for (const name of ['ESX', 'Qbox']) {
+    checkFrameworkLink(table[1], name, `${lang} #support table`);
+  }
+  const rows = parseRows(table[1]);
+  assert.deepEqual(rows.slice(1).map((row) => row[0].text), ['ESX', 'Qbox'], `${lang}: support table must still read framework names`);
+  const inv = anchors(section).filter((a) => a.href === PROJECT_URLS.ox_inventory);
+  assert.equal(inv.length, 1, `${lang}: #support must link ox_inventory once`);
+  assert.equal(attr(inv[0].attrs, 'rel'), 'noopener', `${lang}: ox_inventory link needs rel="noopener"`);
+  assert.equal(inv[0].inner.trim(), '<code>ox_inventory</code>', `${lang}: ox_inventory link must wrap <code>ox_inventory</code>`);
 }
 
 const fileCache = new Map();
@@ -187,5 +296,13 @@ function checkSupport(t) {
 
 test('Thai home page keeps the approved sections, links and tokens', () => checkLayout(PAGES.th));
 test('Thai home support table agrees with the Starter Kit evidence', () => checkSupport(PAGES.th));
+test('Thai home compatibility strip and support table link each project', () => {
+  checkStripLinks(PAGES.th.lang, PAGES.th.page);
+  checkSupportLinks(PAGES.th.lang, PAGES.th.page);
+});
 test('English home page keeps the approved sections, links and tokens', () => checkLayout(PAGES.en));
 test('English home support table agrees with the Starter Kit evidence', () => checkSupport(PAGES.en));
+test('English home compatibility strip and support table link each project', () => {
+  checkStripLinks(PAGES.en.lang, PAGES.en.page);
+  checkSupportLinks(PAGES.en.lang, PAGES.en.page);
+});
