@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for AI coding agents (and humans)
 
 This is the single source of agent instructions for this repository. `CLAUDE.md` only points here.
-When working inside the AETERNA workspace (`freelance/aeterna/fivem/nakara-oss`), also follow the workspace standard (`../AGENTS.md`) and the org standard (`../../AGENTS.md`: worktree-always in `.claude/worktrees/<slug>`, heavy files on `/Volumes/WD1TB/`, multi-session FREEZE protocol, evidence rules, and `aeterna-delegate`).
+When working inside the AETERNA workspace (`freelance/aeterna/oss/nakara-oss`), also follow the workspace standard (`../AGENTS.md`) and the org standard (`../../AGENTS.md`: worktree-always in `.claude/worktrees/<slug>`, heavy files on `/Volumes/WD1TB/`, multi-session FREEZE protocol, evidence rules, and `aeterna-delegate`).
 
 ## What this project is
 
