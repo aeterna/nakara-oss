@@ -709,7 +709,7 @@ restarts; one `warn` when it stops.
 
 | `err` | When |
 | --- | --- |
-| `'no_player'` | `src` is not a connected player, or the framework has no loaded player for it. Writes check the connection even when the framework still holds the player; inside `playerDropped` the player still counts as connected |
+| `'no_player'` | `src` is not a connected player, or the framework has no loaded player for it. Writes check the connection even when the framework still holds the player; inside a `playerDropped` handler the player counts as connected until the handler first yields |
 | `'bad_amount'` | `amount`/`count` is not a positive integer, or is over 1,000,000,000 (money) / 1000 (items) |
 | `'bad_account'` | `account` is not `'cash'` or `'bank'` |
 | `'bad_item'` | `name` is not a string of 1–64 `[%w_%-%.]` characters (items only) (decided 2026-12-05, Orchestrator) |
