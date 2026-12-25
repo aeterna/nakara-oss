@@ -51,7 +51,7 @@ summary::after{content:"";width:8px;height:8px;flex:none;border:solid var(--text
 .tbl tr:first-child th{font-size:13px;padding-top:0}
 .tbl th span{display:flex;align-items:center;gap:12px;font:500 18px var(--f-display);color:var(--text)}
 .tbl img{width:32px;height:32px;object-fit:contain;border-radius:6px}
-.tbl .ok{color:var(--ok)}
+.tbl .ok{color:var(--accent)}
 .tbl p{font-size:14px;color:var(--text2);margin-top:12px}
 .tbl p+p{margin-top:4px}
 .lab2{border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:#0c0b0a}

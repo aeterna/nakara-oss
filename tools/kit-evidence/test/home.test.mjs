@@ -7,8 +7,28 @@ import { fileURLToPath } from 'node:url';
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const SITE = join(REPO, 'site');
 const PAGES = {
-  th: { lang: 'th', page: join(SITE, 'index.html'), kit: join(SITE, 'starter-kit/index.html'), consoleText: 'ทดสอบจากคอนโซล', waitsText: 'รออัปสตรีม' },
-  en: { lang: 'en', page: join(SITE, 'en/index.html'), kit: join(SITE, 'en/starter-kit/index.html'), consoleText: 'Console test', waitsText: 'Waits for upstream' },
+  th: {
+    lang: 'th',
+    page: join(SITE, 'index.html'),
+    kit: join(SITE, 'starter-kit/index.html'),
+    consoleText: 'ทดสอบจากคอนโซล',
+    waitsText: 'รออัปสตรีม',
+    homeConsoleText: 'ทดสอบจากคอนโซล',
+    homeWaitsText: 'รอ ESX รุ่นใหม่',
+    partlyUntestedText: 'บางส่วนยังไม่ทดสอบ',
+    rewardsUntestedText: 'เงินและรางวัลยังไม่ได้ทดสอบ',
+  },
+  en: {
+    lang: 'en',
+    page: join(SITE, 'en/index.html'),
+    kit: join(SITE, 'en/starter-kit/index.html'),
+    consoleText: 'Console test',
+    waitsText: 'Waits for upstream',
+    homeConsoleText: 'Tested from the console',
+    homeWaitsText: 'Waits for a new ESX release',
+    partlyUntestedText: 'partly untested',
+    rewardsUntestedText: 'Money and rewards are not tested yet',
+  },
 };
 const TOKENS = new Set(['{{devkit.version}}', '{{cargen.version}}', '{{site.date}}']);
 const REQUIRED_IDS = ['guard', 'packages', 'scan', 'support', 'lab', 'faq'];
@@ -29,7 +49,8 @@ function parseRows(tableHtml) {
     })));
 }
 
-function evidenceColumns(kitFile, consoleText, waitsText) {
+function evidenceColumns(t) {
+  const { kit: kitFile, consoleText, waitsText } = t;
   const kit = readFileSync(kitFile, 'utf8');
   const table = kit.match(/<table class="kit-support">([\s\S]*?)<\/table>/);
   assert.ok(table, `missing kit-support table in ${kitFile}`);
@@ -42,14 +63,16 @@ function evidenceColumns(kitFile, consoleText, waitsText) {
   });
   assert.deepEqual(cols, ['Qbox Enhanced', 'ESX Enhanced', 'Qbox Legacy', 'ESX Legacy']);
   const counts = Object.fromEntries(cols.map((key) => [key, { console: 0, waits: 0 }]));
+  let partlyUntested = false;
   for (const row of rows.slice(1)) {
     assert.equal(row.length, cols.length + 1, 'kit-support row width');
     cols.forEach((key, i) => {
       if (row[i + 1].text.includes(consoleText)) counts[key].console += 1;
       if (row[i + 1].text.includes(waitsText)) counts[key].waits += 1;
     });
+    if (row.some((cell) => cell.text.includes(t.partlyUntestedText))) partlyUntested = true;
   }
-  return { counts, packages: rows.length - 1 };
+  return { counts, packages: rows.length - 1, partlyUntested };
 }
 
 function homeSupport(html, lang) {
@@ -72,14 +95,18 @@ function homeSupport(html, lang) {
     assert.ok(framework, `${lang}: unexpected support row: ${row[0].text}`);
     assert.equal(row.length, platforms.length + 1, `${lang}: support row width`);
     platforms.forEach((platform, i) => {
-      cells.set(`${framework} ${platform}`, { ok: classesOf(row[i + 1].attrs).includes('ok') });
+      cells.set(`${framework} ${platform}`, {
+        ok: classesOf(row[i + 1].attrs).includes('ok'),
+        text: row[i + 1].text,
+      });
     });
   }
+  const sectionText = stripTags(section);
   const sentence = lang === 'th'
-    ? /ผ่าน\s+(\d+)\s+จาก\s+(\d+)\s+แพ็กเกจ/.exec(section)
-    : /(\d+)\s+of\s+(\d+)\s+packages passed/.exec(section);
+    ? /ทดสอบแล้ว\s+(\d+)\s+จาก\s+(\d+)\s+แพ็กเกจ เงินและรางวัลยังไม่ได้ทดสอบ และยังไม่มีผลจากผู้เล่นจริง/.exec(sectionText)
+    : /(\d+)\s+of\s+(\d+)\s+packages tested\. Money and rewards are not tested yet, and there are no results from real players\./.exec(sectionText);
   assert.ok(sentence, `${lang}: missing support summary sentence`);
-  return { cells, passed: Number(sentence[1]), packages: Number(sentence[2]) };
+  return { cells, passed: Number(sentence[1]), packages: Number(sentence[2]), sectionText };
 }
 
 const fileCache = new Map();
@@ -131,7 +158,7 @@ function checkLayout({ lang, page }) {
 
 function checkSupport(t) {
   const html = readFileSync(t.page, 'utf8');
-  const ev = evidenceColumns(t.kit, t.consoleText, t.waitsText);
+  const ev = evidenceColumns(t);
   const home = homeSupport(html, t.lang);
   for (const key of ['ESX Legacy', 'ESX Enhanced', 'Qbox Legacy', 'Qbox Enhanced']) {
     assert.ok(home.cells.has(key), `${t.lang}: missing support cell for ${key}`);
@@ -139,6 +166,9 @@ function checkSupport(t) {
   for (const [key, cell] of home.cells) {
     const col = ev.counts[key];
     assert.ok(col, `${t.lang}: no evidence column for ${key}`);
+    const expectedText = cell.ok ? t.homeConsoleText : key === 'ESX Enhanced' ? t.homeWaitsText : null;
+    assert.ok(expectedText, `${t.lang}: ${key} has no expected exact text`);
+    assert.equal(cell.text, expectedText, `${t.lang}: ${key} cell text must be exact`);
     const agrees = col.console === home.passed && home.packages === ev.packages && col.waits === 0;
     if (cell.ok) {
       assert.equal(col.console, home.passed, `${t.lang}: ${key} is ok but its console-tested count differs from the summary`);
@@ -150,6 +180,9 @@ function checkSupport(t) {
   const esxEnhanced = home.cells.get('ESX Enhanced');
   assert.ok(ev.counts['ESX Enhanced'].waits > 0, `${t.lang}: ESX Enhanced evidence should wait for upstream`);
   assert.ok(!esxEnhanced.ok, `${t.lang}: ESX Enhanced must not be ok while that column waits for upstream`);
+  if (ev.partlyUntested) {
+    assert.ok(home.sectionText.includes(t.rewardsUntestedText), `${t.lang}: #support must say money and rewards are not tested yet`);
+  }
 }
 
 test('Thai home page keeps the approved sections, links and tokens', () => checkLayout(PAGES.th));
