@@ -200,7 +200,7 @@ for (const fw of FRAMEWORKS) {
     assert.doesNotMatch(recipe, /aeternaKitVersion:/);
     assert.doesNotMatch(recipe, /__AETERNA_KIT_VERSION__/);
     assert.doesNotMatch(recipe, /"action":\s*"replace_string"/);
-    assert.match(recipe, /^version: 0\.4\.0-pilot\.1$/m);
+    assert.match(recipe, /^version: 0\.4\.0-pilot\.2$/m);
     assert.doesNotMatch(readCfg(fw), /__AETERNA_KIT_VERSION__/);
   });
 

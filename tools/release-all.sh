@@ -82,7 +82,7 @@ if [ -n "$ONLY" ]; then
   names=$(printf '%s\n' "$PLAN" | awk '{ print ($2 == "-" ? "tickets" : $2) }' | tr '\n' ' ')
   PLAN=$(printf '%s\n' "$PLAN" | awk -v want="$ONLY" '($2 == "-" ? "tickets" : $2) == want')
   [ -n "$PLAN" ] || { echo "✗ unknown package '$ONLY', valid: $names" >&2; exit 2; }
-  case "$ONLY" in devkit|tickets) ;; *) echo "⚠ --only $ONLY: the kit zip needs every kit package from one commit" ;; esac
+  case "$ONLY" in devkit|tickets|starter-kit) ;; *) echo "⚠ --only $ONLY: the kit zip still holds the older $ONLY until starter-kit is released again" ;; esac
 fi
 TOTAL=$(printf '%s\n' "$PLAN" | wc -l | tr -d ' ')
 echo "main = $HEAD"

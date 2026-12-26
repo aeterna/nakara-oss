@@ -63,7 +63,7 @@ release asset with a provenance attestation.
 
 ### AETERNA Starter Kit · seventeen base resources ([guide](https://aeterna.github.io/nakara-oss/en/starter-kit/) · [theme playground](https://aeterna.github.io/nakara-oss/en/starter-kit/theme/))
 
-The versions below are the latest stable ones. [Starter Kit 0.4](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.4.0-pilot.1) with all seventeen, `aeterna_guard`
+The versions below are the latest stable ones. [Starter Kit 0.4](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.4.0-pilot.2) with all seventeen, `aeterna_guard`
 included, is a pilot (pre-release): [what was tested](kits/starter/README.md#pilot).
 
 | Script | What it does | Latest release |

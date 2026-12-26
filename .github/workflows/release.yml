@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: "package folder under packages/ (e.g. cargen-fix, devkit), or starter-kit for the combined kit zip (ADR 0005 d10: release every kit package from the same commit first)"
+        description: "package folder under packages/ (e.g. cargen-fix, devkit), or starter-kit for the combined kit zip (ADR 0005 d10: release every kit package whose code changed first)"
         required: true
         type: string
 
