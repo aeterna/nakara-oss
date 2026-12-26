@@ -4,7 +4,7 @@
 
 | Resource | Version | ไทย | English |
 | --- | --- | --- | --- |
-| `aeterna_core` | 0.4.0-pilot.1 | ฐานร่วม: focus, ภาษา, เวลา, ที่เก็บข้อมูล, ทะเบียน self-test | Shared base: focus, locale, time, storage, self-test registry |
+| `aeterna_core` | 0.4.0-pilot.2 | ฐานร่วม: focus, ภาษา, เวลา, ที่เก็บข้อมูล, ทะเบียน self-test | Shared base: focus, locale, time, storage, self-test registry |
 | `aeterna_uikit` | 0.4.0-pilot.1 | panel, confirm, input, progress, skill check, เมนู | Panels, prompts, progress, skill check, menu |
 | `aeterna_notify` | 0.4.0-pilot.1 | toast, ประกาศ, ข้อความต้อนรับ | Toasts, announcements, message of the day |
 | `aeterna_layout` | 0.4.0-pilot.1 | ให้ผู้เล่นลากและย่อขยาย UI | Lets players move and scale the UI |
@@ -93,6 +93,8 @@ Runs: Qbox F9 `r1-maum` and console `r1-le4g`, ESX console `r1-bg5n`, all on `de
 > **แก้ 2026-12-22 · Fixed 2026-12-22:** การทดสอบข้างบนไม่ได้ลองเปลี่ยนเงินจริง และ `aeterna_core` ก่อน 0.3.0-pilot.3 เปลี่ยนเงินผ่าน ESX หรือ Qbox ไม่ได้ บน ESX ยังหาผู้เล่นไม่เจอด้วย zip ของชุด 0.3.0-pilot.1 ยังเป็นตัวเก่า ให้แทนที่ `aeterna_core` และ `aeterna_firsthour` ด้วยรุ่นในตารางบนสุด พร้อมกันทั้งสองตัว · The tests above did not change real money, and `aeterna_core` before 0.3.0-pilot.3 cannot change money through ESX or Qbox; on ESX it also cannot find the player. The 0.3.0-pilot.1 kit zip still holds the old versions: replace `aeterna_core` and `aeterna_firsthour` with the versions in the first table, both together. The fix was tested on FXServer b180 with simulated players and stub frameworks, not yet with a real player or on FXServer Legacy.
 
 ## ติดตั้ง · Install
+
+> **แก้ 2026-12-26 · Fixed 2026-12-26:** `aeterna_core` 0.4.0-pilot.2 ไม่จ่ายหรือหักเงินและไอเทมของผู้เล่นที่ออกไปแล้ว แต่ zip ของชุด 0.4.0-pilot.1 ยังมี `aeterna_core` ตัวเก่า หลังแตก zip ให้แทนที่ด้วย [aeterna_core 0.4.0-pilot.2](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_core%400.4.0-pilot.2) ส่วน txAdmin recipe ใช้รุ่นใหม่แล้ว · `aeterna_core` 0.4.0-pilot.2 no longer adds or removes money and items for a player who has left. The 0.4.0-pilot.1 kit zip still holds the old `aeterna_core`: after unpacking, replace it with [aeterna_core 0.4.0-pilot.2](https://github.com/aeterna/nakara-oss/releases/tag/aeterna_core%400.4.0-pilot.2). The txAdmin recipes already use the new version.
 
 1. ดาวน์โหลด `aeterna-starter-kit-0.4.0-pilot.1.zip` จาก [Releases](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.4.0-pilot.1) แล้วแตกลง `resources/` (ได้โฟลเดอร์ `resources/[aeterna_kit]/` ที่มี resource ทั้ง 17 ตัวกับ `resources.cfg`) · Download `aeterna-starter-kit-0.4.0-pilot.1.zip` from [Releases](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.4.0-pilot.1) and unpack it into `resources/` (you get `resources/[aeterna_kit]/` with all 17 resources plus `resources.cfg`). หรือโหลดทีละตัวจาก [Releases](https://github.com/aeterna/nakara-oss/releases?q=aeterna_) แล้วแตกลง `resources/[aeterna_kit]/` · Or download the packages one by one and unpack them into `resources/[aeterna_kit]/`.
 2. คัดลอกเนื้อหา [`resources.cfg`](resources.cfg) ลง `server.cfg` ต่อจาก framework · Copy the contents of [`resources.cfg`](resources.cfg) into `server.cfg`, after your framework.

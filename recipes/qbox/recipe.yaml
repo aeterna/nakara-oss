@@ -1,5 +1,6 @@
 # txAdmin recipe: Qbox 1.24.1 + AETERNA Starter Kit 0.4 (pilot) on FXServer b180.
 # Kit version: 0.4.0-pilot.1. Packages that joined later keep their own numbers; the pins below are exact.
+# Newer: aeterna_core 0.4.0-pilot.2 (no money or item writes for a player who left).
 # Upstream GPL/LGPL resources are downloaded from their own tagged releases; none is copied into this repo.
 name: Qbox + AETERNA Starter Kit 0.4
 author: AETERNA
@@ -20,7 +21,7 @@ tasks:
   - { "action": "download_github", "src": "https://github.com/citizenfx/cfx-server-data", "ref": "c6afa3909c763e3327ed76825e78453286c99f05", "dest": "./recipe-cache/cfx" }
   - { "action": "move_path", "src": "./recipe-cache/cfx/resources", "dest": "./resources/[cfx-default]" }
   # AETERNA Starter Kit 0.4 (MIT) and nakara_cargen_fix, from this repository's GitHub releases.
-  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_core@0.4.0-pilot.1/aeterna_core-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_core.zip" }
+  - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_core@0.4.0-pilot.2/aeterna_core-0.4.0-pilot.2.zip", "path": "./recipe-cache/aeterna_core.zip" }
   - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_uikit@0.4.0-pilot.1/aeterna_uikit-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_uikit.zip" }
   - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_notify@0.4.0-pilot.1/aeterna_notify-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_notify.zip" }
   - { "action": "download_file", "url": "https://github.com/aeterna/nakara-oss/releases/download/aeterna_layout@0.4.0-pilot.1/aeterna_layout-0.4.0-pilot.1.zip", "path": "./recipe-cache/aeterna_layout.zip" }

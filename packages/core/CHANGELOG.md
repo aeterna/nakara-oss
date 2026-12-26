@@ -4,7 +4,7 @@ All notable changes to `aeterna_core` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [0.4.0-pilot.2] - 2026-12-26
 
 ### Fixed
 
@@ -13,6 +13,12 @@ All notable changes to `aeterna_core` are documented here. The format follows
   final save; Qbox normally clears the player at once. `fw.ready` answers `false` for such a player. Writes in a
   `playerDropped` handler still work until the handler first waits (`Wait`, an awaited query); after that the player is
   gone. The read functions work as before.
+
+### Tested
+
+- FXServer for FiveM Enhanced b180, from the console, with stub ESX, Qbox and `ox_inventory` resources that still hold a
+  player with no connection: 0.4.0-pilot.1 changed the cash and the items, this version answers `no_player` and changes
+  nothing. Not tested: a real player who disconnects from a real ESX or Qbox server.
 
 ## [0.4.0-pilot.1] - 2026-12-22
 
