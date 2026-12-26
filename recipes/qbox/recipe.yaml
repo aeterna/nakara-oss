@@ -1,11 +1,10 @@
 # txAdmin recipe: Qbox 1.24.1 + AETERNA Starter Kit 0.4 (pilot) on FXServer b180.
-# Kit version: 0.4.0-pilot.1. Packages that joined later keep their own numbers; the pins below are exact.
-# Newer: aeterna_core 0.4.0-pilot.2 (no money or item writes for a player who left).
+# Kit version: 0.4.0-pilot.2. Packages that joined later keep their own numbers; the pins below are exact.
 # Upstream GPL/LGPL resources are downloaded from their own tagged releases; none is copied into this repo.
 name: Qbox + AETERNA Starter Kit 0.4
 author: AETERNA
 description: 'Qbox 1.24.1 on FXServer b180 with ox_lib 3.40.3, oxmysql 2.14.4, ox_inventory 2.48.2 and its Lua 5.5 bridge fix, qbx_vehicles 1.4.2, qbx_idcard and MugShotBase64 at a commit, the AETERNA Starter Kit 0.4 pilot and nakara_cargen_fix.'
-version: 0.4.0-pilot.1
+version: 0.4.0-pilot.2
 tags: [qbox, aeterna, starter-kit]
 tasks:
   # Framework and libraries (GPL/LGPL): their release assets carry the built files a source tag lacks.

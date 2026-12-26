@@ -71,8 +71,8 @@ under the dist-tag named by the pre-release id (`pilot`, so `npm install` withou
 version), and the release notes open with a Pilot banner (`pilotNotice` in `.github/scripts/oss-manifest.mjs`).
 The Pages site lists stable releases only.
 
-Starter Kit order, all from one `main` commit (`build-kit-zip.mjs` refuses a package tag on another commit, so
-nothing may merge into `main` until the kit zip is out):
+Starter Kit order when every package gets a new version, all from one `main` commit (nothing may merge into `main` until
+the kit zip is out):
 
 1. `release` for each package in `kits/starter/resources.cfg` (15), plus `gate`, `pulse` and `devkit`.
 2. `tickets-release` (tag `nakara-tickets@<version>`).
@@ -86,5 +86,10 @@ or `main` moves, has a deadline on every wait, and ends with a summary of how ma
 `devkit` and `nakara-tickets` (not in the kit zip) are skipped when released from another commit, with a warning if
 their files changed since (bump the version to release them). It then starts the `pages` workflow.
 `--only <package>` (e.g. `devkit`, `tickets`, `starter-kit`) releases just that one line of the plan.
+
+When only some packages changed: release those with `--only <package>`, then `--only starter-kit` with a new version in
+`kits/starter/CHANGELOG.md`. The kit zip takes the other packages from their older releases, and `build-kit-zip.mjs` stops
+if the code of any of them differs from the commit being built (ADR 0005, amendment 2026-12-26).
+
 It never starts a run while an earlier run of the same workflow is unfinished (wait for it or cancel it first), and it
 approves only a run whose commit is the one checked out.

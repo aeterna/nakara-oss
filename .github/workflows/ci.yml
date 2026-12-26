@@ -45,7 +45,7 @@ jobs:
       - name: Starter Kit package edges and theme copies
         run: node .github/scripts/check-kit-graph.mjs
       - name: Starter Kit test tools (kit-smoke, kit-evidence)
-        run: node --test tools/kit-smoke/test/*.test.mjs tools/kit-evidence/test/*.test.mjs tools/release-all.test.mjs
+        run: node --test tools/kit-smoke/test/*.test.mjs tools/kit-evidence/test/*.test.mjs tools/kit-zip/test/*.test.mjs tools/release-all.test.mjs
       - name: recipe tests
         run: node --test recipes/test/*.test.js
       - name: Starter Kit support table matches the evidence files
