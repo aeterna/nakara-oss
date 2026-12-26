@@ -63,7 +63,7 @@ provenance attestation คุณจึงตรวจซ้ำได้เอง
 
 ### AETERNA Starter Kit · ชุดพื้นฐาน 17 ตัว ([คู่มือ](https://aeterna.github.io/nakara-oss/starter-kit/) · [ลองธีม](https://aeterna.github.io/nakara-oss/starter-kit/theme/))
 
-ตารางนี้แสดงรุ่น stable ล่าสุด · [Starter Kit 0.4](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.4.0-pilot.1) ที่มีครบ 17 ตัวรวม `aeterna_guard`
+ตารางนี้แสดงรุ่น stable ล่าสุด · [Starter Kit 0.4](https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.4.0-pilot.2) ที่มีครบ 17 ตัวรวม `aeterna_guard`
 ยังเป็น pilot (pre-release): [ทดสอบอะไรไปแล้วบ้าง](kits/starter/README.md#pilot)
 
 | สคริปต์ | ทำอะไร | release ล่าสุด |

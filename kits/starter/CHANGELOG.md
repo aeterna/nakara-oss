@@ -3,6 +3,15 @@
 The kit as a whole. Each package keeps its own changelog in `packages/<name>/CHANGELOG.md`.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.0-pilot.2] - 2026-12-26
+
+Pilot pre-release. The zip now holds `aeterna_core` 0.4.0-pilot.2. The other packages are the same releases as in
+0.4.0-pilot.1, so a server that runs 0.4.0-pilot.1 only needs to replace `aeterna_core`.
+
+### Fixed
+
+- `aeterna_core` no longer adds or removes money and items for a player who has left.
+
 ## [0.4.0-pilot.1] - 2026-12-22
 
 Pilot pre-release. Supports ESX 1.16 and Qbox 1.24 (older ESX 1.3 to 1.15 and Qbox 1.23 are compatible), on FiveM

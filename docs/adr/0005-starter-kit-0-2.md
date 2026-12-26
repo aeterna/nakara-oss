@@ -175,3 +175,14 @@ facts that shape the decisions below:
 - Calls on Legacy are not tested by the kit-test server, which runs Enhanced only. The `pma-voice` path stays
   unverified in game until a Legacy server is available.
 - A combined zip means one more attested asset per release and one more workflow job to keep pinned and linted.
+
+## Amendment 2026-12-26: a kit zip may reuse unchanged packages
+
+The owner chose this on 2026-12-26. It refines decision 10, which built the zip from packages "released for one commit".
+
+- A package in the kit zip may come from an older release when its code is the same as in the commit being built. The build
+  unpacks the released zip and compares every file with `packages/<name>`; only `*.md` files may differ. Any other
+  difference stops the build, and that package needs a new version first.
+- Each zip is still checked against its own release's SHA256SUMS, and the kit zip still gets its own attestation.
+- **Why:** after `aeterna_core` 0.4.0-pilot.2, a new kit zip under the old rule needed 17 more releases, 16 of them with no
+  code change, and every server owner would have seen updates that change nothing.
