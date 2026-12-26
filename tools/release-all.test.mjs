@@ -171,10 +171,13 @@ test('--only combines with --dry-run in either order; a kit package warns', (t) 
     const r = run({}, ...args);
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, /plan \(1 releases.*\n.*aeterna_core@/);
-    assert.match(r.out, /⚠.*kit zip needs every kit package from one commit/);
+    assert.match(r.out, /⚠ --only core: the kit zip still holds the older core until starter-kit is released again/);
     assert.deepEqual(r.log, []);
   }
   assert.match(run({}, '--only', 'tickets', '--dry-run').out, /nakara-tickets@/);
+  const kit = run({}, '--only', 'starter-kit', '--dry-run');
+  assert.equal(kit.code, 0, kit.out);
+  assert.doesNotMatch(kit.out, /⚠ --only/);
 });
 
 test('an unknown --only name or a missing value exits 2', (t) => {
