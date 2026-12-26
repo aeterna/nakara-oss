@@ -16,6 +16,8 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
 | `esx-gta5` | ESX release 1.16.4 (reports 1.16.3), 38435 | 41 | 22 | 54 | 7 |
 
 - **`aeterna_core` 0.4.0-pilot.2 released 2026-12-26**, alone, from `main` `238346da`: the fix of PR #193. The table above was run again with it: see the log.
+- **`aeterna-starter-kit` 0.4.0-pilot.2** (2026-12-26): the same packages with `aeterna_core` 0.4.0-pilot.2. No other package was
+  released again: the kit zip may now take unchanged packages from their older releases (ADR 0005, amendment 2026-12-26).
 - Not tested: a real player in any cell, so also `fw_player`, `fw_money_roundtrip` and `reward_give`; `aeterna_gate` and
   `aeterna_pulse` (they need a paired `nakara_tickets`); NUI strict mode in a game client; phone calls with `pma-voice`.
 - `esx-gta5enhanced` waits for an ESX release that runs on Lua 5.5.
@@ -44,9 +46,7 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
 
 ## Known limits
 
-- The kit zip `aeterna-starter-kit@0.4.0-pilot.1` still holds `aeterna_core` 0.4.0-pilot.1. A new kit zip needs every kit
-  package released from one commit. Until then the kit README tells people to replace `aeterna_core` after unpacking; the
-  recipes already download 0.4.0-pilot.2.
+- The kit zip 0.4.0-pilot.1 holds `aeterna_core` 0.4.0-pilot.1; use 0.4.0-pilot.2 or newer.
 - `aeterna_invkit`: turning ESX multicharacter off again leaves the per-character stashes out of reach until it is on.
 - `aeterna_firsthour`: a payment that already waits inside the framework when the player leaves cannot be recalled; paths older
   than `expireDays` stay closed until an admin resets them.
@@ -69,4 +69,8 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
   (`plan.test.mjs`, `run.test.mjs`). Agent: Claude Code - Claude Opus 5.6.
 - 2026-12-26, release: PR #198 into `dev`, promotion PR #199, `tools/release-all.sh --only core` (run 51874716472). A fresh public
   download matches SHA256SUMS, its attestation and the source on `main`; both recipes and both site pages name the new version.
+  Agent: Claude Code - Claude Opus 5.6.
+- 2026-12-26, kit zip 0.4.0-pilot.2: the owner chose to release the zip alone. `tools/kit-zip/compare.mjs` (engineer run
+  20261226-081951-034bb4) compares each released zip with `packages/<name>`. Built from the real releases before the merge, and a
+  changed `.lua` file in `packages/uikit` was refused. The packages are the ones the three cells ran on 2026-12-26.
   Agent: Claude Code - Claude Opus 5.6.
