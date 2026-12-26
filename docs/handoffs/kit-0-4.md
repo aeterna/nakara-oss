@@ -15,6 +15,7 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
 | `qbox-gta5` | `qbx_core` 1.24.1, 38435 | 41 | 21 | 55 | 7 |
 | `esx-gta5` | ESX release 1.16.4 (reports 1.16.3), 38435 | 41 | 22 | 54 | 7 |
 
+- **`aeterna_core` 0.4.0-pilot.2** (2026-12-26, alone): the fix of PR #193. The table above was run again with it: see the log.
 - Not tested: a real player in any cell, so also `fw_player`, `fw_money_roundtrip` and `reward_give`; `aeterna_gate` and
   `aeterna_pulse` (they need a paired `nakara_tickets`); NUI strict mode in a game client; phone calls with `pma-voice`.
 - `esx-gta5enhanced` waits for an ESX release that runs on Lua 5.5.
@@ -43,6 +44,9 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
 
 ## Known limits
 
+- The kit zip `aeterna-starter-kit@0.4.0-pilot.1` still holds `aeterna_core` 0.4.0-pilot.1. A new kit zip needs every kit
+  package released from one commit. Until then the kit README tells people to replace `aeterna_core` after unpacking; the
+  recipes already download 0.4.0-pilot.2.
 - `aeterna_invkit`: turning ESX multicharacter off again leaves the per-character stashes out of reach until it is on.
 - `aeterna_firsthour`: a payment that already waits inside the framework when the player leaves cannot be recalled; paths older
   than `expireDays` stay closed until an admin resets them.
@@ -58,3 +62,8 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
 - 2026-12-22, follow-up: PR #174 and #176, promotion PR #175. The site shows 0.4 with a support table built from the evidence
   files. `fivem-devkit@0.3.0-pilot.1` (`doctor --target enhanced`) was released from `main` `fa6576f` with
   `tools/release-all.sh --only devkit`; checksum, attestation and the npm package were checked, and npm `latest` stays 0.2.0.
+- 2026-12-26, `aeterna_core` 0.4.0-pilot.2: the owner ordered a release of this package alone. Only PR #193 changed in
+  `packages/core` since 0.4.0-pilot.1. Departed player on FXServer b180 with stub ESX, Qbox and `ox_inventory`: the old version
+  changed cash and items, the new one answers `no_player`. The three cells were run again, because the support table drops every
+  row whose `aeterna_core` differs. A bump of `aeterna_core` also changes the version named in `tools/kit-smoke/test/`
+  (`plan.test.mjs`, `run.test.mjs`). Agent: Claude Code - Claude Opus 5.6.
