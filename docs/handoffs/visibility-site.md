@@ -22,7 +22,7 @@ that every script can be checked before it goes on a server ("ตรวจได
 | Growth W3 | launch posts, monthly log, awesome-fivem | cancelled by the owner 2026-12-18 | — |
 
 | Guard showcase | Nakara Guard leads both home pages and both READMEs; pages `/guard/` and `/en/guard/`; interactive stage (`site/guard.js` controls, `site/guard-scene.js` canvas, `site/guard.css`); animated README diagram (`docs/assets/guard-{en,th}.svg`); packages that were released but not listed are now listed | done 2026-12-23 · live | #187; promotion #188 (`42f5034`, Pages run 51360283175) |
-| Short home page | Home pages cut to about a third: Guard, four tasks, one scan command, support table, four questions. Styles in `site/home.css`. The Trust Architecture lane (`flow.js`) moved to `/safety-scanner/#trust` | merged to `dev`; not live until a promotion to `main` | #194 `75ef17c` |
+| Short home page | Home pages cut to about a third: Guard, four tasks, one scan command, support table, four questions. Styles in `site/home.css`. The Trust Architecture lane (`flow.js`) moved to `/safety-scanner/#trust` | live 2026-12-26 | #194 `75ef17c`, links #195 `351bb8d`, promotion #196 `2a07059` |
 
 Verified live on 2026-11-15: all 6 pages, `/og.png` (1200×630 PNG, Thai text renders) and `/sitemap.xml` return 200;
 the ownership meta is on `/`.
