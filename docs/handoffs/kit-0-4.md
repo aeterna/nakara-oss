@@ -15,7 +15,7 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
 | `qbox-gta5` | `qbx_core` 1.24.1, 38435 | 41 | 21 | 55 | 7 |
 | `esx-gta5` | ESX release 1.16.4 (reports 1.16.3), 38435 | 41 | 22 | 54 | 7 |
 
-- **`aeterna_core` 0.4.0-pilot.2** (2026-12-26, alone): the fix of PR #193. The table above was run again with it: see the log.
+- **`aeterna_core` 0.4.0-pilot.2 released 2026-12-26**, alone, from `main` `238346da`: the fix of PR #193. The table above was run again with it: see the log.
 - Not tested: a real player in any cell, so also `fw_player`, `fw_money_roundtrip` and `reward_give`; `aeterna_gate` and
   `aeterna_pulse` (they need a paired `nakara_tickets`); NUI strict mode in a game client; phone calls with `pma-voice`.
 - `esx-gta5enhanced` waits for an ESX release that runs on Lua 5.5.
@@ -67,3 +67,6 @@ Written by Claude Code - Claude Opus 5.6, 2026-12-22. Decisions: [ADR 0009](../a
   changed cash and items, the new one answers `no_player`. The three cells were run again, because the support table drops every
   row whose `aeterna_core` differs. A bump of `aeterna_core` also changes the version named in `tools/kit-smoke/test/`
   (`plan.test.mjs`, `run.test.mjs`). Agent: Claude Code - Claude Opus 5.6.
+- 2026-12-26, release: PR #198 into `dev`, promotion PR #199, `tools/release-all.sh --only core` (run 51874716472). A fresh public
+  download matches SHA256SUMS, its attestation and the source on `main`; both recipes and both site pages name the new version.
+  Agent: Claude Code - Claude Opus 5.6.
