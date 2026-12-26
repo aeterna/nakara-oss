@@ -11,7 +11,7 @@ body:
         supported framework goes into the next `pilot.N`. **A vulnerability goes through SECURITY.md, never here.**
   - type: input
     id: package
-    attributes: { label: Package and version, placeholder: "aeterna_core 0.4.0-pilot.1" }
+    attributes: { label: Package and version, placeholder: "aeterna_core 0.4.0-pilot.2" }
     validations: { required: true }
   - type: dropdown
     id: impact

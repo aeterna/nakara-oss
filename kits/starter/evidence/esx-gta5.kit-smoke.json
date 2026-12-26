@@ -4,10 +4,10 @@
   "source": "kit-smoke",
   "packages": {
     "aeterna_core": {
-      "version": "0.4.0-pilot.1",
-      "core": "0.4.0-pilot.1",
-      "date": "2026-12-22",
-      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "version": "0.4.0-pilot.2",
+      "core": "0.4.0-pilot.2",
+      "date": "2026-12-26",
+      "commit": "cf2333c8db128bdf04502e823c2bdfb15d84d1aa",
       "fxserver": "38435",
       "framework": {
         "name": "es_extended",
@@ -32,9 +32,9 @@
     },
     "aeterna_uikit": {
       "version": "0.4.0-pilot.1",
-      "core": "0.4.0-pilot.1",
-      "date": "2026-12-22",
-      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "core": "0.4.0-pilot.2",
+      "date": "2026-12-26",
+      "commit": "cf2333c8db128bdf04502e823c2bdfb15d84d1aa",
       "fxserver": "38435",
       "framework": {
         "name": "es_extended",
@@ -75,9 +75,9 @@
     },
     "aeterna_notify": {
       "version": "0.4.0-pilot.1",
-      "core": "0.4.0-pilot.1",
-      "date": "2026-12-22",
-      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "core": "0.4.0-pilot.2",
+      "date": "2026-12-26",
+      "commit": "cf2333c8db128bdf04502e823c2bdfb15d84d1aa",
       "fxserver": "38435",
       "framework": {
         "name": "es_extended",
@@ -122,9 +122,9 @@
     },
     "aeterna_layout": {
       "version": "0.4.0-pilot.1",
-      "core": "0.4.0-pilot.1",
-      "date": "2026-12-22",
-      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "core": "0.4.0-pilot.2",
+      "date": "2026-12-26",
+      "commit": "cf2333c8db128bdf04502e823c2bdfb15d84d1aa",
       "fxserver": "38435",
       "framework": {
         "name": "es_extended",
@@ -165,9 +165,9 @@
     },
     "aeterna_hudkit": {
       "version": "0.4.0-pilot.1",
-      "core": "0.4.0-pilot.1",
-      "date": "2026-12-22",
-      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "core": "0.4.0-pilot.2",
+      "date": "2026-12-26",
+      "commit": "cf2333c8db128bdf04502e823c2bdfb15d84d1aa",
       "fxserver": "38435",
       "framework": {
         "name": "es_extended",
@@ -208,9 +208,9 @@
     },
     "aeterna_phonekit": {
       "version": "0.4.0-pilot.1",
-      "core": "0.4.0-pilot.1",
-      "date": "2026-12-22",
-      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "core": "0.4.0-pilot.2",
+      "date": "2026-12-26",
+      "commit": "cf2333c8db128bdf04502e823c2bdfb15d84d1aa",
       "fxserver": "38435",
       "framework": {
         "name": "es_extended",
@@ -315,9 +315,9 @@
     },
     "aeterna_invkit": {
       "version": "0.4.0-pilot.1",
-      "core": "0.4.0-pilot.1",
-      "date": "2026-12-22",
-      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "core": "0.4.0-pilot.2",
+      "date": "2026-12-26",
+      "commit": "cf2333c8db128bdf04502e823c2bdfb15d84d1aa",
       "fxserver": "38435",
       "framework": {
         "name": "es_extended",
@@ -362,9 +362,9 @@
     },
     "aeterna_radial": {
       "version": "0.4.0-pilot.1",
-      "core": "0.4.0-pilot.1",
-      "date": "2026-12-22",
-      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "core": "0.4.0-pilot.2",
+      "date": "2026-12-26",
+      "commit": "cf2333c8db128bdf04502e823c2bdfb15d84d1aa",
       "fxserver": "38435",
       "framework": {
         "name": "es_extended",
@@ -397,9 +397,9 @@
     },
     "aeterna_phonecall": {
       "version": "0.4.0-pilot.1",
-      "core": "0.4.0-pilot.1",
-      "date": "2026-12-22",
-      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "core": "0.4.0-pilot.2",
+      "date": "2026-12-26",
+      "commit": "cf2333c8db128bdf04502e823c2bdfb15d84d1aa",
       "fxserver": "38435",
       "framework": {
         "name": "es_extended",
@@ -444,9 +444,9 @@
     },
     "aeterna_camera": {
       "version": "0.4.0-pilot.1",
-      "core": "0.4.0-pilot.1",
-      "date": "2026-12-22",
-      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "core": "0.4.0-pilot.2",
+      "date": "2026-12-26",
+      "commit": "cf2333c8db128bdf04502e823c2bdfb15d84d1aa",
       "fxserver": "38435",
       "framework": {
         "name": "es_extended",
@@ -483,9 +483,9 @@
     },
     "aeterna_loading": {
       "version": "0.4.0-pilot.1",
-      "core": "0.4.0-pilot.1",
-      "date": "2026-12-22",
-      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "core": "0.4.0-pilot.2",
+      "date": "2026-12-26",
+      "commit": "cf2333c8db128bdf04502e823c2bdfb15d84d1aa",
       "fxserver": "38435",
       "framework": {
         "name": "es_extended",
@@ -510,9 +510,9 @@
     },
     "aeterna_firsthour": {
       "version": "0.2.0-pilot.1",
-      "core": "0.4.0-pilot.1",
-      "date": "2026-12-22",
-      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "core": "0.4.0-pilot.2",
+      "date": "2026-12-26",
+      "commit": "cf2333c8db128bdf04502e823c2bdfb15d84d1aa",
       "fxserver": "38435",
       "framework": {
         "name": "es_extended",
@@ -541,9 +541,9 @@
     },
     "aeterna_guard": {
       "version": "0.2.1",
-      "core": "0.4.0-pilot.1",
-      "date": "2026-12-22",
-      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "core": "0.4.0-pilot.2",
+      "date": "2026-12-26",
+      "commit": "cf2333c8db128bdf04502e823c2bdfb15d84d1aa",
       "fxserver": "38435",
       "framework": {
         "name": "es_extended",
@@ -568,9 +568,9 @@
     },
     "aeterna_testkit": {
       "version": "0.4.0-pilot.1",
-      "core": "0.4.0-pilot.1",
-      "date": "2026-12-22",
-      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "core": "0.4.0-pilot.2",
+      "date": "2026-12-26",
+      "commit": "cf2333c8db128bdf04502e823c2bdfb15d84d1aa",
       "fxserver": "38435",
       "framework": {
         "name": "es_extended",
@@ -603,9 +603,9 @@
     },
     "aeterna_thai": {
       "version": "0.1.0-pilot.2",
-      "core": "0.4.0-pilot.1",
-      "date": "2026-12-22",
-      "commit": "a6ac6fd4bb8cdff2a872e7a7a4f281f560659fd1",
+      "core": "0.4.0-pilot.2",
+      "date": "2026-12-26",
+      "commit": "cf2333c8db128bdf04502e823c2bdfb15d84d1aa",
       "fxserver": "38435",
       "framework": {
         "name": "es_extended",
