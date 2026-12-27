@@ -325,7 +325,8 @@ footer{margin-top:112px;border-top:1px solid var(--line);padding-block:28px 40px
 #support-ask [data-ask-link]{margin-bottom:20px}
 #support-ask .ask-actions{display:flex;flex-wrap:wrap;gap:10px}
 #support-ask .btn{border:0;cursor:pointer;font-family:inherit;justify-content:center}
-#support-ask .btn-s{border:1px solid var(--line2)}
+#support-ask .btn-s{border:1px solid var(--line2);background:transparent;color:var(--text)}
+#support-ask .btn-s:hover{background:var(--raised)}
 @media (max-width:480px){
   #support-ask{padding:20px 16px}
   #support-ask .ask-actions{flex-direction:column}
