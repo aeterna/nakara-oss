@@ -14,7 +14,8 @@ const AUTH = `${API}/${IDENT}/auth?returnUrl=${encodeURIComponent(`${PAGE}?suppo
 const PACKAGES = `https://headless.tebex.io/api/baskets/${IDENT}/packages`;
 const LOGIN_KEY = `${KEY}:login`, DONE_KEY = `${KEY}:done`;
 const LOGIN = 'https://example.test/discord/start';
-const MSG_ROLE = 'role {name}', MSG_CANCEL = 'cancel', MSG_LOGIN_FAIL = 'login fail';
+const MSG_ROLE = 'role {name}', MSG_CANCEL = 'cancel', MSG_LOGIN_FAIL = 'login fail', MSG_LOST = 'lost pack';
+const PAGE_IDS = ['nakara-oss-th', 'nakara-oss-en'];
 const N = 'A'.repeat(43), OTHER_N = 'B'.repeat(43);
 const CLAIM = `s1.${'1'.repeat(16)}.${'2'.repeat(10)}.${'C'.repeat(43)}`;
 const hashOf = (params) => '#' + new URLSearchParams(params).toString();
@@ -29,6 +30,7 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
 const res = (body, status = 200) => Promise.resolve({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) });
 const disabledOf = (s) => s.buttons.map((button) => button.disabled), methods = (s) => s.log.fetch.map((call) => call.options.method);
 function setup({ store = new Map(), search = '', hash = '', open = true, login = LOGIN, fetch: fetchImpl, throwOnSet = false,
+  page = 'nakara-oss-th', pathname = '/support/', crypto: cryptoImpl = globalThis.crypto,
   setTimeout: setTimeoutImpl = setTimeout, clearTimeout: clearTimeoutImpl = clearTimeout } = {}) {
   const log = { fetch: [], assign: [], replace: [], replaceState: [], store: [], listeners: [] };
   const closed = { hidden: false };
@@ -49,8 +51,18 @@ function setup({ store = new Map(), search = '', hash = '', open = true, login =
     addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
     click() { if (this.disabled) return; for (const fn of this.listeners.click || []) fn({}); },
   }));
-  const listing = { hidden: true }, link = { hidden: true };
-  const listingName = { value: '' }, listingLink = { value: '' };
+  const listing = { hidden: true }, link = { hidden: true }, linkError = { hidden: true };
+  const makeInput = () => {
+    const inputAttrs = {};
+    return { value: '', listeners: {}, focused: 0,
+      addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
+      dispatch(type) { for (const fn of this.listeners[type] || []) fn({}); },
+      setAttribute(name, value) { inputAttrs[name] = String(value); },
+      getAttribute(name) { return name in inputAttrs ? inputAttrs[name] : null; },
+      removeAttribute(name) { delete inputAttrs[name]; },
+      focus() { this.focused += 1; } };
+  };
+  const listingName = makeInput(), listingLink = makeInput();
   const askButton = () => ({
     listeners: {},
     addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
@@ -62,21 +74,21 @@ function setup({ store = new Map(), search = '', hash = '', open = true, login =
     close() { this.open = false; },
     addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
     querySelector(sel) {
-      return { '[data-ask-listing]': listing, '[data-ask-link]': link, '[name="listing-name"]': listingName,
-        '[name="listing-link"]': listingLink, '[data-ask-role]': role, '[data-ask-pay]': pay,
-        '[data-ask-close]': close }[sel] || null;
+      return { '[data-ask-listing]': listing, '[data-ask-link]': link, '[data-ask-link-error]': linkError,
+        '[name="listing-name"]': listingName, '[name="listing-link"]': listingLink,
+        '[data-ask-role]': role, '[data-ask-pay]': pay, '[data-ask-close]': close }[sel] || null;
     } };
   const attrs = { 'data-support-open': String(open), 'data-token': TOKEN, 'data-source': 'nakara-oss',
     'data-msg-wait': WAIT, 'data-msg-fail': FAIL, 'data-login': login,
-    'data-page': 'nakara-oss-th', 'data-msg-role': MSG_ROLE, 'data-msg-cancel': MSG_CANCEL,
-    'data-msg-login-fail': MSG_LOGIN_FAIL };
+    'data-page': page, 'data-msg-role': MSG_ROLE, 'data-msg-cancel': MSG_CANCEL,
+    'data-msg-login-fail': MSG_LOGIN_FAIL, 'data-msg-lost': MSG_LOST };
   const main = { getAttribute(name) { return name in attrs ? attrs[name] : null; },
     querySelector(sel) { return sel === '[data-support-closed]' ? closed : null; },
     querySelectorAll(sel) { return sel === 'button[data-pack]' ? buttons : []; } };
   const listeners = {};
   const sandbox = {
     document: { getElementById(id) { return { support: main, 'support-status': status, 'support-done': done, 'support-ask': dialog }[id] || null; } },
-    location: { origin: 'https://aeterna.github.io', pathname: '/support/', search, hash, assign(url) { log.assign.push(url); }, replace(url) { log.replace.push(url); } },
+    location: { origin: 'https://aeterna.github.io', pathname, search, hash, assign(url) { log.assign.push(url); }, replace(url) { log.replace.push(url); } },
     history: { replaceState(state, title, url) { log.replaceState.push(url); } },
     sessionStorage: {
       getItem(k) { log.store.push(['get', k]); return store.has(k) ? store.get(k) : null; },
@@ -84,12 +96,12 @@ function setup({ store = new Map(), search = '', hash = '', open = true, login =
       removeItem(k) { log.store.push(['remove', k]); store.delete(k); },
     },
     fetch(url, options) { log.fetch.push({ url, options }); return fetchImpl(url, options); },
-    URL, URLSearchParams, AbortController, crypto: globalThis.crypto, setTimeout: setTimeoutImpl, clearTimeout: clearTimeoutImpl,
+    URL, URLSearchParams, AbortController, crypto: cryptoImpl, setTimeout: setTimeoutImpl, clearTimeout: clearTimeoutImpl,
     addEventListener(type, fn) { log.listeners.push(type); (listeners[type] ||= []).push(fn); },
     console: { log() {}, warn() {}, error() {} },
   };
   vm.runInNewContext(SCRIPT, sandbox);
-  return { closed, status, done, doneRole, donePlain, doneName, buttons, log, store, dialog, listing, link,
+  return { closed, status, done, doneRole, donePlain, doneName, buttons, log, store, dialog, listing, link, linkError,
     listingName, listingLink, role, pay, close,
     dispatch(type, event) { for (const fn of listeners[type] || []) fn(event); } };
 }
@@ -152,6 +164,21 @@ test('?support=return without a stored basket shows the failure text', () => {
   const s = setup({ search: '?support=return' });
   assert.deepEqual([s.log.replaceState, s.status.textContent, disabledOf(s), s.log.fetch.length, s.status.scrolls], [[PAGE], FAIL, [false, false, false], 0, [{ block: 'center' }]]);
 });
+test('support and index.html paths share the page URL and storage keys', async () => {
+  const payUrl = 'https://checkout.tebex.io/pay/index';
+  for (const [base, pathname] of [['/support/', '/support/index.html'], ['/en/support/', '/en/support/index.html']]) {
+    const key = `aeterna-support:${base}`, page = `https://aeterna.github.io${base}`;
+    const store = new Map([[key, JSON.stringify({ ident: IDENT, pack: '7915513' })]]);
+    const back = setup({ store, pathname, search: '?support=return', fetch: checkoutFetch(payUrl) });
+    await flush();
+    assert.deepEqual([back.log.replaceState, back.log.replace, store.size], [[page], [payUrl], 0], pathname);
+    const loginPage = setup({ pathname, page: 'nakara-oss-en' });
+    loginPage.buttons[0].click();
+    loginPage.role.click();
+    const stored = JSON.parse(loginPage.store.get(`${key}:login`));
+    assert.deepEqual([loginPage.log.assign, loginPage.log.fetch.length], [[`${LOGIN}?page=nakara-oss-en&n=${stored.n}`], 0], pathname);
+  }
+});
 test('empty auth array goes straight to the basket', async () => {
   const payUrl = 'https://checkout.tebex.io/pay/empty';
   const s = setup({
@@ -181,7 +208,7 @@ test('a foreign package in the basket fails', async () => {
   assert.deepEqual([s.log.replace.length, s.log.fetch.some((call) => call.url.endsWith('/packages')), s.store.size], [0, false, 0]);
 });
 test('unsafe redirects fail', async () => {
-  for (const target of ['http://checkout.tebex.io/x', 'https://evil.example/x', 'https://tebex.io.evil.example/x']) {
+  for (const target of ['http://checkout.tebex.io/x', 'https://evil.example/x', 'https://tebex.io.evil.example/x', 'https://eviltebex.io/x']) {
     const s = setup({
       fetch(url, options) {
         if (url === API && options.method === 'POST') return res({ data: { ident: IDENT } });
@@ -209,6 +236,13 @@ test('pageshow from cache re-enables buttons and clears the status', async () =>
   assert.deepEqual([disabledOf(s), s.status.textContent], [[false, false, false], '']);
   assert.equal('hidden' in s.status, false);
 });
+test('pageshow from cache while a request is pending re-enables the buttons', () => {
+  const s = setup({ setTimeout: () => 1, clearTimeout() {}, fetch: () => new Promise(() => {}) });
+  buyAndPay(s, 0);
+  assert.deepEqual([disabledOf(s), s.status.textContent], [[true, true, true], WAIT]);
+  s.dispatch('pageshow', { persisted: true });
+  assert.deepEqual([disabledOf(s), s.status.textContent], [[false, false, false], '']);
+});
 test('?support=done works when the shop is closed and when it is open', () => {
   for (const open of [false, true]) {
     const store = new Map([[KEY, JSON.stringify({ ident: IDENT, pack: '7915513' })]]);
@@ -223,7 +257,7 @@ test('?support=done works when the shop is closed and when it is open', () => {
   }
 });
 test('bad checkout links at the last step fail', async () => {
-  for (const target of ['http://checkout.tebex.io/x', 'https://evil.example/x']) {
+  for (const target of ['http://checkout.tebex.io/x', 'https://evil.example/x', 'https://eviltebex.io/x']) {
     for (const fromPost of [false, true]) {
       const s = setup({
         fetch(url, options) {
@@ -399,12 +433,45 @@ test('a buy click opens the dialog, resets the inputs and makes no request; clos
   }
   assert.deepEqual([s.log.fetch, s.log.store, s.log.assign, s.log.replace], [[], [], [], []]);
 });
-test('just pay sends custom for each pack and drops blank names and http links', async () => {
+test('an invalid server link keeps the dialog open and marks the field with an alert', () => {
+  for (const page of PAGE_IDS) {
+    for (const action of ['role', 'pay']) {
+      const s = setup({ page, fetch: () => { throw new Error('fetch must not run'); } });
+      s.buttons[2].click();
+      s.listingName.value = 'Ada';
+      s.listingLink.value = 'http://example.test/server';
+      s[action].click();
+      assert.deepEqual([s.dialog.open, s.linkError.hidden, s.listingLink.getAttribute('aria-invalid'),
+        s.listingLink.getAttribute('aria-describedby'), s.listingLink.focused], [true, false, 'true', 'listing-link-error', 1], `${page} ${action}`);
+      assert.deepEqual([s.log.fetch, s.log.assign, s.log.replace, s.store.has(LOGIN_KEY), s.status.textContent],
+        [[], [], [], false, ''], `${page} ${action}`);
+    }
+  }
+});
+test('typing in the link field or reopening the dialog clears the link error', () => {
+  const s = setup({ fetch: () => { throw new Error('fetch must not run'); } });
+  s.buttons[2].click();
+  s.listingLink.value = 'not a link';
+  s.pay.click();
+  assert.equal(s.linkError.hidden, false);
+  s.listingLink.value = 'https://example.test/server';
+  s.listingLink.dispatch('input');
+  assert.deepEqual([s.linkError.hidden, s.listingLink.getAttribute('aria-invalid'), s.listingLink.getAttribute('aria-describedby')],
+    [true, null, null]);
+  s.listingLink.value = 'ftp://example.test/server';
+  s.pay.click();
+  assert.equal(s.linkError.hidden, false);
+  s.close.click();
+  s.buttons[2].click();
+  assert.deepEqual([s.linkError.hidden, s.listingLink.getAttribute('aria-invalid'), s.listingLink.getAttribute('aria-describedby'),
+    s.listingName.value, s.listingLink.value, s.dialog.open], [true, null, null, '', '', true]);
+});
+test('just pay sends custom for each pack and drops blank names and links', async () => {
   const cases = [
     [0, 'Name', 'https://example.test/server', { source: 'nakara-oss' }],
     [1, '  Alice  ', 'https://example.test/server', { source: 'nakara-oss', name: 'Alice' }],
     [2, 'Server', 'https://example.test/server', { source: 'nakara-oss', name: 'Server', link: 'https://example.test/server' }],
-    [2, '   ', 'http://example.test/server', { source: 'nakara-oss' }],
+    [2, '   ', '', { source: 'nakara-oss' }],
   ];
   for (const [index, name, link, custom] of cases) {
     const authUrl = 'https://checkout.tebex.io/auth/1';
@@ -426,18 +493,20 @@ test('just pay sends custom for each pack and drops blank names and http links',
   }
 });
 test('the role button stores a login token and redirects without contacting Tebex', () => {
-  const s = setup({ fetch: () => { throw new Error('fetch must not run'); } });
-  s.buttons[2].click();
-  s.listingName.value = '  Ada  ';
-  s.listingLink.value = 'https://example.test/server';
-  s.role.click();
-  assert.equal(s.dialog.open, false);
-  const stored = JSON.parse(s.store.get(LOGIN_KEY));
-  assert.deepEqual(Object.keys(stored).sort(), ['link', 'n', 'name', 'pack']);
-  assert.match(stored.n, /^[A-Za-z0-9_-]{43}$/);
-  assert.deepEqual([stored.pack, stored.name, stored.link], ['7915515', 'Ada', 'https://example.test/server']);
-  assert.deepEqual(s.log.assign, [`${LOGIN}?page=nakara-oss-th&n=${stored.n}`]);
-  assert.deepEqual([s.log.fetch.length, s.store.has(DONE_KEY)], [0, false]);
+  for (const page of PAGE_IDS) {
+    const s = setup({ page, fetch: () => { throw new Error('fetch must not run'); } });
+    s.buttons[2].click();
+    s.listingName.value = '  Ada  ';
+    s.listingLink.value = 'https://example.test/server';
+    s.role.click();
+    assert.equal(s.dialog.open, false);
+    const stored = JSON.parse(s.store.get(LOGIN_KEY));
+    assert.deepEqual(Object.keys(stored).sort(), ['link', 'n', 'name', 'pack']);
+    assert.match(stored.n, /^[A-Za-z0-9_-]{43}$/);
+    assert.deepEqual([stored.pack, stored.name, stored.link], ['7915515', 'Ada', 'https://example.test/server']);
+    assert.deepEqual(s.log.assign, [`${LOGIN}?page=${page}&n=${stored.n}`], page);
+    assert.deepEqual([s.log.fetch.length, s.store.has(DONE_KEY)], [0, false], page);
+  }
 });
 test('the role button fails without navigating when storage or data-login is bad', () => {
   const rows = [
@@ -476,13 +545,19 @@ test('a matching login fragment sends the claim and stored listing to Tebex', as
   assert.equal(body.complete_url, `${PAGE}?support=done`);
   assert.deepEqual(s.log.assign, [authUrl]);
 });
-test('bad login fragments show the right text or stay silent without a request', () => {
+test('bad login fragments show the right text without a request', () => {
   const rows = [
-    ['wrong n', { n: N }, { support: 'ok', n: OTHER_N, claim: CLAIM, name: 'X' }, '', []],
-    ['no stored entry', null, { support: 'ok', n: N, claim: CLAIM, name: 'X' }, '', []],
+    ['wrong n', { n: N }, { support: 'ok', n: OTHER_N, claim: CLAIM, name: 'X' }, MSG_LOST, [{ block: 'center' }]],
+    ['no stored entry', null, { support: 'ok', n: N, claim: CLAIM, name: 'X' }, MSG_LOST, [{ block: 'center' }]],
     ['malformed claim', { n: N }, { support: 'ok', n: N, claim: 'bad', name: 'X' }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
+    ['claim text before', { n: N }, { support: 'ok', n: N, claim: `x${CLAIM}`, name: 'X' }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
+    ['claim text after', { n: N }, { support: 'ok', n: N, claim: `${CLAIM}x`, name: 'X' }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
     ['cancel', { n: N }, { support: 'cancel', n: N }, MSG_CANCEL, [{ block: 'center' }]],
+    ['cancel wrong n', { n: N }, { support: 'cancel', n: OTHER_N }, MSG_CANCEL, [{ block: 'center' }]],
+    ['cancel without entry', null, { support: 'cancel', n: N }, MSG_CANCEL, [{ block: 'center' }]],
     ['error', { n: N }, { support: 'error', n: N }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
+    ['error wrong n', { n: N }, { support: 'error', n: OTHER_N }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
+    ['error without entry', null, { support: 'error', n: N }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
   ];
   for (const [label, login, fragment, text, scrolls] of rows) {
     const store = new Map();
@@ -491,6 +566,57 @@ test('bad login fragments show the right text or stay silent without a request',
     assert.deepEqual([s.status.textContent, s.status.scrolls, s.log.replaceState, s.log.fetch.length, disabledOf(s), store.has(LOGIN_KEY)],
       [text, scrolls, [PAGE], 0, [false, false, false], false], label);
   }
+});
+test('a stored login entry with an http link drops the link and one with an unknown pack is refused', async () => {
+  const authUrl = 'https://checkout.tebex.io/auth/stored';
+  const store = new Map([[LOGIN_KEY, JSON.stringify({ n: N, pack: '7915515', name: 'Ada', link: 'http://example.test/server' })]]);
+  const s = setup({
+    store,
+    hash: hashOf({ support: 'ok', n: N, claim: CLAIM, name: 'Discord Ada' }),
+    fetch(url, options) {
+      if (url === API && options.method === 'POST') return res({ data: { ident: IDENT } });
+      if (url === AUTH) return res([{ url: authUrl }]);
+      return Promise.reject(new Error(`unexpected ${url}`));
+    },
+  });
+  await flush();
+  assert.deepEqual(JSON.parse(s.log.fetch[0].options.body).custom, { source: 'nakara-oss', claim: CLAIM, name: 'Ada' });
+  assert.deepEqual([s.status.textContent, s.log.assign], [MSG_ROLE.replace('{name}', 'Discord Ada'), [authUrl]]);
+  const unknown = setup({
+    store: new Map([[LOGIN_KEY, JSON.stringify({ n: N, pack: '9999999', name: 'Ada', link: '' })]]),
+    hash: hashOf({ support: 'ok', n: N, claim: CLAIM, name: 'X' }),
+    fetch: () => { throw new Error('fetch must not run'); },
+  });
+  assert.deepEqual([unknown.status.textContent, unknown.log.fetch, disabledOf(unknown), unknown.store.has(LOGIN_KEY)],
+    [MSG_LOST, [], [false, false, false], false]);
+});
+test('role clicks use crypto.getRandomValues and give different n each time', () => {
+  const calls = [];
+  const bytes = Uint8Array.from({ length: 32 }, (_, i) => i * 7 + 3);
+  const cryptoStub = {
+    getRandomValues(out) {
+      calls.push(out.length);
+      for (let i = 0; i < out.length; i++) out[i] = bytes[i];
+      return out;
+    },
+  };
+  const derived = setup({ crypto: cryptoStub });
+  derived.buttons[0].click();
+  derived.role.click();
+  const n1 = JSON.parse(derived.store.get(LOGIN_KEY)).n;
+  assert.deepEqual(calls, [32]);
+  assert.equal(n1, Buffer.from(bytes).toString('base64url'));
+  const s = setup();
+  s.buttons[0].click();
+  s.role.click();
+  const first = JSON.parse(s.store.get(LOGIN_KEY)).n;
+  s.buttons[0].click();
+  s.role.click();
+  const second = JSON.parse(s.store.get(LOGIN_KEY)).n;
+  assert.notEqual(first, second);
+  assert.match(first, /^[A-Za-z0-9_-]{43}$/);
+  assert.match(second, /^[A-Za-z0-9_-]{43}$/);
+  assert.deepEqual(s.log.assign, [`${LOGIN}?page=nakara-oss-th&n=${first}`, `${LOGIN}?page=nakara-oss-th&n=${second}`]);
 });
 test('a Discord name containing HTML stays plain text and is cut to 60 characters', async () => {
   const raw = `<b onmouseover="x">${'x'.repeat(80)}`;
@@ -508,6 +634,20 @@ test('a Discord name containing HTML stays plain text and is cut to 60 character
   const done = setup({ store, search: '?support=done', fetch: () => { throw new Error('fetch must not run'); } });
   assert.deepEqual([done.doneRole.hidden, done.donePlain.hidden, done.doneName.textContent], [false, true, expected]);
   assert.ok(expected.includes('<b onmouseover=') && expected.length === 60);
+});
+test('a Discord name is cut to 60 code points without splitting characters', async () => {
+  const raw = '😀'.repeat(61), expected = '😀'.repeat(60);
+  const payUrl = 'https://checkout.tebex.io/pay/points';
+  const store = new Map([[LOGIN_KEY, JSON.stringify({ n: N, pack: '7915513', name: '', link: '' })]]);
+  const s = setup({
+    store,
+    hash: hashOf({ support: 'ok', n: N, claim: CLAIM, name: raw }),
+    fetch: checkoutFetch(payUrl),
+  });
+  assert.equal(s.status.textContent, MSG_ROLE.replace('{name}', expected));
+  await flush();
+  assert.deepEqual([store.get(DONE_KEY), s.log.replace], [expected, [payUrl]]);
+  assert.ok(expected.length === 120 && raw.slice(0, 60) !== expected);
 });
 test('the whole role path shows the role name once, then plain on a second done visit', async () => {
   const store = new Map();
@@ -633,5 +773,39 @@ test('both support pages expose the login attributes, dialog fields and messages
     }
     const packButtons = [...html.matchAll(/<button\b[^>]*\bdata-pack="(\d+)"[^>]*>/g)].map((match) => match[0]);
     assert.deepEqual(packButtons.map((tag) => attr(tag, 'data-listing') || ''), ['', 'name', 'server']);
+  }
+});
+test('both support pages include the lost message, link error and role fallback sentence', () => {
+  const meta = [
+    { path: '../../../site/support/index.html',
+      lost: 'เชื่อม Discord แล้ว แต่แท็บนี้ไม่มีแพ็กที่คุณเลือกไว้ เลือกแพ็กอีกครั้ง',
+      error: 'ลิงก์ต้องขึ้นต้นด้วย https://',
+      fallback: 'ถ้ายังไม่ได้ยศ เข้า <a href="https://discord.gg/eZ8CNrGe2b">Discord</a> กดปุ่ม "รับยศ" แล้วใส่เลขรายการในใบเสร็จ',
+      roleHasSpan: false },
+    { path: '../../../site/en/support/index.html',
+      lost: 'Discord is connected, but this tab does not have the pack you chose. Choose a pack again',
+      error: 'The link must start with https://',
+      fallback: 'If the role has not arrived, join our <a href="https://discord.gg/eZ8CNrGe2b">Discord</a>, press the "<span lang="th">รับยศ</span>" (Get role) button and enter the transaction ID from the receipt.',
+      roleHasSpan: true },
+  ];
+  for (const { path, lost, error, fallback, roleHasSpan } of meta) {
+    const html = readFileSync(new URL(path, import.meta.url), 'utf8');
+    const mainTag = /<main\b[^>]*\bid="support"[^>]*>/.exec(html)?.[0];
+    assert.ok(mainTag, 'missing #support');
+    assert.equal(/\bdata-msg-lost="([^"]*)"/.exec(mainTag)?.[1], lost, path);
+    const dialog = /<dialog\b[^>]*\bid="support-ask"[^>]*>[\s\S]*?<\/dialog>/.exec(html)?.[0];
+    assert.ok(dialog, 'missing dialog');
+    const linkInputAt = dialog.indexOf('name="listing-link"');
+    const errorTag = /<p\b[^>]*\bid="listing-link-error"[^>]*>([\s\S]*?)<\/p>/.exec(dialog);
+    assert.ok(errorTag, 'missing link error');
+    assert.ok(linkInputAt !== -1 && dialog.indexOf('id="listing-link-error"') > linkInputAt, 'link error below input');
+    assert.match(errorTag[0], /\bdata-ask-link-error\b/);
+    assert.match(errorTag[0], /\brole="alert"/);
+    assert.match(errorTag[0], /\bhidden\b/);
+    assert.equal(errorTag[1], error);
+    const roleP = /<p\b[^>]*\bdata-done-role[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1];
+    assert.ok(roleP, 'missing done role paragraph');
+    assert.ok(roleP.endsWith(fallback), roleP);
+    assert.equal(roleP.includes('<span lang="th">รับยศ</span>'), roleHasSpan);
   }
 });

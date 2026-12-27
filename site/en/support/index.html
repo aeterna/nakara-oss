@@ -28,14 +28,14 @@
   </div>
   <div class="progress" aria-hidden="true"></div>
 </header>
-<main class="wrap article" id="support" data-support-open="true" data-token="13ddo-d6f811566c9a23d9f11ac9f647987251e4cb3a82" data-source="nakara-oss" data-login="https://works-bot-edge-318165068499.us-central1.run.app/support/discord/start" data-page="nakara-oss-en" data-msg-wait="Taking you to Tebex" data-msg-fail="We could not open Tebex. You have not been charged. Please try again." data-msg-role="The role goes to {name}. Taking you to Tebex" data-msg-cancel="Discord is not connected. Choose a pack to try again, or just pay" data-msg-login-fail="We could not connect Discord. You have not been charged. Try again, or just pay">
+<main class="wrap article" id="support" data-support-open="true" data-token="13ddo-d6f811566c9a23d9f11ac9f647987251e4cb3a82" data-source="nakara-oss" data-login="https://works-bot-edge-318165068499.us-central1.run.app/support/discord/start" data-page="nakara-oss-en" data-msg-wait="Taking you to Tebex" data-msg-fail="We could not open Tebex. You have not been charged. Please try again." data-msg-role="The role goes to {name}. Taking you to Tebex" data-msg-cancel="Discord is not connected. Choose a pack to try again, or just pay" data-msg-login-fail="We could not connect Discord. You have not been charged. Try again, or just pay" data-msg-lost="Discord is connected, but this tab does not have the pack you chose. Choose a pack again">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a> <span aria-hidden="true">›</span> <span>Support</span></nav>
   <h1>Support Nakara OSS</h1>
   <p class="lede">Nakara OSS is free, with every feature included. The packs below support the people who make it. They are not a licence.</p>
   <p class="callout" data-support-closed hidden>Not on sale yet. You can read about the packs, but you cannot buy one yet.</p>
   <p id="support-status" role="status" aria-live="polite"></p>
   <div id="support-done" hidden tabindex="-1">
-    <p data-done-role hidden>You are back from Tebex. If the payment went through, the bot gives <strong data-done-name></strong> the role in Discord within a few minutes.</p>
+    <p data-done-role hidden>You are back from Tebex. If the payment went through, the bot gives <strong data-done-name></strong> the role in Discord within a few minutes. If the role has not arrived, join our <a href="https://discord.gg/eZ8CNrGe2b">Discord</a>, press the "<span lang="th">รับยศ</span>" (Get role) button and enter the transaction ID from the receipt.</p>
     <p data-done-plain>You are back from Tebex. Thank you for your support. If you want the role later, join our <a href="https://discord.gg/eZ8CNrGe2b">Discord</a>, press the "<span lang="th">รับยศ</span>" (Get role) button and enter the transaction ID from the receipt.</p>
   </div>
   <div class="prose">
@@ -80,6 +80,7 @@
     <div data-ask-link hidden>
       <label for="support-listing-link">Server link (optional)</label>
       <input id="support-listing-link" name="listing-link" type="url" maxlength="200" placeholder="https://">
+      <p id="listing-link-error" data-ask-link-error role="alert" hidden>The link must start with https://</p>
     </div>
     <div class="ask-actions">
       <button type="button" class="btn btn-p" data-ask-role>Get the role with Discord</button>

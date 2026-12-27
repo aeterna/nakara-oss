@@ -319,6 +319,8 @@ footer{margin-top:112px;border-top:1px solid var(--line);padding-block:28px 40px
 #support-ask label{display:block;margin:0 0 6px;font-size:13px;color:var(--text2)}
 #support-ask input{display:block;width:100%;height:44px;padding:0 12px;border:1px solid var(--line2);border-radius:10px;background:var(--raised);color:var(--text);font:inherit}
 #support-ask input::placeholder{color:var(--muted)}
+#support-ask input[aria-invalid="true"]{border-color:var(--bad)}
+#support-ask [data-ask-link-error]{margin:0;color:var(--bad);font-size:13px}
 #support-ask [data-ask-listing],#support-ask [data-ask-link]{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
 #support-ask [data-ask-link]{margin-bottom:20px}
 #support-ask .ask-actions{display:flex;flex-wrap:wrap;gap:10px}
