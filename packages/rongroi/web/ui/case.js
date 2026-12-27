@@ -80,11 +80,13 @@
         if (isObject(source.case)) source = source.case;
         var caseId = member(source, 'caseId');
         if (caseId === null) caseId = envelopeCaseId;
+        var state = typeof source.state === 'string' ? source.state : 'unknown';
         return {
             screen: 'case',
             built: true,
             caseId: caseId,
-            state: typeof source.state === 'string' ? source.state : 'unknown',
+            state: state,
+            showGameScope: state === 'received',
             origin: typeof source.origin === 'string' ? source.origin : 'connect',
             fixedLineKey: typeof source.fixedLineKey === 'string' ? source.fixedLineKey : 'rongroi.case.fixedLine',
             facts: factsOf(source),
@@ -223,6 +225,20 @@
         return table;
     }
 
+    function gameScopeNote(strings) {
+        var note = el('div', 'game-scope');
+        note.setAttribute('role', 'note');
+        note.appendChild(el('p', 'game-scope-title', strings.gameScopeTitle || 'Game files: FiveM only'));
+        note.appendChild(el('p', 'game-scope-body',
+            strings.gameScopeBody || 'Other games were not checked, so "Not found" does not cover them.'));
+        var more = el('details', 'game-scope-more');
+        more.appendChild(el('summary', '', strings.gameScopeMore || 'SixM and GTA VI'));
+        more.appendChild(el('p', 'game-scope-more-text',
+            strings.gameScopeMoreText || 'SixM and GTA VI are in our lab, for study only. This version does not read their files. We are waiting for the official GTA VI on PC.'));
+        note.appendChild(more);
+        return note;
+    }
+
     function render(root, data, strings) {
         var model = viewModel(data);
         var t = strings || {};
@@ -231,6 +247,7 @@
         var stateLine = el('p', 'case-state');
         setText(stateLine, (t.stateLabel || 'State') + ': ' + caseState(model, t));
         root.appendChild(stateLine);
+        if (model.showGameScope) root.appendChild(gameScopeNote(t));
 
         var hashSection = el('section', 'case-hash');
         var hash = el('div', 'visual-hash' + (model.visualHash.grouped ? '' : ' is-empty'),

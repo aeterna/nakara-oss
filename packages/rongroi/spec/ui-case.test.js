@@ -268,6 +268,78 @@ test('the case list row truncates by code point so an emoji is never split', () 
     );
 });
 
+test('the game scope note words exist exactly in both languages', () => {
+    assert.deepEqual(
+        [
+            caseStrings.th.gameScopeTitle, caseStrings.th.gameScopeBody,
+            caseStrings.th.gameScopeMore, caseStrings.th.gameScopeMoreText,
+        ],
+        [
+            'ไฟล์เกม: ตรวจเฉพาะ FiveM',
+            'เกมอื่นยังไม่ได้ตรวจ "ไม่พบ" จึงไม่รวมเกมอื่น',
+            'SixM และ GTA VI',
+            'SixM และ GTA VI อยู่ในห้องทดลองเพื่อการศึกษาเท่านั้น รุ่นนี้ไม่อ่านไฟล์ของเกมเหล่านั้น เรารอ GTA VI บน PC อย่างเป็นทางการ',
+        ],
+    );
+    assert.deepEqual(
+        [
+            caseStrings.en.gameScopeTitle, caseStrings.en.gameScopeBody,
+            caseStrings.en.gameScopeMore, caseStrings.en.gameScopeMoreText,
+        ],
+        [
+            'Game files: FiveM only',
+            'Other games were not checked, so "Not found" does not cover them.',
+            'SixM and GTA VI',
+            'SixM and GTA VI are in our lab, for study only. This version does not read their files. We are waiting for the official GTA VI on PC.',
+        ],
+    );
+});
+
+test('the game scope note is shown only when the report was received', () => {
+    assert.equal(caseScreen.viewModel({ ...fixture(), state: 'received' }).showGameScope, true);
+    for (const state of ['opened', 'expired', 'declined']) {
+        assert.equal(caseScreen.viewModel({ ...fixture(), state }).showGameScope, false, state);
+    }
+});
+
+test('the game scope note stands before the hash box and the findings', () => {
+    const root = renderScreen(caseScreen, fixture(), caseStrings.en);
+    const nodes = [];
+    walk(root, (node) => nodes.push(node));
+    const indexOfClass = (className) => nodes.findIndex(
+        (node) => typeof node.className === 'string' && node.className.split(' ').includes(className),
+    );
+    const note = nodes[indexOfClass('game-scope')];
+    const noteIndex = indexOfClass('game-scope');
+    const hashIndex = indexOfClass('case-hash');
+    const findingsIndex = nodes.findIndex(
+        (node) => node.tagName === 'section' && node.children.some((child) => child.textContent === 'Findings'),
+    );
+
+    assert.notEqual(noteIndex, -1);
+    assert.equal(note.attributes.role, 'note');
+    assert.notEqual(hashIndex, -1);
+    assert.notEqual(findingsIndex, -1);
+    assert.ok(noteIndex < hashIndex, 'game scope note is before the hash box');
+    assert.ok(noteIndex < findingsIndex, 'game scope note is before the findings');
+    assert.deepEqual(
+        findClass(note, 'game-scope-title').map((node) => node.textContent),
+        ['Game files: FiveM only'],
+    );
+    assert.deepEqual(
+        findClass(note, 'game-scope-body').map((node) => node.textContent),
+        ['Other games were not checked, so "Not found" does not cover them.'],
+    );
+    const details = note.children.find((node) => node.tagName === 'details');
+    assert.ok(details, 'the extra note is a native details element');
+    assert.equal(details.children[0].tagName, 'summary');
+    assert.equal(details.children[0].textContent, 'SixM and GTA VI');
+    assert.equal(
+        details.children[1].textContent,
+        'SixM and GTA VI are in our lab, for study only. This version does not read their files. We are waiting for the official GTA VI on PC.',
+    );
+});
+
 test('the shell accepts exactly the contract screens', () => {
     assert.deepEqual(Object.keys(shell.SCREENS).sort(), [
         'case', 'cases', 'code', 'error', 'policy', 'settings',

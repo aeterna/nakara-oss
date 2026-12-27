@@ -6,6 +6,11 @@ All notable changes to `nakara_rongroi` are documented here. The format follows
 
 ## Unreleased
 
+### Added
+
+- A received case says above the report that only FiveM's game files were checked, so "Not found" is not read as
+  covering another game. A closed note below it says SixM and GTA VI are in our lab, for study only.
+
 ## [0.3.0] - 2026-12-09
 
 Other server resources, such as a runtime anticheat, can now ask for a PC check (README, "Bridge for other server resources"). The
