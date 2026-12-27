@@ -6,6 +6,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { download, explain } from './download.mjs';
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PINS = join(HERE, 'pins.json');
 const CACHE = join(HERE, '.cache');
@@ -36,15 +38,15 @@ for (const pin of pins) {
 
   let body;
   try {
-    const res = await fetch(url);
+    const res = await download(url);
     if (pin.optional === true && res.status === 404) {
       console.warn(`skip (optional, not in ${tag}): ${framework} ${tag} ${path}`);
       continue;
     }
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    body = Buffer.from(await res.arrayBuffer());
+    if (!res.body) throw new Error(`HTTP ${res.status}`);
+    body = res.body;
   } catch (err) {
-    console.error(`fetch failed: ${framework} ${tag} ${path}\n  ${url}\n  ${err.message}`);
+    console.error(`fetch failed: ${framework} ${tag} ${path}\n  ${url}\n  ${explain(err)}`);
     failed = true;
     continue;
   }
