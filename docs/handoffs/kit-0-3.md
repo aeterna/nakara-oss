@@ -243,3 +243,8 @@ until the P0 pull request merges.
   `aeterna_firsthour` 0.1.0-pilot.2; both recipes point to them. Owner: merge, promote `dev` to `main`, then approve
   `release` for `core`, then `firsthour`. Open: the kit zip 0.3.0-pilot.1 still holds the old two packages.
   Agent: Claude Code - Claude Opus 5.6.
+- 2026-12-27 — The CI step that downloads the pinned ESX and Qbox files tries again on a 5xx, a 429 or a network error, at
+  most 4 times per file (PR #212, owner's order; `tools/fw-upstream/download.mjs`). One HTTP 503 had failed the `lua (busted)`
+  job twice that day. If the step is still red after its tries, GitHub is down: rerun the job later, do not change the pins.
+  A new test folder under `tools/` must be added to `ci.yml` by name as well as to `test:tools`, or CI does not run it.
+  Not seen yet: a real 503 since the change. Agent: Claude Code - Claude Opus 5.6.
