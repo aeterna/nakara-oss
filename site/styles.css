@@ -338,7 +338,7 @@ footer{margin-top:112px;border-top:1px solid var(--line);padding-block:28px 40px
 .sup-btn{position:relative;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px 0 11px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;transform:translate(var(--dx,0),var(--dy,0));transition:transform .25s var(--ease),background-color .15s var(--ease)}
 .sup-btn:hover{background:#f0b47d}.sup-btn:active{transform:translate(var(--dx,0),var(--dy,0)) scale(.96)}
 .sup-btn[aria-current]{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.sup-btn::before,.btn[data-pack]::before{content:"";position:absolute;inset:-4px;border-radius:999px;padding:2px;background:conic-gradient(from var(--beam),transparent 0 62%,rgba(233,166,107,.35) 76%,#ffe3c4 88%,transparent 92%);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:0;pointer-events:none}
+.sup-btn::before,.btn[data-pack]::before{content:"";position:absolute;inset:-4px;border-radius:999px;padding:2px;background:conic-gradient(from var(--beam),transparent 0 62%,rgba(233,166,107,.35) 76%,#ffe3c4 88%,transparent 92%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:0;pointer-events:none}
 .sup-ico{width:22px;height:22px;overflow:visible;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
 .sup-ico .lid{transform-origin:20px 9px;transition:transform .35s var(--ease),opacity .25s var(--ease)}
 .sup-ico .hrt{fill:currentColor;stroke:none;transform-origin:12px 13px;transform:translateY(4px) scale(0);transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
@@ -363,7 +363,7 @@ footer{margin-top:112px;border-top:1px solid var(--line);padding-block:28px 40px
 .tk::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--accent);opacity:0}
 .tk-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-family:var(--f-display);font-size:22px;font-weight:500}
 .tk-head [data-price]{font-variant-numeric:tabular-nums;color:var(--accent)}
-.tk-row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:14px;align-items:center;min-height:60px;border-top:1px dashed var(--line2);color:var(--muted);transition:color .3s var(--ease) calc(var(--n,0)*110ms)}
+.tk-row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:14px;align-items:center;min-height:60px;border-top:1px dashed var(--line2);color:#a1968a;transition:color .3s var(--ease) calc(var(--n,0)*110ms)}
 .tk-head+.tk-row{margin-top:18px}
 .tk-row b{display:block;font-weight:500;font-size:16px;line-height:1.4}.tk-row small{font-size:13px;display:block}
 .tk-row.is-in{color:var(--text)}.tk-row.is-in small{color:var(--text2)}
@@ -393,5 +393,7 @@ footer{margin-top:112px;border-top:1px solid var(--line);padding-block:28px 40px
 @keyframes scan0{0%{opacity:1;top:0}90%{opacity:1}100%{top:100%;opacity:0}}@keyframes scan1{0%{opacity:1;top:0}90%{opacity:1}100%{top:100%;opacity:0}}@keyframes scan2{0%{opacity:1;top:0}90%{opacity:1}100%{top:100%;opacity:0}}
 @media(max-width:1100px){.nav-in{gap:14px}.links{gap:14px}.sup-btn+.nav-btn{font-size:0;gap:0;width:36px;height:36px;padding:0;justify-content:center;flex:none}}
 @media(max-width:900px){.nav-in .sup-btn{margin-left:auto}.nav-in .sup-btn+.nav-btn{margin-left:0}.nav-in{gap:10px}.sup-hero{grid-template-columns:minmax(0,1fr);gap:28px}}
-@media(max-width:359px){.nav-in .sup-btn+.nav-btn{display:none}}
+.nav-in .brand{white-space:nowrap}
+@media(max-width:420px){.nav-in .sup-btn+.nav-btn{display:none}}
+@media(max-width:359px){.nav-in{gap:6px}.nav-in .brand{gap:7px;font-size:14px}.nav-in .sup-btn{padding:0 11px 0 8px;gap:6px}}
 @media(prefers-reduced-motion:reduce){.sup-btn,.sup-ico *,.btn[data-pack],.btn[data-pack] .go,.pack-grid .card,.pack-grid .card::after,.tk,.tk-row,.mk,.mk svg,.gate i{transition:none!important}}

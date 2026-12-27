@@ -83,6 +83,21 @@ test('the ticket names the same packs as the cards and starts on the first', () 
   }
 });
 
+test('each ticket row is something the cards of the ticked packs promise, and no other card does', () => {
+  const words = { 'support/index.html': ['ยศ', 'ชื่อ', 'ลิงก์'], 'en/support/index.html': ['role', 'name', 'link'] };
+  for (const [name, keys] of Object.entries(words)) {
+    const html = read(name);
+    const rows = [...html.matchAll(/<span class="sr">[^<]*<\/span><b>([\s\S]*?)<\/b>/g)].map((m) => m[1].replace(/<[^>]*>/g, ''));
+    const cards = [...html.matchAll(/<article class="card">[\s\S]*?<ul>([\s\S]*?)<\/ul>/g)].map((m) => m[1].replace(/<[^>]*>/g, ''));
+    assert.deepEqual([rows.length, cards.length], [3, 3], name);
+    keys.forEach((key, row) => {
+      assert.ok(rows[row].includes(key), `${name}: row ${row + 1} does not say ${key}`);
+      cards.forEach((card, pack) => assert.equal(card.includes(key), row <= pack, `${name}: pack ${pack + 1}, ${key}`));
+    });
+    assert.match(html, /<div class="tk-tabs" hidden>/, `${name}: without the script the tabs would do nothing`);
+  }
+});
+
 /** A small page: a menu button, three pack cards and the ticket. */
 function page({ reduced = false } = {}) {
   const made = [], timers = [];
@@ -108,9 +123,10 @@ function page({ reduced = false } = {}) {
   const rows = words.map((word) => element({ querySelector: () => word }));
   const roles = [element(), element()], price = element();
   const ticket = element({
-    dataset: { yes: 'in', no: 'out' }, querySelector: () => price,
+    dataset: { yes: 'in', no: 'out' }, querySelector: (selector) => (selector === '.tk-tabs' ? tabBar : price),
     querySelectorAll: (selector) => ({ '.tk-tabs button': tabs, '[data-role]': roles, '.tk-row': rows })[selector],
   });
+  const tabBar = { hidden: true };
   const stage = element(), body = element();
   const document = {
     body, createElement: () => { const node = element({ style: {} }); made.push(node); return node; },
@@ -121,11 +137,12 @@ function page({ reduced = false } = {}) {
   const state = () => ({ on: ticket.dataset.on, role: roles[0].textContent, price: price.textContent,
     rows: rows.filter((row) => row.classes.has('is-in')).length, words: words.map((word) => word.textContent),
     card: cards.findIndex((card) => card.classes.has('is-on')), pressed: tabs.map((tab) => tab.attrs['aria-pressed']) });
-  return { cards, buys, link, tabs, stage, body, made, state, run: () => timers.splice(0).forEach((fn) => fn()) };
+  return { tabBar, cards, buys, link, tabs, stage, body, made, state, run: () => timers.splice(0).forEach((fn) => fn()) };
 }
 
 test('the ticket follows the tab, the pointer and the keyboard', () => {
   const p = page();
+  assert.equal(p.tabBar.hidden, false);
   assert.deepEqual(p.state(), { on: '0', role: 'A', price: '$1', rows: 1, words: ['in', 'out', 'out'], card: 0, pressed: ['true', 'false', 'false'] });
   p.tabs[2].fire('click');
   assert.deepEqual(p.state(), { on: '2', role: 'C', price: '$3', rows: 3, words: ['in', 'in', 'in'], card: 2, pressed: ['false', 'false', 'true'] });
