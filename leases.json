@@ -1,17 +1,4 @@
 {
   "version": 1,
-  "leases": [
-    {
-      "id": "fw-fetch-retry-21d471a4",
-      "repo": "nakara-oss",
-      "lane": "fw-fetch-retry",
-      "host": "mac",
-      "scope": [
-        "tools/fw-upstream/**"
-      ],
-      "plan": "nakara-oss-ci",
-      "acquired": "2026-12-27T13:02:50Z",
-      "expires": "2026-12-27T17:02:50Z"
-    }
-  ]
+  "leases": []
 }
