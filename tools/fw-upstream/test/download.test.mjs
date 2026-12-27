@@ -19,12 +19,12 @@ function run(...answers) {
   const seen = { signals: [], waits: [], lines: [], waiting: false };
   const fetch = async (_url, options) => {
     assert.equal(seen.waiting, false, 'the next try did not wait');
-    assert.ok(seen.signals.length < 10, 'it never gives up');
     seen.signals.push(options?.signal);
     return answers[Math.min(seen.signals.length, answers.length) - 1]();
   };
   const wait = async (ms) => {
     seen.waits.push(ms);
+    assert.ok(seen.waits.length < 10, 'it never gives up');
     seen.waiting = true;
     await new Promise((resolve) => setImmediate(resolve));
     seen.waiting = false;
