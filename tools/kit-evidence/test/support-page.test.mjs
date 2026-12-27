@@ -12,10 +12,23 @@ const WAIT = 'กำลังพาไปหน้า Tebex', FAIL = 'ไปห�
 const API = `https://headless.tebex.io/api/accounts/${TOKEN}/baskets`;
 const AUTH = `${API}/${IDENT}/auth?returnUrl=${encodeURIComponent(`${PAGE}?support=return`)}`;
 const PACKAGES = `https://headless.tebex.io/api/baskets/${IDENT}/packages`;
+const LOGIN_KEY = `${KEY}:login`, DONE_KEY = `${KEY}:done`;
+const LOGIN = 'https://example.test/discord/start';
+const MSG_ROLE = 'role {name}', MSG_CANCEL = 'cancel', MSG_LOGIN_FAIL = 'login fail';
+const N = 'A'.repeat(43), OTHER_N = 'B'.repeat(43);
+const CLAIM = `s1.${'1'.repeat(16)}.${'2'.repeat(10)}.${'C'.repeat(43)}`;
+const hashOf = (params) => '#' + new URLSearchParams(params).toString();
+const checkoutFetch = (checkout = 'https://checkout.tebex.io/pay/test') => (url, options) => {
+  if (url === API && options.method === 'POST') return res({ data: { ident: IDENT } });
+  if (url === AUTH) return res([]);
+  if (url === `${API}/${IDENT}`) return res({ data: { packages: [], links: {} } });
+  if (url === PACKAGES && options.method === 'POST') return res({ data: { links: { checkout } } });
+  return Promise.reject(new Error(`unexpected ${url}`));
+};
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 const res = (body, status = 200) => Promise.resolve({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) });
 const disabledOf = (s) => s.buttons.map((button) => button.disabled), methods = (s) => s.log.fetch.map((call) => call.options.method);
-function setup({ store = new Map(), search = '', open = true, fetch: fetchImpl, throwOnSet = false,
+function setup({ store = new Map(), search = '', hash = '', open = true, login = LOGIN, fetch: fetchImpl, throwOnSet = false,
   setTimeout: setTimeoutImpl = setTimeout, clearTimeout: clearTimeoutImpl = clearTimeout } = {}) {
   const log = { fetch: [], assign: [], replace: [], replaceState: [], store: [], listeners: [] };
   const closed = { hidden: false };
@@ -54,24 +67,24 @@ function setup({ store = new Map(), search = '', open = true, fetch: fetchImpl, 
         '[data-ask-close]': close }[sel] || null;
     } };
   const attrs = { 'data-support-open': String(open), 'data-token': TOKEN, 'data-source': 'nakara-oss',
-    'data-msg-wait': WAIT, 'data-msg-fail': FAIL, 'data-login': 'https://example.test/discord/start',
-    'data-page': 'nakara-oss-th', 'data-msg-role': 'role {name}', 'data-msg-cancel': 'cancel',
-    'data-msg-login-fail': 'login fail' };
+    'data-msg-wait': WAIT, 'data-msg-fail': FAIL, 'data-login': login,
+    'data-page': 'nakara-oss-th', 'data-msg-role': MSG_ROLE, 'data-msg-cancel': MSG_CANCEL,
+    'data-msg-login-fail': MSG_LOGIN_FAIL };
   const main = { getAttribute(name) { return name in attrs ? attrs[name] : null; },
     querySelector(sel) { return sel === '[data-support-closed]' ? closed : null; },
     querySelectorAll(sel) { return sel === 'button[data-pack]' ? buttons : []; } };
   const listeners = {};
   const sandbox = {
     document: { getElementById(id) { return { support: main, 'support-status': status, 'support-done': done, 'support-ask': dialog }[id] || null; } },
-    location: { origin: 'https://aeterna.github.io', pathname: '/support/', search, assign(url) { log.assign.push(url); }, replace(url) { log.replace.push(url); } },
+    location: { origin: 'https://aeterna.github.io', pathname: '/support/', search, hash, assign(url) { log.assign.push(url); }, replace(url) { log.replace.push(url); } },
     history: { replaceState(state, title, url) { log.replaceState.push(url); } },
     sessionStorage: {
       getItem(k) { log.store.push(['get', k]); return store.has(k) ? store.get(k) : null; },
-      setItem(k, v) { log.store.push(['set', k, v]); if (throwOnSet) throw new Error('quota'); store.set(k, String(v)); },
+      setItem(k, v) { log.store.push(['set', k, v]); if (typeof throwOnSet === 'function' ? throwOnSet(k) : throwOnSet) throw new Error('quota'); store.set(k, String(v)); },
       removeItem(k) { log.store.push(['remove', k]); store.delete(k); },
     },
     fetch(url, options) { log.fetch.push({ url, options }); return fetchImpl(url, options); },
-    URL, URLSearchParams, AbortController, setTimeout: setTimeoutImpl, clearTimeout: clearTimeoutImpl,
+    URL, URLSearchParams, AbortController, crypto: globalThis.crypto, setTimeout: setTimeoutImpl, clearTimeout: clearTimeoutImpl,
     addEventListener(type, fn) { log.listeners.push(type); (listeners[type] ||= []).push(fn); },
     console: { log() {}, warn() {}, error() {} },
   };
@@ -369,5 +382,256 @@ test('support pages are listed as a pair in the sitemap', () => {
     for (const [lang, href] of alternate) {
       assert.ok(block.includes(`<xhtml:link rel="alternate" hreflang="${lang}" href="${href}"/>`), `${loc} ${lang}`);
     }
+  }
+});
+test('a buy click opens the dialog, resets the inputs and makes no request; close makes none either', () => {
+  const s = setup({ fetch: () => { throw new Error('fetch must not run'); } });
+  for (let index = 0; index < PACKS.length; index++) {
+    s.listingName.value = 'old name';
+    s.listingLink.value = 'https://old.example/server';
+    s.buttons[index].click();
+    assert.deepEqual([s.dialog.open, s.listingName.value, s.listingLink.value, s.listing.hidden, s.link.hidden],
+      [true, '', '', index === 0, index < 2], `pack ${PACKS[index]}`);
+    s.listingName.value = 'old name';
+    s.listingLink.value = 'https://old.example/server';
+    s.close.click();
+    assert.equal(s.dialog.open, false);
+  }
+  assert.deepEqual([s.log.fetch, s.log.store, s.log.assign, s.log.replace], [[], [], [], []]);
+});
+test('just pay sends custom for each pack and drops blank names and http links', async () => {
+  const cases = [
+    [0, 'Name', 'https://example.test/server', { source: 'nakara-oss' }],
+    [1, '  Alice  ', 'https://example.test/server', { source: 'nakara-oss', name: 'Alice' }],
+    [2, 'Server', 'https://example.test/server', { source: 'nakara-oss', name: 'Server', link: 'https://example.test/server' }],
+    [2, '   ', 'http://example.test/server', { source: 'nakara-oss' }],
+  ];
+  for (const [index, name, link, custom] of cases) {
+    const authUrl = 'https://checkout.tebex.io/auth/1';
+    const s = setup({
+      fetch(url, options) {
+        if (url === API && options.method === 'POST') return res({ data: { ident: IDENT } });
+        if (url === AUTH) return res([{ url: authUrl }]);
+        return Promise.reject(new Error(`unexpected ${url}`));
+      },
+    });
+    s.buttons[index].click();
+    s.listingName.value = name;
+    s.listingLink.value = link;
+    s.pay.click();
+    await flush();
+    assert.deepEqual(JSON.parse(s.log.fetch[0].options.body).custom, custom, `${PACKS[index]} ${name}`);
+    assert.deepEqual([s.log.fetch.length, s.log.assign, s.store.has(LOGIN_KEY), s.store.has(DONE_KEY)],
+      [2, [authUrl], false, false]);
+  }
+});
+test('the role button stores a login token and redirects without contacting Tebex', () => {
+  const s = setup({ fetch: () => { throw new Error('fetch must not run'); } });
+  s.buttons[2].click();
+  s.listingName.value = '  Ada  ';
+  s.listingLink.value = 'https://example.test/server';
+  s.role.click();
+  assert.equal(s.dialog.open, false);
+  const stored = JSON.parse(s.store.get(LOGIN_KEY));
+  assert.deepEqual(Object.keys(stored).sort(), ['link', 'n', 'name', 'pack']);
+  assert.match(stored.n, /^[A-Za-z0-9_-]{43}$/);
+  assert.deepEqual([stored.pack, stored.name, stored.link], ['7915515', 'Ada', 'https://example.test/server']);
+  assert.deepEqual(s.log.assign, [`${LOGIN}?page=nakara-oss-th&n=${stored.n}`]);
+  assert.deepEqual([s.log.fetch.length, s.store.has(DONE_KEY)], [0, false]);
+});
+test('the role button fails without navigating when storage or data-login is bad', () => {
+  const rows = [
+    ['storage', { throwOnSet: true }],
+    ['http login', { login: 'http://example.test/discord/start' }],
+    ['bad login', { login: 'not a url' }],
+  ];
+  for (const [label, options] of rows) {
+    const s = setup({ ...options, fetch: () => { throw new Error('fetch must not run'); } });
+    s.buttons[0].click();
+    s.role.click();
+    assert.deepEqual([s.status.textContent, s.status.scrolls, s.log.assign, s.log.fetch],
+      [MSG_LOGIN_FAIL, [{ block: 'center' }], [], []], label);
+    assert.deepEqual(disabledOf(s), [false, false, false], label);
+    assert.equal(s.store.has(LOGIN_KEY), false, label);
+    assert.equal(s.dialog.open, false, label);
+  }
+});
+test('a matching login fragment sends the claim and stored listing to Tebex', async () => {
+  const authUrl = 'https://checkout.tebex.io/auth/2';
+  const store = new Map([[LOGIN_KEY, JSON.stringify({ n: N, pack: '7915515', name: '  Ada  ', link: 'https://example.test/server' })]]);
+  const s = setup({
+    store,
+    hash: hashOf({ support: 'ok', n: N, claim: CLAIM, name: 'Discord Ada' }),
+    fetch(url, options) {
+      if (url === API && options.method === 'POST') return res({ data: { ident: IDENT } });
+      if (url === AUTH) return res([{ url: authUrl }]);
+      return Promise.reject(new Error(`unexpected ${url}`));
+    },
+  });
+  assert.deepEqual([s.status.textContent, s.log.replaceState], [MSG_ROLE.replace('{name}', 'Discord Ada'), [PAGE]]);
+  assert.equal(store.has(LOGIN_KEY), false);
+  await flush();
+  const body = JSON.parse(s.log.fetch[0].options.body);
+  assert.deepEqual(body.custom, { source: 'nakara-oss', claim: CLAIM, name: 'Ada', link: 'https://example.test/server' });
+  assert.equal(body.complete_url, `${PAGE}?support=done`);
+  assert.deepEqual(s.log.assign, [authUrl]);
+});
+test('bad login fragments show the right text or stay silent without a request', () => {
+  const rows = [
+    ['wrong n', { n: N }, { support: 'ok', n: OTHER_N, claim: CLAIM, name: 'X' }, '', []],
+    ['no stored entry', null, { support: 'ok', n: N, claim: CLAIM, name: 'X' }, '', []],
+    ['malformed claim', { n: N }, { support: 'ok', n: N, claim: 'bad', name: 'X' }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
+    ['cancel', { n: N }, { support: 'cancel', n: N }, MSG_CANCEL, [{ block: 'center' }]],
+    ['error', { n: N }, { support: 'error', n: N }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
+  ];
+  for (const [label, login, fragment, text, scrolls] of rows) {
+    const store = new Map();
+    if (login) store.set(LOGIN_KEY, JSON.stringify({ ...login, pack: '7915515', name: 'Ada', link: '' }));
+    const s = setup({ store, hash: hashOf(fragment), fetch: () => { throw new Error('fetch must not run'); } });
+    assert.deepEqual([s.status.textContent, s.status.scrolls, s.log.replaceState, s.log.fetch.length, disabledOf(s), store.has(LOGIN_KEY)],
+      [text, scrolls, [PAGE], 0, [false, false, false], false], label);
+  }
+});
+test('a Discord name containing HTML stays plain text and is cut to 60 characters', async () => {
+  const raw = `<b onmouseover="x">${'x'.repeat(80)}`;
+  const expected = raw.slice(0, 60);
+  const payUrl = 'https://checkout.tebex.io/pay/html';
+  const store = new Map([[LOGIN_KEY, JSON.stringify({ n: N, pack: '7915513', name: '', link: '' })]]);
+  const s = setup({
+    store,
+    hash: hashOf({ support: 'ok', n: N, claim: CLAIM, name: raw }),
+    fetch: checkoutFetch(payUrl),
+  });
+  assert.equal(s.status.textContent, MSG_ROLE.replace('{name}', expected));
+  await flush();
+  assert.deepEqual([store.get(DONE_KEY), s.log.replace], [expected, [payUrl]]);
+  const done = setup({ store, search: '?support=done', fetch: () => { throw new Error('fetch must not run'); } });
+  assert.deepEqual([done.doneRole.hidden, done.donePlain.hidden, done.doneName.textContent], [false, true, expected]);
+  assert.ok(expected.includes('<b onmouseover=') && expected.length === 60);
+});
+test('the whole role path shows the role name once, then plain on a second done visit', async () => {
+  const store = new Map();
+  const loginPage = setup({ store, fetch: () => { throw new Error('fetch must not run'); } });
+  loginPage.buttons[2].click();
+  loginPage.listingName.value = ' Ada ';
+  loginPage.listingLink.value = 'https://example.test/server';
+  loginPage.role.click();
+  const n = JSON.parse(store.get(LOGIN_KEY)).n;
+  assert.deepEqual([loginPage.log.fetch.length, store.has(LOGIN_KEY)], [0, true]);
+  const authUrl = 'https://checkout.tebex.io/auth/role';
+  const fragmentPage = setup({
+    store,
+    hash: hashOf({ support: 'ok', n, claim: CLAIM, name: 'Discord Ada' }),
+    fetch(url, options) {
+      if (url === API && options.method === 'POST') return res({ data: { ident: IDENT } });
+      if (url === AUTH) return res([{ url: authUrl }]);
+      return Promise.reject(new Error(`unexpected ${url}`));
+    },
+  });
+  await flush();
+  assert.deepEqual([fragmentPage.status.textContent, fragmentPage.log.fetch.map((call) => call.options.method), fragmentPage.log.assign, store.has(LOGIN_KEY)],
+    [MSG_ROLE.replace('{name}', 'Discord Ada'), ['POST', 'GET'], [authUrl], false]);
+  const payUrl = 'https://checkout.tebex.io/pay/role';
+  const returnPage = setup({ store, search: '?support=return', fetch: checkoutFetch(payUrl) });
+  await flush();
+  assert.deepEqual([store.get(DONE_KEY), store.has(KEY), returnPage.log.replace], ['Discord Ada', false, [payUrl]]);
+  const donePage = setup({ store, search: '?support=done', fetch: () => { throw new Error('fetch must not run'); } });
+  assert.deepEqual([donePage.done.hidden, donePage.doneRole.hidden, donePage.donePlain.hidden, donePage.doneName.textContent, store.has(DONE_KEY)],
+    [false, false, true, 'Discord Ada', false]);
+  const secondDone = setup({ store, search: '?support=done', fetch: () => { throw new Error('fetch must not run'); } });
+  assert.deepEqual([secondDone.done.hidden, secondDone.doneRole.hidden, secondDone.donePlain.hidden, store.size],
+    [false, true, false, 0]);
+});
+test('just pay after an unfinished role path ends in the plain done text', async () => {
+  const store = new Map([
+    [KEY, JSON.stringify({ ident: IDENT, pack: '7915513', discord: 'Old Role' })],
+    [DONE_KEY, 'Old Role'],
+  ]);
+  const authUrl = 'https://checkout.tebex.io/auth/old';
+  const payPage = setup({
+    store,
+    fetch(url, options) {
+      if (url === API && options.method === 'POST') return res({ data: { ident: IDENT } });
+      if (url === AUTH) return res([{ url: authUrl }]);
+      return Promise.reject(new Error(`unexpected ${url}`));
+    },
+  });
+  buyAndPay(payPage, 0);
+  await flush();
+  assert.deepEqual([store.has(DONE_KEY), store.get(KEY), payPage.log.assign],
+    [false, JSON.stringify({ ident: IDENT, pack: '7915513' }), [authUrl]]);
+  const payUrl = 'https://checkout.tebex.io/pay/plain';
+  const returnPage = setup({ store, search: '?support=return', fetch: checkoutFetch(payUrl) });
+  await flush();
+  assert.equal(store.has(DONE_KEY), false);
+  const donePage = setup({ store, search: '?support=done', fetch: () => { throw new Error('fetch must not run'); } });
+  assert.deepEqual([donePage.done.hidden, donePage.doneRole.hidden, donePage.donePlain.hidden, donePage.doneName.textContent, store.size],
+    [false, true, false, '', 0]);
+});
+test('a sessionStorage failure while saving the done name does not stop the checkout', async () => {
+  const payUrl = 'https://checkout.tebex.io/pay/storefail';
+  const store = new Map([[LOGIN_KEY, JSON.stringify({ n: N, pack: '7915513', name: '', link: '' })]]);
+  const s = setup({
+    store,
+    hash: hashOf({ support: 'ok', n: N, claim: CLAIM, name: 'Discord Ada' }),
+    throwOnSet: (key) => key === DONE_KEY,
+    fetch(url, options) {
+      if (url === API && options.method === 'POST') return res({ data: { ident: IDENT } });
+      if (url === AUTH) return res([]);
+      if (url === `${API}/${IDENT}`) return res({ data: { packages: [{ id: 7915513 }], links: { checkout: payUrl } } });
+      return Promise.reject(new Error(`unexpected ${url}`));
+    },
+  });
+  await flush();
+  assert.equal(s.log.store.some((call) => call[0] === 'set' && call[1] === DONE_KEY), true);
+  assert.deepEqual([s.log.replace, s.status.textContent, store.has(KEY), store.has(DONE_KEY)],
+    [[payUrl], MSG_ROLE.replace('{name}', 'Discord Ada'), false, false]);
+});
+test('closed shop removes the login fragment and does nothing else', () => {
+  const store = new Map([[LOGIN_KEY, JSON.stringify({ n: N, pack: '7915513', name: '', link: '' })]]);
+  const s = setup({
+    store, open: false, hash: hashOf({ support: 'ok', n: N, claim: CLAIM, name: 'X' }),
+    fetch: () => { throw new Error('fetch must not run'); },
+  });
+  assert.deepEqual([s.log.replaceState, s.status.textContent, s.closed.hidden, disabledOf(s), s.log.fetch.length, s.log.listeners.length, s.log.store.length, store.has(LOGIN_KEY)],
+    [[PAGE], '', false, [true, true, true], 0, 0, 0, true]);
+});
+test('both support pages expose the login attributes, dialog fields and messages', () => {
+  const meta = [
+    {
+      path: '../../../site/support/index.html', page: 'nakara-oss-th',
+      role: 'จะให้ยศกับ {name} กำลังพาไปหน้า Tebex',
+      cancel: 'ยังไม่ได้เชื่อม Discord เลือกแพ็กเพื่อลองใหม่ หรือจ่ายอย่างเดียวก็ได้',
+      loginFail: 'เชื่อม Discord ไม่สำเร็จ ยังไม่มีการเก็บเงิน ลองใหม่ หรือจ่ายอย่างเดียวก็ได้',
+      contact: 'หน้านี้ติดต่อ Tebex เมื่อคุณซื้อ และติดต่อบอทของเรากับ Discord เมื่อคุณเลือกรับยศ',
+    },
+    {
+      path: '../../../site/en/support/index.html', page: 'nakara-oss-en',
+      role: 'The role goes to {name}. Taking you to Tebex',
+      cancel: 'Discord is not connected. Choose a pack to try again, or just pay',
+      loginFail: 'We could not connect Discord. You have not been charged. Try again, or just pay',
+      contact: 'This page contacts Tebex when you buy, and our bot and Discord when you choose the role',
+    },
+  ];
+  for (const { path, page, role, cancel, loginFail, contact } of meta) {
+    const html = readFileSync(new URL(path, import.meta.url), 'utf8');
+    const mainTag = /<main\b[^>]*\bid="support"[^>]*>/.exec(html)?.[0];
+    assert.ok(mainTag, 'missing #support');
+    const attr = (tag, name) => new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1];
+    assert.equal(attr(mainTag, 'data-login'), 'https://works-bot-edge-318165068499.us-central1.run.app/support/discord/start');
+    assert.deepEqual([attr(mainTag, 'data-page'), attr(mainTag, 'data-msg-role'), attr(mainTag, 'data-msg-cancel'), attr(mainTag, 'data-msg-login-fail')],
+      [page, role, cancel, loginFail]);
+    assert.ok(role.includes('{name}'));
+    assert.ok(html.includes(contact), 'contact line');
+    const dialog = /<dialog\b[^>]*\bid="support-ask"[^>]*>[\s\S]*?<\/dialog>/.exec(html)?.[0];
+    assert.ok(dialog, 'missing dialog');
+    for (const marker of ['data-ask-role', 'data-ask-pay', 'data-ask-close', 'data-ask-listing', 'data-ask-link']) {
+      assert.match(dialog, new RegExp(`\\b${marker}\\b`), marker);
+    }
+    for (const field of ['id="support-listing-name"', 'name="listing-name"', 'id="support-listing-link"', 'name="listing-link"']) {
+      assert.ok(dialog.includes(field), field);
+    }
+    const packButtons = [...html.matchAll(/<button\b[^>]*\bdata-pack="(\d+)"[^>]*>/g)].map((match) => match[0]);
+    assert.deepEqual(packButtons.map((tag) => attr(tag, 'data-listing') || ''), ['', 'name', 'server']);
   }
 });

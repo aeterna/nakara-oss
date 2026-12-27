@@ -5,6 +5,7 @@
   var PAGE = location.origin + location.pathname;
   var STORE_KEY = 'aeterna-support:' + location.pathname;
   var LOGIN_KEY = STORE_KEY + ':login';
+  var DONE_KEY = STORE_KEY + ':done';
   var IDENT_RE = /^[a-z0-9]+-[a-f0-9]{40}$/;
   var PACK_RE = /^\d+$/;
   var CLAIM_RE = /^s1\.\d{15,22}\.\d{10}\.[A-Za-z0-9_-]{43}$/;
@@ -18,9 +19,16 @@
   var packs = {};
   buttons.forEach(function (btn) { packs[btn.getAttribute('data-pack')] = true; });
   function clearStore() { try { sessionStorage.removeItem(STORE_KEY); } catch (e) {} }
+  function takeDone() {
+    var value = null;
+    try { value = sessionStorage.getItem(DONE_KEY); } catch (e) {}
+    try { sessionStorage.removeItem(DONE_KEY); } catch (e) {}
+    return typeof value === 'string' ? value : null;
+  }
+  function saveDone(name) { try { sessionStorage.setItem(DONE_KEY, name); } catch (e) {} }
   if (mode === 'done') {
     history.replaceState(null, '', PAGE);
-    var savedDone = loadStore();
+    var doneDiscord = takeDone();
     clearStore();
     if (closed) closed.hidden = true;
     if (done) {
@@ -28,9 +36,6 @@
       var doneRole = done.querySelector('[data-done-role]');
       var donePlain = done.querySelector('[data-done-plain]');
       var doneName = done.querySelector('[data-done-name]');
-      var doneDiscord = savedDone && typeof savedDone.discord === 'string' ? savedDone.discord
-        : savedDone && typeof savedDone.discordName === 'string' ? savedDone.discordName
-        : savedDone && typeof savedDone.name === 'string' ? savedDone.name : null;
       if (doneDiscord !== null) {
         if (doneName) doneName.textContent = doneDiscord;
         if (doneRole) doneRole.hidden = false;
@@ -84,9 +89,12 @@
       return Object.prototype.hasOwnProperty.call(packs, value.pack) ? value : null;
     } catch (e) { return null; }
   }
-  function fail() {
-    showStatus(MSG_FAIL);
+  function showMessage(text) {
+    showStatus(text);
     if (status) status.scrollIntoView({ block: 'center' });
+  }
+  function fail() {
+    showMessage(MSG_FAIL);
     setButtons(false);
     clearStore();
   }
@@ -164,12 +172,12 @@
     var pack = ask.pack;
     closeAsk();
     var base = loginBase();
-    if (!base) { showStatus(MSG_LOGIN_FAIL); return; }
+    if (!base) { showMessage(MSG_LOGIN_FAIL); return; }
     var n;
     try {
       n = randomToken();
       sessionStorage.setItem(LOGIN_KEY, JSON.stringify({ n: n, pack: pack, name: name, link: link }));
-    } catch (e) { showStatus(MSG_LOGIN_FAIL); return; }
+    } catch (e) { showMessage(MSG_LOGIN_FAIL); return; }
     location.assign(base + '?page=' + PAGE_ID + '&n=' + n);
   }
   function request(url, options) {
@@ -202,7 +210,7 @@
     var url = answer && answer.data && answer.data.links && answer.data.links.checkout;
     return typeof url === 'string' && url ? url : '';
   }
-  function finish(ident, pack) {
+  function finish(ident, pack, discord) {
     var encoded = encodeURIComponent(ident);
     var url = API + '/baskets/' + encoded;
     return request(url, { method: 'GET' }).then(function (answer) {
@@ -227,11 +235,13 @@
     }).then(function (checkout) {
       var target = safeRedirect(checkout);
       if (!target) throw new Error('redirect');
+      if (typeof discord === 'string') saveDone(discord);
       clearStore();
       location.replace(target);
     });
   }
   function start(pack, details) {
+    try { sessionStorage.removeItem(DONE_KEY); } catch (e) {}
     if (typeof pack !== 'string' || !PACK_RE.test(pack)) { fail(); return; }
     var extra = details || {};
     var custom = { source: SOURCE };
@@ -258,7 +268,7 @@
       return request(authUrl, { method: 'GET' }).then(function (auth) {
         var list = Array.isArray(auth) ? auth : (auth && Array.isArray(auth.data) ? auth.data : null);
         if (!list) throw new Error('auth');
-        if (list.length === 0) return finish(ident, pack);
+        if (list.length === 0) return finish(ident, pack, extra.discord);
         var target = safeRedirect(list[0] && list[0].url);
         if (!target) throw new Error('redirect');
         location.assign(target);
@@ -272,10 +282,10 @@
     try { sessionStorage.removeItem(LOGIN_KEY); } catch (e) {}
     if (!saved || loginParams.get('n') !== saved.n) return;
     var result = loginParams.get('support') || '';
-    if (result === 'cancel') { showStatus(MSG_CANCEL); return; }
-    if (result !== 'ok') { showStatus(MSG_LOGIN_FAIL); return; }
+    if (result === 'cancel') { showMessage(MSG_CANCEL); return; }
+    if (result !== 'ok') { showMessage(MSG_LOGIN_FAIL); return; }
     var claim = loginParams.get('claim') || '';
-    if (!CLAIM_RE.test(claim)) { showStatus(MSG_LOGIN_FAIL); return; }
+    if (!CLAIM_RE.test(claim)) { showMessage(MSG_LOGIN_FAIL); return; }
     var discord = (loginParams.get('name') || '').slice(0, 60);
     start(saved.pack, {
       claim: claim,
@@ -305,7 +315,7 @@
     setButtons(true);
     showStatus(MSG_WAIT);
     if (status) status.scrollIntoView({ block: 'center' });
-    finish(saved.ident, saved.pack).catch(function () { fail(); });
+    finish(saved.ident, saved.pack, saved.discord).catch(function () { fail(); });
   }
   if (loginParams) processLogin();
   if (mode === 'return') onReturn();
