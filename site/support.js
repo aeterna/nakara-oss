@@ -306,9 +306,9 @@
 
   function processLogin() {
     if (!loginParams) return;
+    var result = loginParams.get('support') || '';
     var saved = loadLogin();
     try { sessionStorage.removeItem(LOGIN_KEY); } catch (e) {}
-    var result = loginParams.get('support') || '';
     if (result === 'cancel') { showMessage(MSG_CANCEL); return; }
     if (result !== 'ok') { showMessage(MSG_LOGIN_FAIL); return; }
     if (!saved || loginParams.get('n') !== saved.n) { showMessage(MSG_LOST); return; }

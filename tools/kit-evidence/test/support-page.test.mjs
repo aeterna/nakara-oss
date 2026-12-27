@@ -552,12 +552,12 @@ test('bad login fragments show the right text without a request', () => {
     ['malformed claim', { n: N }, { support: 'ok', n: N, claim: 'bad', name: 'X' }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
     ['claim text before', { n: N }, { support: 'ok', n: N, claim: `x${CLAIM}`, name: 'X' }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
     ['claim text after', { n: N }, { support: 'ok', n: N, claim: `${CLAIM}x`, name: 'X' }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
-    ['cancel', { n: N }, { support: 'cancel', n: N }, MSG_CANCEL, [{ block: 'center' }]],
-    ['cancel wrong n', { n: N }, { support: 'cancel', n: OTHER_N }, MSG_CANCEL, [{ block: 'center' }]],
-    ['cancel without entry', null, { support: 'cancel', n: N }, MSG_CANCEL, [{ block: 'center' }]],
-    ['error', { n: N }, { support: 'error', n: N }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
-    ['error wrong n', { n: N }, { support: 'error', n: OTHER_N }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
-    ['error without entry', null, { support: 'error', n: N }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
+    ['cancel matching n', { n: N }, { support: 'cancel', n: N }, MSG_CANCEL, [{ block: 'center' }]],
+    ['cancel with another n', { n: N }, { support: 'cancel', n: OTHER_N }, MSG_CANCEL, [{ block: 'center' }]],
+    ['cancel with no entry', null, { support: 'cancel', n: N }, MSG_CANCEL, [{ block: 'center' }]],
+    ['error matching n', { n: N }, { support: 'error', n: N }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
+    ['error with another n', { n: N }, { support: 'error', n: OTHER_N }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
+    ['error with no entry', null, { support: 'error', n: N }, MSG_LOGIN_FAIL, [{ block: 'center' }]],
   ];
   for (const [label, login, fragment, text, scrolls] of rows) {
     const store = new Map();
