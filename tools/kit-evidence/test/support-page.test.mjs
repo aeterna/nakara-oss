@@ -297,12 +297,15 @@ test('support pages place the status and done nodes before the packs and use the
     }
   }
 });
-test('support pages ship closed with the same packs, prices, noindex and no donate wording', () => {
+test('support pages ship open with the same packs, prices and no donate wording', () => {
   const meta = { 7915513: ['Supporter', '$4.99'], 7915514: ['Supporter Plus', '$9.99'], 7915515: ['Server Supporter', '$19.99'] };
   const pages = ['../../../site/support/index.html', '../../../site/en/support/index.html'].map((path) => readFileSync(new URL(path, import.meta.url), 'utf8'));
   for (const html of pages) {
-    assert.match(html, /<main\b[^>]*\bid="support"[^>]*\bdata-support-open="false"/);
-    assert.match(html, /<meta name="robots" content="noindex">/);
+    assert.match(html, /<main\b[^>]*\bid="support"[^>]*\bdata-support-open="true"/);
+    assert.doesNotMatch(html, /<meta name="robots" content="noindex">/);
+    const closedTag = /<p\b[^>]*\bdata-support-closed[^>]*>/.exec(html)?.[0];
+    assert.ok(closedTag, 'missing [data-support-closed] notice');
+    assert.match(closedTag, /\bhidden\b/);
     const tags = [...html.matchAll(/<button\b[^>]*>/g)].map((match) => match[0]);
     assert.deepEqual(tags.map((tag) => /data-pack="(\d+)"/.exec(tag)?.[1]), PACKS);
     for (const tag of tags) {
@@ -317,5 +320,19 @@ test('support pages ship closed with the same packs, prices, noindex and no dona
     assert.doesNotMatch(html, /donate|บริจาค/i);
     assert.doesNotMatch(html, /ticket/i);
     assert.doesNotMatch(html, /application\/ld\+json|<script(?![^>]*\bsrc=)/i);
+  }
+});
+test('support pages are listed as a pair in the sitemap', () => {
+  const xml = readFileSync(new URL('../../../site/sitemap.xml', import.meta.url), 'utf8');
+  const blocks = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((match) => match[1]);
+  const alternate = [['th', 'https://aeterna.github.io/nakara-oss/support/'],
+    ['en', 'https://aeterna.github.io/nakara-oss/en/support/'],
+    ['x-default', 'https://aeterna.github.io/nakara-oss/en/support/']];
+  for (const loc of ['https://aeterna.github.io/nakara-oss/support/', 'https://aeterna.github.io/nakara-oss/en/support/']) {
+    const block = blocks.find((entry) => entry.includes(`<loc>${loc}</loc>`));
+    assert.ok(block, `missing sitemap entry for ${loc}`);
+    for (const [lang, href] of alternate) {
+      assert.ok(block.includes(`<xhtml:link rel="alternate" hreflang="${lang}" href="${href}"/>`), `${loc} ${lang}`);
+    }
   }
 });
