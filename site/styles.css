@@ -295,3 +295,18 @@ footer{margin-top:112px;border-top:1px solid var(--line);padding-block:28px 40px
 .prose .kit-support th,.prose .kit-support td{overflow-wrap:normal;min-width:9em}
 .prose .kit-support code,.prose .kit-support .part{white-space:nowrap}
 
+/* support status */
+#support-status{margin:0}
+#support-done{margin:20px 0}
+#support-done:focus{outline:none}
+
+/* support pack grid */
+.pack-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+.pack-grid .card h3{margin:0;font-size:22px}
+.pack-grid .card p{margin:0}
+.pack-grid .card p strong{color:var(--text);font-size:26px;font-weight:500;line-height:1.2}
+.pack-grid .card ul{margin:0;padding-left:20px}
+.pack-grid .btn{margin-top:auto;justify-content:center;font-family:inherit;border:0;cursor:pointer}
+.btn[disabled]{background:var(--raised2);color:var(--muted);border:1px solid var(--line2);cursor:not-allowed}
+.btn[disabled]:hover{background:var(--raised2)}
+@media (max-width:760px){.pack-grid{grid-template-columns:1fr}}
