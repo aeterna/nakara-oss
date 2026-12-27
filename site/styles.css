@@ -332,3 +332,65 @@ footer{margin-top:112px;border-top:1px solid var(--line);padding-block:28px 40px
   #support-ask .ask-actions{flex-direction:column}
   #support-ask .ask-actions .btn{width:100%}
 }
+
+/* Nakara OSS: a package goes through the night inspection lane, the lid opens, a heart is inside. */
+@property --beam{syntax:"<angle>";inherits:false;initial-value:0deg}
+.sup-btn{position:relative;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px 0 11px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;transform:translate(var(--dx,0),var(--dy,0));transition:transform .25s var(--ease),background-color .15s var(--ease)}
+.sup-btn:hover{background:#f0b47d}.sup-btn:active{transform:translate(var(--dx,0),var(--dy,0)) scale(.96)}
+.sup-btn[aria-current]{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.sup-btn::before,.btn[data-pack]::before{content:"";position:absolute;inset:-4px;border-radius:999px;padding:2px;background:conic-gradient(from var(--beam),transparent 0 62%,rgba(233,166,107,.35) 76%,#ffe3c4 88%,transparent 92%);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:0;pointer-events:none}
+.sup-ico{width:22px;height:22px;overflow:visible;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.sup-ico .lid{transform-origin:20px 9px;transition:transform .35s var(--ease),opacity .25s var(--ease)}
+.sup-ico .hrt{fill:currentColor;stroke:none;transform-origin:12px 13px;transform:translateY(4px) scale(0);transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+.sup-btn:hover .lid,.sup-btn:focus-visible .lid{transform:translateY(-9px) rotate(24deg);opacity:0}
+.sup-btn:hover .hrt,.sup-btn:focus-visible .hrt{transform:translateY(-6px) scale(1.55)}
+.btn[data-pack]{position:relative;transform:translate(var(--dx,0),var(--dy,0));transition:transform .25s var(--ease),background-color .15s var(--ease);overflow:visible}
+.btn[data-pack] .go{width:16px;height:16px;transition:transform .25s var(--ease)}
+.btn[data-pack]:hover .go{transform:translateX(5px)}
+.pack-grid .card{position:relative;transition:border-color .25s var(--ease),transform .25s var(--ease)}
+.pack-grid .card::after{content:"";position:absolute;left:20px;right:20px;top:-1px;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:0 50%;transition:transform .45s var(--ease)}
+.pack-grid .card.is-on{border-color:rgba(233,166,107,.45);transform:translateY(-4px)}
+.pack-grid .card.is-on::after{transform:none}
+.article.wide{max-width:1120px;padding-top:36px}
+.sup-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:56px;align-items:center;margin:0 0 48px}
+.sup-hero h1{margin-bottom:16px}
+.tk-stage{position:relative;perspective:1000px;padding:46px 0 30px}
+.lane{position:absolute;left:0;right:0;bottom:0;height:22px;border-top:1px solid var(--line2);background:repeating-linear-gradient(90deg,var(--raised) 0 26px,var(--bg) 26px 28px);overflow:hidden;border-radius:0 0 8px 8px}
+.gate{position:absolute;top:0;left:50%;translate:-50% 0;display:flex;gap:12px;padding:8px 16px;border:1px solid var(--line2);border-radius:999px;background:var(--surface);z-index:3}
+.gate i{width:8px;height:8px;border-radius:50%;background:var(--raised2);transition:background-color .2s calc(var(--k)*70ms)}
+.tk{position:relative;background:var(--surface);border:1px solid var(--line2);border-radius:16px;padding:32px 24px 20px;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .3s var(--ease);overflow:hidden}
+.tk::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,227,196,.13) 50%,transparent 60%);background-size:220% 100%;background-position:calc(100% - var(--sx,0%)) 0;pointer-events:none}
+.tk::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--accent);opacity:0}
+.tk-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-family:var(--f-display);font-size:22px;font-weight:500}
+.tk-head [data-price]{font-variant-numeric:tabular-nums;color:var(--accent)}
+.tk-row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:14px;align-items:center;min-height:60px;border-top:1px dashed var(--line2);color:var(--muted);transition:color .3s var(--ease) calc(var(--n,0)*110ms)}
+.tk-head+.tk-row{margin-top:18px}
+.tk-row b{display:block;font-weight:500;font-size:16px;line-height:1.4}.tk-row small{font-size:13px;display:block}
+.tk-row.is-in{color:var(--text)}.tk-row.is-in small{color:var(--text2)}
+.mk{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center}
+.mk svg{width:14px;height:14px;fill:none;stroke:var(--accent-ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .35s var(--ease) calc(var(--n,0)*110ms + 120ms)}
+.is-in .mk{background:var(--accent);border-color:var(--accent);transition:background-color .2s calc(var(--n,0)*110ms)}.is-in .mk svg{stroke-dashoffset:0}
+.tk[data-on="0"]~.gate i:nth-child(-n+2),.tk[data-on="1"]~.gate i:nth-child(-n+4),.tk[data-on="2"]~.gate i{background:var(--accent)}
+.tk-tabs{display:flex;gap:4px;margin:18px 0 0;padding:4px;border:1px solid var(--line);border-radius:12px}
+.tk-tabs button{flex:1;min-height:40px;border:0;border-radius:8px;background:transparent;color:var(--text2);font:500 13px/1.25 var(--f-body);cursor:pointer;transition:background-color .15s,color .15s}
+.tk-tabs button:hover{color:var(--text)}.tk-tabs [aria-pressed=true]{background:var(--raised2);color:var(--text)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.fx-layer{position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;border:0;background:none;overflow:visible;pointer-events:none}
+.fx-bit{position:fixed;z-index:99;pointer-events:none;width:9px;height:9px}
+.fx-a{background:var(--accent);border-radius:2px}.fx-b{border:1.5px solid #ffe3c4;border-radius:2px}.fx-c{width:10px;height:5px;border:solid var(--ok);border-width:0 0 2px 2px;rotate:-45deg}
+@media(prefers-reduced-motion:no-preference){
+.sup-btn:is(:hover,:focus-visible)::before,.btn[data-pack]:is(:hover,:focus-visible)::before{opacity:1;animation:beam 1.5s linear infinite}
+.sup-btn:not(:hover,:focus-visible,[aria-current])::before{animation:beam1 7s linear 1s infinite}
+.sup-btn:not(:hover,:focus-visible,[aria-current]) .lid{animation:lid 7s var(--ease) 1s infinite}
+.sup-btn:not(:hover,:focus-visible,[aria-current]) .hrt{animation:hrt 7s var(--ease) 1s infinite}
+.tk[data-on="0"]~.lane{animation:belt0 1.6s var(--ease)}.tk[data-on="1"]~.lane{animation:belt1 1.6s var(--ease)}.tk[data-on="2"]~.lane{animation:belt2 1.6s var(--ease)}
+.tk[data-on="0"]::after{animation:scan0 .8s var(--ease)}.tk[data-on="1"]::after{animation:scan1 .8s var(--ease)}.tk[data-on="2"]::after{animation:scan2 .8s var(--ease)}}
+@keyframes beam{to{--beam:360deg}}
+@keyframes beam1{0%{--beam:0deg;opacity:0}3%{opacity:1}19%{opacity:1}23%,100%{--beam:400deg;opacity:0}}
+@keyframes lid{0%,5%,24%,100%{transform:none;opacity:1}10%,18%{transform:translateY(-9px) rotate(24deg);opacity:0}}
+@keyframes hrt{0%,7%,22%,100%{transform:translateY(4px) scale(0)}12%,18%{transform:translateY(-6px) scale(1.55)}}
+@keyframes belt0{to{background-position:280px 0}}@keyframes belt1{to{background-position:280px 0}}@keyframes belt2{to{background-position:280px 0}}
+@keyframes scan0{0%{opacity:1;top:0}90%{opacity:1}100%{top:100%;opacity:0}}@keyframes scan1{0%{opacity:1;top:0}90%{opacity:1}100%{top:100%;opacity:0}}@keyframes scan2{0%{opacity:1;top:0}90%{opacity:1}100%{top:100%;opacity:0}}
+@media(max-width:1100px){.nav-in{gap:14px}.links{gap:14px}.sup-btn+.nav-btn{font-size:0;gap:0;width:36px;height:36px;padding:0;justify-content:center;flex:none}}
+@media(max-width:900px){.nav-in .sup-btn{margin-left:auto}.nav-in .sup-btn+.nav-btn{margin-left:0}.nav-in{gap:10px}.sup-hero{grid-template-columns:minmax(0,1fr);gap:28px}}
+@media(prefers-reduced-motion:reduce){.sup-btn,.sup-ico *,.btn[data-pack],.btn[data-pack] .go,.pack-grid .card,.pack-grid .card::after,.tk,.tk-row,.mk,.mk svg,.gate i{transition:none!important}}
