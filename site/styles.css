@@ -297,6 +297,8 @@ footer{margin-top:112px;border-top:1px solid var(--line);padding-block:28px 40px
 
 /* support status */
 #support-status{margin:0}
+#support-done{margin:20px 0}
+#support-done:focus{outline:none}
 
 /* support pack grid */
 .pack-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
