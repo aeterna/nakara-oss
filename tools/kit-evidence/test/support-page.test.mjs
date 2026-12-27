@@ -315,6 +315,7 @@ test('support pages ship closed with the same packs, prices, noindex and no dona
       assert.ok(html.slice(html.lastIndexOf('<article', at), at).includes(meta[id][1]), `${id} ${meta[id][1]}`);
     }
     assert.doesNotMatch(html, /donate|บริจาค/i);
+    assert.doesNotMatch(html, /ticket/i);
     assert.doesNotMatch(html, /application\/ld\+json|<script(?![^>]*\bsrc=)/i);
   }
 });
