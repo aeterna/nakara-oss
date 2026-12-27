@@ -20,22 +20,49 @@ function setup({ store = new Map(), search = '', open = true, fetch: fetchImpl, 
   const log = { fetch: [], assign: [], replace: [], replaceState: [], store: [], listeners: [] };
   const closed = { hidden: false };
   const status = { textContent: '', scrolls: [], scrollIntoView(options) { this.scrolls.push({ block: options && options.block }); } };
+  const doneRole = { hidden: true }, donePlain = { hidden: false }, doneName = { textContent: '' };
   const done = { hidden: true, scrolls: [], focuses: [],
     scrollIntoView(options) { this.scrolls.push({ block: options && options.block }); },
-    focus(options) { this.focuses.push({ preventScroll: options && options.preventScroll }); } };
-  const buttons = PACKS.map((id) => ({
+    focus(options) { this.focuses.push({ preventScroll: options && options.preventScroll }); },
+    querySelector(sel) { return { '[data-done-role]': doneRole, '[data-done-plain]': donePlain, '[data-done-name]': doneName }[sel] || null; } };
+  const listings = ['', 'name', 'server'];
+  const buttons = PACKS.map((id, index) => ({
     id, disabled: true, listeners: {},
-    getAttribute(name) { return name === 'data-pack' ? id : null; },
+    getAttribute(name) {
+      if (name === 'data-pack') return id;
+      if (name === 'data-listing') return listings[index] || null;
+      return null;
+    },
     addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
     click() { if (this.disabled) return; for (const fn of this.listeners.click || []) fn({}); },
   }));
-  const attrs = { 'data-support-open': String(open), 'data-token': TOKEN, 'data-source': 'nakara-oss', 'data-msg-wait': WAIT, 'data-msg-fail': FAIL };
+  const listing = { hidden: true }, link = { hidden: true };
+  const listingName = { value: '' }, listingLink = { value: '' };
+  const askButton = () => ({
+    listeners: {},
+    addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
+    click() { for (const fn of this.listeners.click || []) fn({}); },
+  });
+  const role = askButton(), pay = askButton(), close = askButton();
+  const dialog = { open: false, listeners: {},
+    showModal() { this.open = true; },
+    close() { this.open = false; },
+    addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
+    querySelector(sel) {
+      return { '[data-ask-listing]': listing, '[data-ask-link]': link, '[name="listing-name"]': listingName,
+        '[name="listing-link"]': listingLink, '[data-ask-role]': role, '[data-ask-pay]': pay,
+        '[data-ask-close]': close }[sel] || null;
+    } };
+  const attrs = { 'data-support-open': String(open), 'data-token': TOKEN, 'data-source': 'nakara-oss',
+    'data-msg-wait': WAIT, 'data-msg-fail': FAIL, 'data-login': 'https://example.test/discord/start',
+    'data-page': 'nakara-oss-th', 'data-msg-role': 'role {name}', 'data-msg-cancel': 'cancel',
+    'data-msg-login-fail': 'login fail' };
   const main = { getAttribute(name) { return name in attrs ? attrs[name] : null; },
     querySelector(sel) { return sel === '[data-support-closed]' ? closed : null; },
     querySelectorAll(sel) { return sel === 'button[data-pack]' ? buttons : []; } };
   const listeners = {};
   const sandbox = {
-    document: { getElementById(id) { return { support: main, 'support-status': status, 'support-done': done }[id] || null; } },
+    document: { getElementById(id) { return { support: main, 'support-status': status, 'support-done': done, 'support-ask': dialog }[id] || null; } },
     location: { origin: 'https://aeterna.github.io', pathname: '/support/', search, assign(url) { log.assign.push(url); }, replace(url) { log.replace.push(url); } },
     history: { replaceState(state, title, url) { log.replaceState.push(url); } },
     sessionStorage: {
@@ -49,8 +76,15 @@ function setup({ store = new Map(), search = '', open = true, fetch: fetchImpl, 
     console: { log() {}, warn() {}, error() {} },
   };
   vm.runInNewContext(SCRIPT, sandbox);
-  return { closed, status, done, buttons, log, store,
+  return { closed, status, done, doneRole, donePlain, doneName, buttons, log, store, dialog, listing, link,
+    listingName, listingLink, role, pay, close,
     dispatch(type, event) { for (const fn of listeners[type] || []) fn(event); } };
+}
+function buyAndPay(s, index) {
+  s.buttons[index].click();
+  assert.equal(s.dialog.open, true, 'buy button opens the ask dialog');
+  s.pay.click();
+  assert.equal(s.dialog.open, false, 'choosing just pay closes the ask dialog');
 }
 test('closed support page does nothing', () => {
   const s = setup({ open: false, fetch: () => { throw new Error('fetch must not run'); } });
@@ -72,7 +106,7 @@ test('happy path clicks a pack and finishes after returning', async () => {
       return Promise.reject(new Error(`unexpected ${url}`));
     },
   });
-  first.buttons[0].click();
+  buyAndPay(first, 0);
   assert.deepEqual([disabledOf(first), first.status.textContent], [[true, true, true], WAIT]);
   await flush();
   assert.deepEqual(first.log.fetch.map((call) => call.url), [API, AUTH]);
@@ -115,7 +149,7 @@ test('empty auth array goes straight to the basket', async () => {
       return Promise.reject(new Error(`unexpected ${url}`));
     },
   });
-  s.buttons[1].click();
+  buyAndPay(s, 1);
   await flush();
   assert.deepEqual([methods(s), s.log.assign.length, s.log.replace, s.store.size], [['POST', 'GET', 'GET'], 0, [payUrl], 0]);
 });
@@ -128,7 +162,7 @@ test('a foreign package in the basket fails', async () => {
       return Promise.reject(new Error(`unexpected ${url}`));
     },
   });
-  s.buttons[0].click();
+  buyAndPay(s, 0);
   await flush();
   assert.deepEqual([s.status.textContent, disabledOf(s), s.status.scrolls], [FAIL, [false, false, false], [{ block: 'center' }]]);
   assert.deepEqual([s.log.replace.length, s.log.fetch.some((call) => call.url.endsWith('/packages')), s.store.size], [0, false, 0]);
@@ -142,21 +176,21 @@ test('unsafe redirects fail', async () => {
         return Promise.reject(new Error(`unexpected ${url}`));
       },
     });
-    s.buttons[0].click();
+    buyAndPay(s, 0);
     await flush();
     assert.deepEqual([s.status.textContent, disabledOf(s), s.log.assign.length, s.log.replace.length, s.store.size], [FAIL, [false, false, false], 0, 0, 0], target);
   }
 });
 test('non-2xx answer fails and re-enables the buttons', async () => {
   const s = setup({ fetch: () => res({ error: 'down' }, 503) });
-  s.buttons[2].click();
+  buyAndPay(s, 2);
   await flush();
   assert.deepEqual([s.status.textContent, disabledOf(s), s.status.scrolls], [FAIL, [false, false, false], [{ block: 'center' }]]);
   assert.deepEqual([s.log.store.filter((call) => call[0] === 'set').length, s.log.assign.length + s.log.replace.length], [0, 0]);
 });
 test('pageshow from cache re-enables buttons and clears the status', async () => {
   const s = setup({ fetch: () => res({}, 500) });
-  s.buttons[0].click();
+  buyAndPay(s, 0);
   await flush();
   s.dispatch('pageshow', { persisted: true });
   assert.deepEqual([disabledOf(s), s.status.textContent], [[false, false, false], '']);
@@ -189,7 +223,7 @@ test('bad checkout links at the last step fail', async () => {
           return Promise.reject(new Error(`unexpected ${url}`));
         },
       });
-      s.buttons[0].click();
+      buyAndPay(s, 0);
       await flush();
       assert.deepEqual([s.status.textContent, disabledOf(s), s.status.scrolls.length, s.log.assign.length, s.log.replace.length, s.store.size],
         [FAIL, [false, false, false], 1, 0, 0, 0], `${target} post=${fromPost}`);
@@ -204,7 +238,7 @@ test('sessionStorage.setItem throwing fails before auth', async () => {
       return Promise.reject(new Error(`unexpected ${url}`));
     },
   });
-  s.buttons[0].click();
+  buyAndPay(s, 0);
   await flush();
   assert.deepEqual(methods(s), ['POST']);
   assert.equal(s.log.fetch.some((call) => call.url === AUTH), false);
@@ -218,7 +252,7 @@ test('a request that never answers is aborted after 15 seconds', async () => {
     clearTimeout() {},
     fetch(url, options) { signal = options.signal; return new Promise(() => {}); },
   });
-  s.buttons[0].click();
+  buyAndPay(s, 0);
   await flush();
   assert.equal(timers.length, 1);
   assert.equal(timers[0].ms, 15000);
@@ -243,7 +277,7 @@ test('add-package answer without checkout reads the basket again', async () => {
       return Promise.reject(new Error(`unexpected ${url} ${options.method}`));
     },
   });
-  s.buttons[0].click();
+  buyAndPay(s, 0);
   await flush();
   assert.deepEqual(s.log.fetch.map((call) => `${call.options.method} ${call.url}`),
     [`POST ${API}`, `GET ${AUTH}`, `GET ${API}/${IDENT}`, `POST ${PACKAGES}`, `GET ${API}/${IDENT}`]);
@@ -258,7 +292,7 @@ test('a second click while the first request runs sends no second basket', async
       return Promise.reject(new Error(`unexpected ${url}`));
     },
   });
-  s.buttons[0].click();
+  buyAndPay(s, 0);
   s.buttons[0].click();
   await flush();
   assert.equal(s.log.fetch.length, 1);
@@ -306,7 +340,8 @@ test('support pages ship open with the same packs, prices and no donate wording'
     const closedTag = /<p\b[^>]*\bdata-support-closed[^>]*>/.exec(html)?.[0];
     assert.ok(closedTag, 'missing [data-support-closed] notice');
     assert.match(closedTag, /\bhidden\b/);
-    const tags = [...html.matchAll(/<button\b[^>]*>/g)].map((match) => match[0]);
+    const tags = [...html.matchAll(/<button\b[^>]*>/g)].map((match) => match[0])
+      .filter((tag) => /\bdata-pack="\d+"/.test(tag));
     assert.deepEqual(tags.map((tag) => /data-pack="(\d+)"/.exec(tag)?.[1]), PACKS);
     for (const tag of tags) {
       const id = /data-pack="(\d+)"/.exec(tag)[1];

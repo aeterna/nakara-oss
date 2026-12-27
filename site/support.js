@@ -4,16 +4,41 @@
   if (!main) return;
   var PAGE = location.origin + location.pathname;
   var STORE_KEY = 'aeterna-support:' + location.pathname;
+  var LOGIN_KEY = STORE_KEY + ':login';
+  var IDENT_RE = /^[a-z0-9]+-[a-f0-9]{40}$/;
+  var PACK_RE = /^\d+$/;
+  var CLAIM_RE = /^s1\.\d{15,22}\.\d{10}\.[A-Za-z0-9_-]{43}$/;
   var closed = main.querySelector('[data-support-closed]');
   var done = document.getElementById('support-done');
+  var hash = location.hash || '';
+  var loginParams = hash.indexOf('#support=') === 0 ? new URLSearchParams(hash.slice(1)) : null;
+  if (loginParams) history.replaceState(null, '', PAGE);
   var mode = new URLSearchParams(location.search || '').get('support');
+  var buttons = Array.prototype.slice.call(main.querySelectorAll('button[data-pack]'));
+  var packs = {};
+  buttons.forEach(function (btn) { packs[btn.getAttribute('data-pack')] = true; });
   function clearStore() { try { sessionStorage.removeItem(STORE_KEY); } catch (e) {} }
   if (mode === 'done') {
     history.replaceState(null, '', PAGE);
+    var savedDone = loadStore();
     clearStore();
     if (closed) closed.hidden = true;
     if (done) {
       done.hidden = false;
+      var doneRole = done.querySelector('[data-done-role]');
+      var donePlain = done.querySelector('[data-done-plain]');
+      var doneName = done.querySelector('[data-done-name]');
+      var doneDiscord = savedDone && typeof savedDone.discord === 'string' ? savedDone.discord
+        : savedDone && typeof savedDone.discordName === 'string' ? savedDone.discordName
+        : savedDone && typeof savedDone.name === 'string' ? savedDone.name : null;
+      if (doneDiscord !== null) {
+        if (doneName) doneName.textContent = doneDiscord;
+        if (doneRole) doneRole.hidden = false;
+        if (donePlain) donePlain.hidden = true;
+      } else {
+        if (doneRole) doneRole.hidden = true;
+        if (donePlain) donePlain.hidden = false;
+      }
       done.scrollIntoView({ block: 'center' });
       done.focus({ preventScroll: true });
     }
@@ -25,20 +50,28 @@
   var SOURCE = main.getAttribute('data-source') || '';
   var MSG_WAIT = main.getAttribute('data-msg-wait') || '';
   var MSG_FAIL = main.getAttribute('data-msg-fail') || '';
-  var IDENT_RE = /^[a-z0-9]+-[a-f0-9]{40}$/;
-  var PACK_RE = /^\d+$/;
+  var MSG_ROLE = main.getAttribute('data-msg-role') || '';
+  var MSG_CANCEL = main.getAttribute('data-msg-cancel') || '';
+  var MSG_LOGIN_FAIL = main.getAttribute('data-msg-login-fail') || '';
+  var LOGIN = main.getAttribute('data-login') || '';
+  var PAGE_ID = main.getAttribute('data-page') || '';
   var status = document.getElementById('support-status');
-  var buttons = Array.prototype.slice.call(main.querySelectorAll('button[data-pack]'));
-  var packs = {};
-  buttons.forEach(function (btn) { packs[btn.getAttribute('data-pack')] = true; });
+  var dialog = document.getElementById('support-ask');
+  var listingBox = dialog && dialog.querySelector('[data-ask-listing]');
+  var linkBox = dialog && dialog.querySelector('[data-ask-link]');
+  var nameInput = dialog && dialog.querySelector('[name="listing-name"]');
+  var linkInput = dialog && dialog.querySelector('[name="listing-link"]');
+  var ask = null;
   function setButtons(disabled) { buttons.forEach(function (btn) { btn.disabled = disabled; }); }
   function showStatus(text) {
     if (!status) return;
     status.textContent = text;
   }
-  function store(ident, pack) {
+  function store(ident, pack, discord) {
     try {
-      sessionStorage.setItem(STORE_KEY, JSON.stringify({ ident: ident, pack: pack }));
+      var entry = { ident: ident, pack: pack };
+      if (typeof discord === 'string') entry.discord = discord;
+      sessionStorage.setItem(STORE_KEY, JSON.stringify(entry));
       return true;
     } catch (e) { return false; }
   }
@@ -56,6 +89,88 @@
     if (status) status.scrollIntoView({ block: 'center' });
     setButtons(false);
     clearStore();
+  }
+  function cleanLink(value) {
+    var text = typeof value === 'string' ? value.trim() : '';
+    if (!text) return '';
+    try {
+      var url = new URL(text);
+      if (url.protocol !== 'https:' || !url.hostname) return '';
+      return text;
+    } catch (e) { return ''; }
+  }
+  function cleanName(value) {
+    return typeof value === 'string' ? value.trim() : '';
+  }
+  function randomToken() {
+    var bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    var out = '';
+    for (var i = 0; i < bytes.length; i += 3) {
+      var b0 = bytes[i];
+      var b1 = i + 1 < bytes.length ? bytes[i + 1] : 0;
+      var b2 = i + 2 < bytes.length ? bytes[i + 2] : 0;
+      out += chars[b0 >> 2] + chars[((b0 & 3) << 4) | (b1 >> 4)];
+      if (i + 1 < bytes.length) out += chars[((b1 & 15) << 2) | (b2 >> 6)];
+      if (i + 2 < bytes.length) out += chars[b2 & 63];
+    }
+    return out;
+  }
+  function loginBase() {
+    if (!LOGIN) return '';
+    try {
+      var url = new URL(LOGIN);
+      return url.protocol === 'https:' && url.hostname ? LOGIN : '';
+    } catch (e) { return ''; }
+  }
+  function loadLogin() {
+    try {
+      var value = JSON.parse(sessionStorage.getItem(LOGIN_KEY) || 'null');
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+      if (typeof value.n !== 'string' || !value.n) return null;
+      if (typeof value.pack !== 'string' || !PACK_RE.test(value.pack)) return null;
+      if (!Object.prototype.hasOwnProperty.call(packs, value.pack)) return null;
+      if (typeof value.name !== 'string' || typeof value.link !== 'string') return null;
+      return value;
+    } catch (e) { return null; }
+  }
+  function askListing() { return ask && (ask.listing === 'name' || ask.listing === 'server'); }
+  function askLink() { return ask && ask.listing === 'server'; }
+  function closeAsk() {
+    if (dialog && typeof dialog.close === 'function') dialog.close();
+  }
+  function openAsk(btn) {
+    var listing = btn.getAttribute('data-listing') || '';
+    ask = { pack: btn.getAttribute('data-pack'), listing: listing };
+    if (listingBox) listingBox.hidden = !(listing === 'name' || listing === 'server');
+    if (linkBox) linkBox.hidden = listing !== 'server';
+    if (nameInput) nameInput.value = '';
+    if (linkInput) linkInput.value = '';
+    if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+  }
+  function pay() {
+    if (!ask) return;
+    var name = askListing() && nameInput ? cleanName(nameInput.value) : '';
+    var link = askLink() && linkInput ? cleanLink(linkInput.value) : '';
+    var pack = ask.pack;
+    closeAsk();
+    start(pack, { name: name, link: link });
+  }
+  function startLogin() {
+    if (!ask) return;
+    var name = askListing() && nameInput ? cleanName(nameInput.value) : '';
+    var link = askLink() && linkInput ? cleanLink(linkInput.value) : '';
+    var pack = ask.pack;
+    closeAsk();
+    var base = loginBase();
+    if (!base) { showStatus(MSG_LOGIN_FAIL); return; }
+    var n;
+    try {
+      n = randomToken();
+      sessionStorage.setItem(LOGIN_KEY, JSON.stringify({ n: n, pack: pack, name: name, link: link }));
+    } catch (e) { showStatus(MSG_LOGIN_FAIL); return; }
+    location.assign(base + '?page=' + PAGE_ID + '&n=' + n);
   }
   function request(url, options) {
     var ctrl = new AbortController();
@@ -116,10 +231,15 @@
       location.replace(target);
     });
   }
-  function start(pack) {
+  function start(pack, details) {
     if (typeof pack !== 'string' || !PACK_RE.test(pack)) { fail(); return; }
+    var extra = details || {};
+    var custom = { source: SOURCE };
+    if (extra.claim) custom.claim = extra.claim;
+    if (extra.name) custom.name = extra.name;
+    if (extra.link) custom.link = extra.link;
     setButtons(true);
-    showStatus(MSG_WAIT);
+    showStatus(extra.wait || MSG_WAIT);
     request(API + '/baskets', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -127,12 +247,12 @@
         complete_url: PAGE + '?support=done',
         cancel_url: PAGE,
         complete_auto_redirect: true,
-        custom: { source: SOURCE }
+        custom: custom
       })
     }).then(function (json) {
       var ident = json && json.data && json.data.ident;
       if (typeof ident !== 'string' || !IDENT_RE.test(ident)) throw new Error('ident');
-      if (!store(ident, pack)) throw new Error('store');
+      if (!store(ident, pack, extra.discord)) throw new Error('store');
       var authUrl = API + '/baskets/' + encodeURIComponent(ident) + '/auth?returnUrl=' +
         encodeURIComponent(PAGE + '?support=return');
       return request(authUrl, { method: 'GET' }).then(function (auth) {
@@ -146,11 +266,38 @@
     }).catch(function () { fail(); });
   }
 
+  function processLogin() {
+    if (!loginParams) return;
+    var saved = loadLogin();
+    try { sessionStorage.removeItem(LOGIN_KEY); } catch (e) {}
+    if (!saved || loginParams.get('n') !== saved.n) return;
+    var result = loginParams.get('support') || '';
+    if (result === 'cancel') { showStatus(MSG_CANCEL); return; }
+    if (result !== 'ok') { showStatus(MSG_LOGIN_FAIL); return; }
+    var claim = loginParams.get('claim') || '';
+    if (!CLAIM_RE.test(claim)) { showStatus(MSG_LOGIN_FAIL); return; }
+    var discord = (loginParams.get('name') || '').slice(0, 60);
+    start(saved.pack, {
+      claim: claim,
+      name: cleanName(saved.name),
+      link: cleanLink(saved.link),
+      discord: discord,
+      wait: MSG_ROLE.split('{name}').join(discord)
+    });
+  }
   if (closed) closed.hidden = true;
   setButtons(false);
   buttons.forEach(function (btn) {
-    btn.addEventListener('click', function () { start(btn.getAttribute('data-pack')); });
+    btn.addEventListener('click', function () { openAsk(btn); });
   });
+  if (dialog) {
+    var roleBtn = dialog.querySelector('[data-ask-role]');
+    var payBtn = dialog.querySelector('[data-ask-pay]');
+    var closeBtn = dialog.querySelector('[data-ask-close]');
+    if (roleBtn) roleBtn.addEventListener('click', startLogin);
+    if (payBtn) payBtn.addEventListener('click', pay);
+    if (closeBtn) closeBtn.addEventListener('click', closeAsk);
+  }
   function onReturn() {
     history.replaceState(null, '', PAGE);
     var saved = loadStore();
@@ -160,6 +307,7 @@
     if (status) status.scrollIntoView({ block: 'center' });
     finish(saved.ident, saved.pack).catch(function () { fail(); });
   }
+  if (loginParams) processLogin();
   if (mode === 'return') onReturn();
   addEventListener('pageshow', function (event) {
     if (event && event.persisted) {
