@@ -11,6 +11,7 @@ const PACKS = ['7915513', '7915514', '7915515'];
 const WAIT = 'กำลังพาไปหน้า Tebex', FAIL = 'ไปหน้า Tebex ไม่สำเร็จ ยังไม่มีการเก็บเงิน ลองกดใหม่อีกครั้ง';
 const API = `https://headless.tebex.io/api/accounts/${TOKEN}/baskets`;
 const AUTH = `${API}/${IDENT}/auth?returnUrl=${encodeURIComponent(`${PAGE}?support=return`)}`;
+const PACKAGES = `https://headless.tebex.io/api/baskets/${IDENT}/packages`;
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 const res = (body, status = 200) => Promise.resolve({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) });
 const disabledOf = (s) => s.buttons.map((button) => button.disabled), methods = (s) => s.log.fetch.map((call) => call.options.method);
@@ -68,21 +69,35 @@ test('happy path clicks a pack and finishes after returning', async () => {
   first.buttons[0].click();
   assert.deepEqual([disabledOf(first), first.status.hidden, first.status.textContent], [[true, true, true], false, WAIT]);
   await flush();
+  assert.deepEqual(first.log.fetch.map((call) => call.url), [API, AUTH]);
   assert.deepEqual(JSON.parse(first.log.fetch[0].options.body), { complete_url: `${PAGE}?support=done`, cancel_url: PAGE, complete_auto_redirect: true, custom: { source: 'nakara-oss' } });
   assert.deepEqual([methods(first), first.log.assign, store.get(KEY)], [['POST', 'GET'], [authUrl], JSON.stringify({ ident: IDENT, pack: '7915513' })]);
   const back = setup({
     store, search: '?support=return',
     fetch(url, options) {
       if (url === `${API}/${IDENT}`) return res({ data: { packages: [], links: {} } });
-      if (url === `${API}/${IDENT}/packages` && options.method === 'POST') {
+      if (url === PACKAGES && options.method === 'POST') {
         assert.deepEqual(JSON.parse(options.body), { package_id: 7915513, quantity: 1 });
         return res({ data: { links: { checkout: payUrl } } });
       }
       return Promise.reject(new Error(`unexpected ${url}`));
     },
   });
+  assert.deepEqual([disabledOf(back), back.status.hidden, back.status.textContent], [[true, true, true], false, WAIT]);
   await flush();
+  assert.deepEqual(back.log.fetch.map((call) => call.url), [`${API}/${IDENT}`, PACKAGES]);
   assert.deepEqual([back.log.replaceState, methods(back), store.size, back.log.replace, back.log.assign.length], [[PAGE], ['GET', 'POST'], 0, [payUrl], 0]);
+});
+test('?support=return re-enables buttons when the basket fails', async () => {
+  const store = new Map([[KEY, JSON.stringify({ ident: IDENT, pack: '7915513' })]]);
+  const s = setup({ store, search: '?support=return', fetch: () => res({}, 500) });
+  assert.deepEqual([disabledOf(s), s.status.hidden, s.status.textContent], [[true, true, true], false, WAIT]);
+  await flush();
+  assert.deepEqual([disabledOf(s), s.status.hidden, s.status.textContent, store.size], [[false, false, false], false, FAIL, 0]);
+});
+test('?support=return without a stored basket shows the failure text', () => {
+  const s = setup({ search: '?support=return' });
+  assert.deepEqual([s.log.replaceState, s.status.hidden, s.status.textContent, disabledOf(s), s.log.fetch.length], [[PAGE], false, FAIL, [false, false, false], 0]);
 });
 test('empty auth array goes straight to the basket', async () => {
   const payUrl = 'https://checkout.tebex.io/pay/empty';

@@ -4,6 +4,7 @@
   if (!main || main.getAttribute('data-support-open') !== 'true') return;
   var PAGE = location.origin + location.pathname;
   var API = 'https://headless.tebex.io/api/accounts/' + encodeURIComponent(main.getAttribute('data-token') || '');
+  var BASKETS = 'https://headless.tebex.io/api/baskets/';
   var SOURCE = main.getAttribute('data-source') || '';
   var MSG_WAIT = main.getAttribute('data-msg-wait') || '';
   var MSG_FAIL = main.getAttribute('data-msg-fail') || '';
@@ -70,12 +71,13 @@
     return typeof url === 'string' && url ? url : '';
   }
   function finish(ident, pack) {
-    var url = API + '/baskets/' + encodeURIComponent(ident);
+    var encoded = encodeURIComponent(ident);
+    var url = API + '/baskets/' + encoded;
     return request(url, { method: 'GET' }).then(function (answer) {
       var data = answer && answer.data;
       if (!data || !Array.isArray(data.packages)) throw new Error('basket');
       if (data.packages.length === 0) {
-        return request(url + '/packages', {
+        return request(BASKETS + encoded + '/packages', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ package_id: Number(pack), quantity: 1 })
@@ -96,7 +98,8 @@
       clearStore();
       location.replace(target);
     });
-  }  function start(pack) {
+  }
+  function start(pack) {
     if (typeof pack !== 'string' || !PACK_RE.test(pack)) { fail(); return; }
     setButtons(true);
     showStatus(MSG_WAIT);
@@ -135,6 +138,8 @@
     history.replaceState(null, '', PAGE);
     var saved = loadStore();
     if (!saved) { fail(); return; }
+    setButtons(true);
+    showStatus(MSG_WAIT);
     finish(saved.ident, saved.pack).catch(function () { fail(); });
   }
   function onDone() {
