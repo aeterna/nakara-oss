@@ -4,7 +4,7 @@ local natives = require('helpers.natives')
 
 local GENERATED = 'site/tools/files/guard-single.lua'
 local LICENSE = 'license:deadbeef00001111222233334444555566667777'
-local REAL_PRINT = print
+local REAL_PRINT = rawget(_G, 'print')
 local SCHEMA = { type = 'table', fields = { amount = { type = 'number', integer = true, min = 1 } }, extra = false }
 
 local function boot(opts)
@@ -16,7 +16,9 @@ local function boot(opts)
     local aces = opts.aces or {}
 
     natives.reset({ resource = opts.resource or 'demo_resource', side = 'server', convars = opts.convars or {}, players = players })
-    AeternaGuard, AeternaCore, AeternaCoreLogic, Locales = nil, nil, nil, nil
+    for _, name in ipairs({ 'AeternaGuard', 'AeternaCore', 'AeternaCoreLogic', 'Locales' }) do
+        rawset(_G, name, nil)
+    end
 
     -- Real FXServer natives throw for an unconnected player id and return 1 for allowed ACEs.
     natives.stub('IsPlayerAceAllowed', function(src, action)
@@ -32,11 +34,11 @@ local function boot(opts)
     natives.stub('GetCloudTimeAsInt', function() return 1700000000 end)
 
     local printed = {}
-    print = function(...)
+    rawset(_G, 'print', function(...)
         local parts = {}
         for i = 1, select('#', ...) do parts[i] = tostring(select(i, ...)) end
         printed[#printed + 1] = table.concat(parts, '\t')
-    end
+    end)
 
     local before = {}
     for k in pairs(_G) do before[k] = true end
@@ -46,7 +48,7 @@ local function boot(opts)
     local added = {}
     for k in pairs(_G) do if not before[k] then added[#added + 1] = k end end
     table.sort(added)
-    return AeternaGuard, printed, added
+    return rawget(_G, 'AeternaGuard'), printed, added
 end
 
 local function register(guard, opts)
@@ -59,7 +61,10 @@ local function register(guard, opts)
 end
 
 describe('guard-single.lua', function()
-    after_each(function() print = REAL_PRINT end)
+    after_each(function()
+        rawset(_G, 'print', REAL_PRINT)
+        rawset(_G, 'source', nil)
+    end)
 
     it('exposes only AeternaGuard as a new global', function()
         local guard, _, added = boot()
@@ -106,14 +111,16 @@ describe('guard-single.lua', function()
     it('stops rate-limited calls after max in enforce mode and drops state on playerDropped', function()
         local guard, printed = boot({ convars = { aeterna_guard_mode_event = 'enforce' } })
         local seen = register(guard, { rate = { max = 2, windowMs = 5000 } })
+        local handlersBefore = natives.handler_count('demo:buy')
         for i = 1, 3 do natives.fire_net('demo:buy', 1, { amount = i }) end
         assert.are.equal(2, #seen)
+        assert.are.equal(handlersBefore, natives.handler_count('demo:buy'))
         assert.are.equal(1, #printed)
         assert.are.equal('[guard] event blocked (enforce) player 1 demo:buy: rate 2/5000', printed[1])
 
-        source = 1
+        rawset(_G, 'source', 1)
         natives.fire('playerDropped')
-        source = nil
+        rawset(_G, 'source', nil)
         natives.fire_net('demo:buy', 1, { amount = 4 })
         assert.are.equal(3, #seen)
     end)
