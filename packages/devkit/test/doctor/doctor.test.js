@@ -108,3 +108,55 @@ test('doctor never prints a secret convar value', (t) => {
     assert.match(out.stdout, /rcon_password/);
   }
 });
+
+test('doctor/esx-lua55 points ESX Legacy 1.16 to a FiveM Legacy server', async (t) => {
+  const dir = server(t, {
+    'server.cfg': cfg(['ensure es_extended']),
+    'resources/es_extended/fxmanifest.lua': MANIFEST,
+    'citizen/version': 'FXServer-early-access b180 linux\n',
+  });
+  const result = await run({ cwd: dir, args: [] });
+  const found = result.findings.find((f) => f.id === 'doctor/esx-lua55');
+  assert.ok(found);
+  assert.equal(found.severity, 'warn');
+  assert.equal(
+    found.message,
+    'ESX Legacy 1.16 fails on Lua 5.5 (FiveM Enhanced servers, b180+); run ESX on a FiveM Legacy server, see recipes/README.md in nakara-oss',
+  );
+});
+
+test('doctor preserves finding order across text-only and folder checks', async (t) => {
+  const dir = server(t, {
+    'server.cfg': [
+      'onesync off',
+      'sv_scriptHookAllowed 1',
+      'ensure ghost_res',
+      'ensure qbx_core',
+      'ensure es_extended',
+      'ensure aeterna_notify',
+      'ensure aeterna_core',
+      "set sv_licenseKey 'license-order-test'",
+      "rcon_password 'rcon-order-test'",
+    ].join('\n') + '\n',
+    'resources/qbx_core/fxmanifest.lua': MANIFEST,
+    'resources/es_extended/fxmanifest.lua': MANIFEST,
+    'resources/aeterna_notify/fxmanifest.lua': MANIFEST,
+    'resources/aeterna_core/fxmanifest.lua': MANIFEST,
+  });
+  const result = await run({ cwd: dir, args: [] });
+  assert.deepEqual(
+    result.findings.map((f) => f.id),
+    [
+      'doctor/onesync-off',
+      'doctor/scripthook-allowed',
+      'doctor/missing-resource',
+      'doctor/conflicting-frameworks',
+      'doctor/build-unknown',
+      'doctor/aeterna-core-order',
+      'doctor/plaintext-secret',
+      'doctor/rcon-password',
+    ],
+  );
+  const expectedFile = path.join(dir, 'server.cfg');
+  for (const f of result.findings) assert.equal(f.file, expectedFile);
+});

@@ -4,45 +4,13 @@ import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { isDir, readText, walk } from '../fs.js';
 import { parseManifest } from '../manifest.js';
+import { checkCfgText, parseServerCfg, stripComment } from './cfg.js';
 import { runEnhancedDoctor } from './enhanced.js';
 
-const SECRET_KEYS = ['sv_licensekey', 'mysql_connection_string'];
+export { parseServerCfg, stripComment };
+
 function finding(name, severity, message, file, line) {
   return { id: `doctor/${name}`, severity, message, file, ...(line ? { line } : {}) };
-}
-export function stripComment(line) {
-  let quote = null;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (quote) { if (c === quote) quote = null; }
-    else if (c === '"' || c === "'") quote = c;
-    else if (c === '#' || (c === '/' && line[i + 1] === '/')) return line.slice(0, i);
-  }
-  return line;
-}
-function unquote(v) {
-  const s = v.trim();
-  return (s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")) ? s.slice(1, -1) : s;
-}
-// Secret values are never stored: only the key name and line.
-export function parseServerCfg(text) {
-  const commands = [];
-  const convars = new Map();
-  const secrets = [];
-  text.split(/\r?\n/).forEach((raw, i) => {
-    const line = i + 1;
-    const bare = stripComment(raw).trim();
-    if (!bare) return;
-    const load = /^(ensure|start)\s+(\S+)/i.exec(bare);
-    if (load) { commands.push({ action: load[1].toLowerCase(), name: unquote(load[2]), line }); return; }
-    const kv = /^(?:(?:set|sets|setr)\s+)?([A-Za-z_]\w*)\s*(.*)$/.exec(bare);
-    if (!kv) return;
-    const name = kv[1];
-    const lower = name.toLowerCase();
-    if (lower === 'rcon_password' || SECRET_KEYS.includes(lower)) { secrets.push({ name, lower, line }); return; }
-    convars.set(lower, { name, value: unquote(kv[2]), line });
-  });
-  return { commands, convars, secrets };
 }
 function lastPart(name) {
   const parts = name.replace(/\\/g, '/').split('/').filter(Boolean);
@@ -166,15 +134,11 @@ export async function runDoctor({ cwd = process.cwd(), args = [] } = {}) {
     const name = lastPart(cmd.name);
     if (!order.has(name)) order.set(name, { ...cmd, name });
   }
-  const findings = [];
-  const onesync = parsed.convars.get('onesync');
-  if (!onesync || onesync.value.toLowerCase() !== 'on') {
-    findings.push(finding('onesync-off', 'warn', 'onesync is not on; add `onesync on` to server.cfg', cfgPath, onesync?.line));
-  }
-  const hook = parsed.convars.get('sv_scripthookallowed');
-  if (!hook || hook.value !== '0') {
-    findings.push(finding('scripthook-allowed', 'warn', 'sv_scriptHookAllowed is not 0; set `sv_scriptHookAllowed 0` to refuse ScriptHookV clients', cfgPath, hook?.line));
-  }
+  const textFindings = checkCfgText(parsed).map((f) => ({
+    id: f.id, severity: f.severity, message: f.message, file: cfgPath, ...(f.line ? { line: f.line } : {}),
+  }));
+  const pick = (...ids) => textFindings.filter((f) => ids.includes(f.id));
+  const findings = [...pick('doctor/onesync-off', 'doctor/scripthook-allowed')];
   for (const cmd of parsed.commands) {
     const name = lastPart(cmd.name);
     if (!dirs.has(name)) {
@@ -199,16 +163,13 @@ export async function runDoctor({ cwd = process.cwd(), args = [] } = {}) {
       findings.push(finding('multiple-loadscreens', 'warn', `${loaders.length} resources declare loadscreen (${loaders.join(', ')}); only one can run`, manifests.get(name).file));
     }
   }
-  if (order.has('qbx_core') && order.has('es_extended')) {
-    const later = order.get('es_extended').line > order.get('qbx_core').line ? 'es_extended' : 'qbx_core';
-    findings.push(finding('conflicting-frameworks', 'error', 'qbx_core and es_extended are both ensured; pick one framework', cfgPath, order.get(later).line));
-  }
+  findings.push(...pick('doctor/conflicting-frameworks'));
   if (order.has('es_extended') || manifests.has('es_extended')) {
     const build = serverBuild(dir);
     if (build === null) {
       findings.push(finding('build-unknown', 'info', 'server build unknown: cannot tell whether ESX Legacy 1.16 runs on Lua 5.5', cfgPath));
     } else if (build >= 180) {
-      findings.push(finding('esx-lua55', 'warn', 'ESX Legacy 1.16 fails on Lua 5.5 (FXServer b180+); run ESX on b177', cfgPath));
+      findings.push(finding('esx-lua55', 'warn', 'ESX Legacy 1.16 fails on Lua 5.5 (FiveM Enhanced servers, b180+); run ESX on a FiveM Legacy server, see recipes/README.md in nakara-oss', cfgPath));
     }
   }
   const core = order.get('aeterna_core');
@@ -218,12 +179,6 @@ export async function runDoctor({ cwd = process.cwd(), args = [] } = {}) {
       findings.push(finding('aeterna-core-order', 'error', `'${name}' is ensured before aeterna_core; ensure aeterna_core first`, cfgPath, entry.line));
     }
   }
-  for (const secret of parsed.secrets) {
-    if (secret.lower === 'rcon_password') {
-      findings.push(finding('rcon-password', 'warn', 'rcon_password is set in server.cfg; move it to an exec\'d file', cfgPath, secret.line));
-    } else {
-      findings.push(finding('plaintext-secret', 'error', `${secret.name} is set in plain text in server.cfg; move it to an exec'd file`, cfgPath, secret.line));
-    }
-  }
+  findings.push(...pick('doctor/rcon-password', 'doctor/plaintext-secret'));
   return { findings, exitCode: findings.some((f) => f.severity === 'error') ? 1 : 0 };
 }
