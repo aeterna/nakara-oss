@@ -65,17 +65,46 @@ test('finds an error in the middle of a long log', () => {
   });
 });
 
-test('ignores input past 200000 characters', () => {
+test('ignores input past 200000 characters of short filler lines', () => {
   const errLine = "Table 'qbox.players' doesn't exist";
-  assert.deepEqual(answer(`${'x'.repeat(200000)}\n${errLine}`), { kind: 'none' });
+  const filler = '[info] server tick ok, nothing to report here yet\n';
+  const past = filler.repeat(Math.ceil(200000 / filler.length)) + errLine;
+  assert.deepEqual(answer(past), { kind: 'none' });
 
-  const within = `${'x'.repeat(200000 - errLine.length - 1)}\n${errLine}`;
+  const count = Math.floor((200000 - errLine.length) / filler.length);
+  const pad = '\n'.repeat(200000 - count * filler.length - errLine.length);
+  const within = filler.repeat(count) + pad + errLine;
   assert.equal(within.length, 200000);
   assert.deepEqual(answer(within), {
     kind: 'line',
     id: 'db-table-missing',
     groups: ['qbox', 'players'],
   });
+});
+
+test('single line of 200000 x gives kind none in under 1000 ms', () => {
+  const start = performance.now();
+  assert.deepEqual(answer('x'.repeat(200000)), { kind: 'none' });
+  const elapsed = performance.now() - start;
+  assert.ok(elapsed < 1000, `took ${elapsed.toFixed(1)} ms`);
+});
+
+test('finds an error starting within the first 1000 characters of a long line', () => {
+  const line = `${'x'.repeat(200)} Table 'qbox.players' doesn't exist ${'y'.repeat(2000)}`;
+  assert.deepEqual(answer(line), {
+    kind: 'line',
+    id: 'db-table-missing',
+    groups: ['qbox', 'players'],
+  });
+});
+
+test('single line of 199000 chars of repeated a.lua: finishes in under 1000 ms', () => {
+  const line = 'a.lua:'.repeat(Math.ceil(199000 / 6)).slice(0, 199000);
+  assert.equal(line.length, 199000);
+  const start = performance.now();
+  assert.deepEqual(answer(line), { kind: 'none' });
+  const elapsed = performance.now() - start;
+  assert.ok(elapsed < 1000, `took ${elapsed.toFixed(1)} ms`);
 });
 
 test('server.cfg secrets report ids and lines without leaking values', () => {
