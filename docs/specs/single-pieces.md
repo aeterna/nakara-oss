@@ -34,8 +34,8 @@ New file `packages/devkit/src/doctor/cfg.js`, with no import at all, so a browse
 - `index.js` uses `checkCfgText` and adds `file`. The order of findings in the CLI output stays the same as today.
 
 Also in this lane, the message `doctor/esx-lua55` is out of date: it says to run ESX on b177, and current clients refuse
-b177 (`recipes/README.md`). New message, same id and severity:
-`ESX Legacy 1.16 fails on Lua 5.5 (FXServer b180+); see recipes/README.md in nakara-oss for the FXServer build tested with ESX`
+b177 (`recipes/README.md`). Lua 5.5 is used by FiveM Enhanced servers only. New message, same id and severity:
+`ESX Legacy 1.16 fails on Lua 5.5 (FiveM Enhanced servers, b180+); run ESX on a FiveM Legacy server, see recipes/README.md in nakara-oss`
 
 ## Lane B: single files
 
@@ -85,3 +85,8 @@ Tests:
 - Each answer shows its source. The next step is one line, and only when a check of the whole folder would help.
 - Every answer entry has two lines that match and one that does not, in the tests.
 - Every entry is proved by source code or official documentation. A forum post alone is not enough.
+
+The twelve entries are in `single-pieces-answers.json` beside this file: pattern, flags, two lines that match, one that
+does not, and the Thai and English texts. `{1}`, `{2}` and `{3}` are the pattern's groups. The sample lines are built from
+the format strings in the source code; they are not captured logs. Colour codes (`\x1b[...m` and `^0` to `^9`) are removed
+before matching. `folder: true` means that `fivem-devkit doctor` would help with the same problem.
