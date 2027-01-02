@@ -23,7 +23,7 @@ finding names its `file` and `line`, and `doctor` never prints a convar value.
 | `doctor/dependency-order` | error | A resource is ensured before a resource in its `fxmanifest.lua` `dependencies`. Move the dependency's `ensure` above it. |
 | `doctor/multiple-loadscreens` | warn | More than one ensured resource declares `loadscreen`. Only one loading screen can run; stop or remove the others. `aeterna_loading` is the kit's screen. |
 | `doctor/conflicting-frameworks` | error | `qbx_core` and `es_extended` are both ensured. A server supports one framework; remove the other. |
-| `doctor/esx-lua55` | warn | `es_extended` is present and the server build is b180 or newer, where FXServer runs Lua 5.5. ESX Legacy 1.16 fails there; run ESX on b177. |
+| `doctor/esx-lua55` | warn | `es_extended` is present and the server build is b180 or newer, where FXServer runs Lua 5.5. ESX Legacy 1.16 fails there; run ESX on a FiveM Legacy server (see `recipes/README.md`). |
 | `doctor/build-unknown` | info | `es_extended` is present but no `citizen/` or `alpine/` version file gives the build, so the ESX/Lua 5.5 check cannot run. The file may contain `b180`, or a bare build number. |
 | `doctor/aeterna-core-order` | error | An `aeterna_*` resource is ensured before `aeterna_core`. Ensure `aeterna_core` first; the other kit packages depend on it. |
 | `doctor/plaintext-secret` | error | `sv_licenseKey` or `mysql_connection_string` is set in `server.cfg`. Move it to a file loaded with `exec` and keep that file out of version control. The value is never printed. |

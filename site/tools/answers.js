@@ -2,7 +2,7 @@
 export const ANSWERS = [
   {
     "id": "resource-not-found",
-    "pattern": "couldn't find resource (?!category )(.+?)\\.\\s*$",
+    "pattern": "couldn't find resource (?!category )([^\\s;\"]+)\\.\\s*$",
     "flags": "im",
     "yes": [
       "^3Couldn't find resource my_hud.^7",
@@ -34,7 +34,7 @@ export const ANSWERS = [
   },
   {
     "id": "dependency-not-found",
-    "pattern": "could not find dependency (\\S+) for resource (.+?)\\.\\s*$",
+    "pattern": "could not find dependency (\\S+) for resource ([^\\s;\"]+)\\.\\s*$",
     "flags": "im",
     "yes": [
       "Could not find dependency ox_lib for resource ox_inventory.",
@@ -172,21 +172,21 @@ export const ANSWERS = [
     ],
     "no": "Failed to execute event my_job:pay - 80004005.",
     "th": {
-      "title": "มีคนยิง event {1} จากฝั่งผู้เล่น และเซิร์ฟกันไว้แล้ว",
-      "cause": "event นี้ไม่ได้เปิดให้ฝั่งผู้เล่นเรียก อาจเป็นบั๊กของสคริปต์ หรือมีคนลองยิง",
+      "title": "event {1} ถูกยิงข้ามฝั่ง แต่ไม่ได้เปิดให้ยิงข้ามฝั่ง",
+      "cause": "ถ้าเห็นในคอนโซลเซิร์ฟ แปลว่าฝั่งผู้เล่นยิงมาและเซิร์ฟกันไว้แล้ว อาจเป็นบั๊กหรือมีคนลองยิง ถ้าเห็นใน F8 แปลว่าเซิร์ฟส่งมา แต่สคริปต์ฝั่งผู้เล่นไม่ได้เปิดรับ",
       "steps": [
-        "หาว่า event นี้ตั้งใจให้ผู้เล่นเรียกได้ไหม ถ้าไม่ ไม่ต้องแก้อะไร เซิร์ฟกันถูกแล้ว",
-        "ถ้าเป็นบั๊ก อัปเดต resource หรือถามคนเขียน",
-        "ระวัง: ใช้ RegisterNetEvent เฉพาะเมื่อตั้งใจ แล้วตรวจ source กับข้อมูลทุกตัว เพราะผู้เล่นทุกคนจะเรียกได้"
+        "เห็นในคอนโซลเซิร์ฟ: หาว่าตั้งใจให้ผู้เล่นเรียก event นี้ไหม ถ้าไม่ ไม่ต้องแก้ เซิร์ฟกันถูกแล้ว",
+        "เห็นใน F8: อัปเดต resource หรือให้คนเขียนเปลี่ยนเป็น RegisterNetEvent ในไฟล์ฝั่งผู้เล่น",
+        "ระวัง: ในไฟล์ฝั่งเซิร์ฟ ใช้ RegisterNetEvent เฉพาะเมื่อตั้งใจ แล้วตรวจ source กับข้อมูลทุกตัว เพราะผู้เล่นทุกคนจะเรียกได้"
       ]
     },
     "en": {
-      "title": "A player client sent {1}, and the server blocked it",
-      "cause": "This event was never opened to clients. It can be a bug in the script, or someone trying events.",
+      "title": "{1} was sent across the network, but it is not open to that",
+      "cause": "In the server console: a player client sent it and the server blocked it. It can be a bug, or someone trying events. In F8: the server sent it, but the client script never opened the event.",
       "steps": [
-        "Find out whether clients are meant to call this event. If not, change nothing: the block is right.",
-        "If it is a bug, update the resource or ask its author.",
-        "Careful: use RegisterNetEvent only when you mean it, and check source and every argument. Every client can call it after that."
+        "Seen in the server console: find out whether clients are meant to call this event. If not, change nothing: the block is right.",
+        "Seen in F8: update the resource, or ask its author to use RegisterNetEvent in the client file.",
+        "Careful: in a server file, use RegisterNetEvent only when you mean it, and check source and every argument. Every client can call it after that."
       ]
     },
     "source": [
