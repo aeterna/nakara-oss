@@ -1,0 +1,24 @@
+# Shared security scan. The gates and their settings live in aeterna/.github security-scan.yml.
+# No root-level paths filter, so the check always reports (AGENTS §11.1).
+name: security
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    uses: aeterna/.github/.github/workflows/security-scan.yml@c0709313763331d6950451190304fb2d1e7389c0
+    with:
+      vuln: false   # own gate in vuln.yml
+      workflow-lint: false   # own gate in ci.yml
+      semgrep-configs: p/javascript p/typescript p/react p/rust
