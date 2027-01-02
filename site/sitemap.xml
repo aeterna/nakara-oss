@@ -155,4 +155,18 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/tools/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/tools/"/>
   </url>
+  <url>
+    <loc>https://aeterna.github.io/nakara-oss/tools/files/</loc>
+    <lastmod>{{site.date}}</lastmod>
+    <xhtml:link rel="alternate" hreflang="th" href="https://aeterna.github.io/nakara-oss/tools/files/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/tools/files/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/tools/files/"/>
+  </url>
+  <url>
+    <loc>https://aeterna.github.io/nakara-oss/en/tools/files/</loc>
+    <lastmod>{{site.date}}</lastmod>
+    <xhtml:link rel="alternate" hreflang="th" href="https://aeterna.github.io/nakara-oss/tools/files/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/tools/files/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/tools/files/"/>
+  </url>
 </urlset>
