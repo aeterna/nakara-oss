@@ -223,3 +223,37 @@ test('resource-not-found rejects semicolon text and cfg requires half non-commen
   assert.deepEqual(answer('ensure ox_lib\njust a note\nanother note'), { kind: 'none' });
   assert.deepEqual(answer(`${'x'.repeat(500)} Table 'qbox.players' doesn't exist`), { kind: 'none' });
 });
+
+test('endpoint line with rcon_password and many add_ace lines is full cfg without leaking secret', () => {
+  const cfg = [
+    'endpoint_add_tcp "0.0.0.0:30120"',
+    'rcon_password placeholder-one',
+    ...Array.from({ length: 12 }, (_, i) => `add_ace group.admin "command.cmd${i}" allow`),
+  ].join('\n');
+  const res = answer(cfg);
+  assert.equal(res.kind, 'cfg');
+  assert.equal(Boolean(res.partial), false);
+  assert.ok(res.findings.some((f) => f.id === 'doctor/rcon-password' && f.line === 2));
+  assert.equal(JSON.stringify(res).includes('placeholder-one'), false);
+});
+
+test('endpoint overrides ratio; add_ace-only, principal, icon and restart are partial cfg', () => {
+  const sparse = answer('endpoint_add_udp "0.0.0.0:30120"\nnote one\nnote two\nnote three');
+  assert.equal(sparse.kind, 'cfg');
+  assert.equal(Boolean(sparse.partial), false);
+  const onlyAce = 'add_ace group.admin command allow\nadd_ace builtin.everyone command.help allow';
+  assert.deepEqual(answer(onlyAce), { kind: 'cfg', findings: [], partial: true });
+  const extras = [
+    'add_principal identifier.fivem:1 group.admin', 'remove_ace group.admin command allow',
+    'remove_principal identifier.fivem:1 group.admin', 'load_server_icon logo.png', 'restart ox_lib',
+  ];
+  for (const line of extras) assert.deepEqual(answer(line), { kind: 'cfg', findings: [], partial: true }, line);
+  assert.deepEqual(answer('add_ace only_one'), { kind: 'none' });
+});
+
+test('semicolon-separated cfg commands match only when every non-empty part is a cfg line', () => {
+  assert.deepEqual(answer('ensure a; ensure b'), { kind: 'cfg', findings: [], partial: true });
+  assert.deepEqual(answer('just text; more text'), { kind: 'none' });
+  assert.deepEqual(answer('ensure a; just text'), { kind: 'none' });
+  assert.deepEqual(answer('; ;'), { kind: 'none' });
+});

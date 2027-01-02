@@ -8,10 +8,19 @@ const MAX_INPUT = 200000;
 const MAX_LINE = 500;
 const VAL = String.raw`(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^\s"']+)`;
 const CFG_LINE = new RegExp(
-  String.raw`^(?:(?:ensure|start|stop|exec|endpoint_add_tcp|endpoint_add_udp|rcon_password|sv_\w+|onesync)|(?:set|sets|setr)[ \t]+[A-Za-z_][\w:.-]*)[ \t]+${VAL}$`,
+  String.raw`^(?:(?:(?:ensure|start|stop|restart|exec|load_server_icon|endpoint_add_tcp|endpoint_add_udp|rcon_password|sv_\w+|onesync)`
+    + String.raw`|(?:set|sets|setr)[ \t]+[A-Za-z_][\w:.-]*)[ \t]+${VAL}`
+    + String.raw`|(?:add_ace|remove_ace|add_principal|remove_principal)(?:[ \t]+${VAL}){2,3})$`,
   'i',
 );
 const ENDPOINT_LINE = new RegExp(String.raw`^endpoint_add_(?:tcp|udp)[ \t]+${VAL}$`, 'i');
+
+function isCfgLine(line) {
+  if (CFG_LINE.test(line)) return true;
+  if (!line.includes(';')) return false;
+  const parts = line.split(';').map((part) => part.trim()).filter(Boolean);
+  return parts.length > 0 && parts.every((part) => CFG_LINE.test(part));
+}
 const PATTERNS = ANSWERS.map((entry) => ({
   id: entry.id,
   re: new RegExp(entry.pattern, (entry.flags ?? '').replace(/[gy]/g, '')),
@@ -44,9 +53,10 @@ export function answer(text) {
     }
   }
   const bare = lines.map((line) => stripComment(line).trim()).filter(Boolean);
-  const cfgLines = bare.filter((line) => CFG_LINE.test(line));
-  if (cfgLines.length > 0 && cfgLines.length * 2 >= bare.length) {
-    const partial = !cfgLines.some((line) => ENDPOINT_LINE.test(line));
+  const hasEndpoint = bare.some((line) => ENDPOINT_LINE.test(line));
+  const cfgLines = bare.filter(isCfgLine);
+  if (hasEndpoint || (cfgLines.length > 0 && cfgLines.length * 2 >= bare.length)) {
+    const partial = !hasEndpoint;
     const all = checkCfgText(parseServerCfg(cleaned));
     const findings = partial ? all.filter((f) => f.line != null) : all;
     return { kind: 'cfg', findings, ...(partial ? { partial: true } : {}) };
