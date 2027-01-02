@@ -168,4 +168,97 @@ describe('guard-single.lua', function()
         assert.are.equal(1, #printed)
         assert.are.equal('[guard] event blocked (enforce) player 1 ev: bad source', printed[1])
     end)
+
+    it('coalesces 1000 bad payloads into one line and a summary after 10 s', function()
+        local guard, printed = boot()
+        register(guard)
+        for _ = 1, 1000 do natives.fire_net('demo:buy', 1, { amount = 'many' }) end
+        assert.are.equal(1, #printed)
+        assert.are.equal('[guard] event blocked (observe) player 1 demo:buy: amount: type', printed[1])
+        natives.advance(10000)
+        assert.are.equal(2, #printed)
+        assert.are.equal('[guard] event blocked (observe) player 1 demo:buy: repeated 999 more times in 10 s', printed[2])
+        natives.fire_net('demo:buy', 1, { amount = 'many' })
+        assert.are.equal(3, #printed)
+    end)
+
+    it('coalesces bad payloads when the unknown field name changes each call', function()
+        local guard, printed = boot()
+        register(guard)
+        for i = 1, 50 do natives.fire_net('demo:buy', 1, { amount = 1, ['extra_' .. i] = true }) end
+        assert.are.equal(1, #printed)
+        assert.are.equal('[guard] event blocked (observe) player 1 demo:buy: extra_1: not allowed', printed[1])
+        natives.advance(10000)
+        assert.are.equal(2, #printed)
+        assert.are.equal('[guard] event blocked (observe) player 1 demo:buy: repeated 49 more times in 10 s', printed[2])
+    end)
+
+    it('bounds console output for 1000 calls over the rate limit', function()
+        local guard, printed = boot({ convars = { aeterna_guard_mode_event = 'enforce' } })
+        register(guard, { rate = { max = 2, windowMs = 5000 } })
+        for i = 1, 1002 do natives.fire_net('demo:buy', 1, { amount = i }) end
+        natives.advance(10000)
+        assert.is_true(#printed >= 1 and #printed <= 4)
+        assert.are.equal('[guard] event blocked (enforce) player 1 demo:buy: rate 2/5000', printed[1])
+        assert.are.equal('[guard] event blocked (enforce) player 1 demo:buy: repeated 999 more times in 10 s', printed[2])
+    end)
+
+    it('gives two players one line each', function()
+        local guard, printed = boot({ players = { [1] = 'Alice', [2] = 'Bob' } })
+        register(guard)
+        for _ = 1, 5 do natives.fire_net('demo:buy', 1, { amount = 'bad' }); natives.fire_net('demo:buy', 2, { amount = 'bad' }) end
+        assert.are.equal(2, #printed)
+        assert.are.equal('[guard] event blocked (observe) player 1 demo:buy: amount: type', printed[1])
+        assert.are.equal('[guard] event blocked (observe) player 2 demo:buy: amount: type', printed[2])
+    end)
+
+    it('strips colour codes and control characters from printed fields', function()
+        local guard, printed = boot()
+        register(guard)
+        natives.fire_net('demo:buy', 1, { amount = 1, ['^1bad\nfield'] = true })
+        assert.are.equal(1, #printed)
+        assert.are.equal('[guard] event blocked (observe) player 1 demo:buy: badfield: not allowed', printed[1])
+        natives.fire('aeterna_guard:record', { resource = 'demo_resource', check = 'event', action = 'blocked', mode = 'enforce', src = 1, subject = '^2ev\r\nname', detail = '^3msg\t\nend' })
+        assert.are.equal(2, #printed)
+        assert.are.equal('[guard] event blocked (enforce) player 1 evname: msgend', printed[2])
+    end)
+
+    it('always prints records with action dropped', function()
+        local guard, printed = boot()
+        for _ = 1, 3 do natives.add_player(1, 'Alice'); assert.is_true(guard.drop(1, 'spam', 'event', 'demo:buy', 'enforce')) end
+        assert.are.equal(3, #printed)
+        for i = 1, 3 do assert.are.equal('[guard] event dropped (enforce) player 1 demo:buy: spam', printed[i]) end
+    end)
+
+    it('falls back to AeternaCore.time.now when SetTimeout is unavailable', function()
+        local guard, printed = boot()
+        local now = 1700000000
+        natives.stub('SetTimeout', nil); natives.stub('GetCloudTimeAsInt', function() return now end)
+        register(guard)
+        for _ = 1, 4 do natives.fire_net('demo:buy', 1, { amount = 'bad' }) end
+        assert.are.equal(1, #printed)
+        now = now + 10
+        natives.fire_net('demo:buy', 1, { amount = 'bad' })
+        assert.are.equal(2, #printed)
+        assert.are.equal('[guard] event blocked (observe) player 1 demo:buy: amount: type (3 more before this)', printed[2])
+    end)
+
+    it('caps keys at 512 with one overflow key per check and cleans idle keys on playerDropped', function()
+        local _, printed = boot()
+        local rec = { resource = 'demo_resource', check = 'event', action = 'blocked', mode = 'observe', src = 1, subject = 'demo:buy', detail = 'bad' }
+        for i = 1, 520 do rec.src = i; natives.fire('aeterna_guard:record', rec) end
+        assert.are.equal(513, #printed)
+        natives.advance(10000)
+        assert.are.equal(514, #printed)
+        assert.are.equal('[guard] event blocked (observe) player 513 demo:buy: repeated 7 more times in 10 s', printed[514])
+        rec.src = 1; natives.fire('aeterna_guard:record', rec)
+        rawset(_G, 'source', 1); natives.fire('playerDropped'); rawset(_G, 'source', nil)
+        natives.fire('aeterna_guard:record', rec)
+        assert.are.equal(516, #printed)
+        natives.fire('aeterna_guard:record', rec)
+        rawset(_G, 'source', 1); natives.fire('playerDropped'); rawset(_G, 'source', nil)
+        natives.advance(10000)
+        assert.are.equal(517, #printed)
+        assert.are.equal('[guard] event blocked (observe) player 1 demo:buy: repeated 1 more times in 10 s', printed[517])
+    end)
 end)
