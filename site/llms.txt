@@ -37,6 +37,14 @@ Every resource package declares its capabilities in oss.json (validated against 
   Download: https://github.com/aeterna/nakara-oss/releases/tag/aeterna-starter-kit%400.2.0
   Theme playground: https://aeterna.github.io/nakara-oss/en/starter-kit/theme/
 
+## Tools
+
+- Console and server.cfg helper: Paste a FiveM console line or a server.cfg to see the cause and fix; runs in the browser with no network requests.
+  Link: https://aeterna.github.io/nakara-oss/en/tools/
+
+- Single Lua files: Guard, a rate limiter, a payload validator and Thai text as single server-side Lua files built from the same source; not release assets and have no provenance attestation.
+  Link: https://aeterna.github.io/nakara-oss/en/tools/files/
+
 ## What the Scanner Cannot Catch
 
 The scanner flags suspicious patterns and points reviewers to specific lines of code. It does not provide an automated verdict on whether code is benign. Static analysis cannot catch:

@@ -52,7 +52,7 @@ test('every download link on both files pages points to an existing file in site
 });
 
 test('both files pages state the anticheat notice, no-attestation notice, Guard version and source link', () => {
-  const guardVer = /version\s+['"]([^'"]+)['"]/.exec(
+  const guardVer = /^version\s+['"]([^'"]+)['"]/m.exec(
     readFileSync(path.join(ROOT, 'packages/guard/fxmanifest.lua'), 'utf8'),
   )?.[1];
   assert.ok(guardVer, 'missing packages/guard version');
@@ -106,4 +106,14 @@ test('both home pages link to both new pages at the top of .jobs and sitemap lis
   const sitemap = readFileSync(path.join(SITE, 'sitemap.xml'), 'utf8');
   assert.ok(sitemap.includes('<loc>https://aeterna.github.io/nakara-oss/tools/files/</loc>'));
   assert.ok(sitemap.includes('<loc>https://aeterna.github.io/nakara-oss/en/tools/files/</loc>'));
+});
+
+test('both files pages say the observe-mode setting goes into server.cfg', () => {
+  for (const { lang, file } of PAGES) {
+    const html = readFileSync(file, 'utf8');
+    const notes = /<div class="file-notes">([\s\S]*?)<\/div>/.exec(html)?.[1];
+    assert.ok(notes, `${lang}: missing .file-notes`);
+    assert.ok(notes.includes('set aeterna_guard_mode_event enforce'), `${lang}: missing enforce convar in observe note`);
+    assert.ok(notes.includes('server.cfg'), `${lang}: observe note must mention server.cfg`);
+  }
 });

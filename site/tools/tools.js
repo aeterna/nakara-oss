@@ -25,10 +25,14 @@ const TEXT = {
     line: (n) => `บรรทัด ${n}`,
     cfg: {
       'onesync-off': 'ไม่เจอ onesync on ให้เพิ่มบรรทัดนี้',
-      'scripthook-allowed': 'ควรตั้ง sv_scriptHookAllowed 0 เพื่อไม่รับ client ที่ใช้ ScriptHookV',
+      'scripthook-allowed': 'เพิ่ม sv_scriptHookAllowed 0 เพื่อไม่รับ client ที่ใช้ ScriptHookV',
       'conflicting-frameworks': 'เปิดทั้ง qbx_core และ es_extended ให้เลือกตัวเดียว',
       'rcon-password': 'เขียน rcon_password ไว้ในไฟล์นี้ ควรย้ายไปไฟล์แยกที่เรียกด้วย exec',
       'plaintext-secret': 'เขียน key หรือรหัสไว้ตรงๆ ควรย้ายไปไฟล์แยกที่เรียกด้วย exec และอย่าส่งไฟล์นี้ให้ใคร',
+    },
+    cfgLine: {
+      'onesync-off': 'onesync ยังไม่ใช่ on แก้บรรทัดนี้เป็น onesync on',
+      'scripthook-allowed': 'แก้บรรทัดนี้เป็น sv_scriptHookAllowed 0 เพื่อไม่รับ client ที่ใช้ ScriptHookV',
     },
   },
   en: {
@@ -44,10 +48,14 @@ const TEXT = {
     line: (n) => `Line ${n}`,
     cfg: {
       'onesync-off': 'onesync on is missing. Add it.',
-      'scripthook-allowed': 'Set sv_scriptHookAllowed 0 to refuse clients with ScriptHookV.',
+      'scripthook-allowed': 'Add sv_scriptHookAllowed 0 to refuse clients with ScriptHookV.',
       'conflicting-frameworks': 'qbx_core and es_extended are both started. Keep one.',
       'rcon-password': 'rcon_password is in this file. Move it to a separate file loaded with exec.',
       'plaintext-secret': 'A key or password is in plain text. Move it to a separate file loaded with exec, and do not share this file.',
+    },
+    cfgLine: {
+      'onesync-off': 'onesync is not on. Change this line to onesync on.',
+      'scripthook-allowed': 'Change this line to sv_scriptHookAllowed 0 to refuse clients with ScriptHookV.',
     },
   },
 };
@@ -116,7 +124,7 @@ function renderCfg(card, res, t) {
       if (secretName) meta.append(el('code', '', secretName));
       li.append(meta);
     }
-    li.append(el('p', '', t.cfg[key] ?? f.message));
+    li.append(el('p', '', (f.line ? t.cfgLine[key] : undefined) ?? t.cfg[key] ?? f.message));
     ul.append(li);
   }
   card.append(el('h2', '', t.cfgCount(res.findings.length)), ul);

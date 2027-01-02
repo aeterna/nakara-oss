@@ -72,3 +72,12 @@ test('tools.css uses only design tokens and sitemap.xml lists both tool URLs', (
   assert.match(SITEMAP, /<loc>https:\/\/aeterna\.github\.io\/nakara-oss\/tools\/<\/loc>/);
   assert.match(SITEMAP, /<loc>https:\/\/aeterna\.github\.io\/nakara-oss\/en\/tools\/<\/loc>/);
 });
+
+test('tools.js includes line-specific Thai and English guidance for onesync and ScriptHook', () => {
+  assert.ok(TOOLS_JS.includes('onesync ยังไม่ใช่ on แก้บรรทัดนี้เป็น onesync on'), 'tools.js missing Thai line-specific onesync-off text');
+  assert.ok(TOOLS_JS.includes('แก้บรรทัดนี้เป็น sv_scriptHookAllowed 0 เพื่อไม่รับ client ที่ใช้ ScriptHookV'), 'tools.js missing Thai line-specific scripthook-allowed text');
+  assert.ok(TOOLS_JS.includes('เพิ่ม sv_scriptHookAllowed 0 เพื่อไม่รับ client ที่ใช้ ScriptHookV'), 'tools.js missing Thai missing-line scripthook-allowed text');
+  assert.ok(TOOLS_JS.includes('onesync is not on. Change this line to onesync on.'), 'tools.js missing English line-specific onesync-off text');
+  assert.ok(TOOLS_JS.includes('Change this line to sv_scriptHookAllowed 0 to refuse clients with ScriptHookV.'), 'tools.js missing English line-specific scripthook-allowed text');
+  assert.ok(TOOLS_JS.includes('Add sv_scriptHookAllowed 0 to refuse clients with ScriptHookV.'), 'tools.js missing English missing-line scripthook-allowed text');
+});
