@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ติดตรงไหน วางมาเลย | nakara-oss</title>
+  <meta name="description" content="วางบรรทัด error จากคอนโซล หรือ server.cfg แล้วดูว่าเกิดจากอะไร อ่านในเบราว์เซอร์ของคุณเท่านั้น">
+  <link rel="canonical" href="https://aeterna.github.io/nakara-oss/tools/">
+  <link rel="alternate" hreflang="th" href="https://aeterna.github.io/nakara-oss/tools/">
+  <link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/tools/">
+  <link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/tools/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ติดตรงไหน วางมาเลย | nakara-oss">
+  <meta property="og:description" content="วางบรรทัด error จากคอนโซล หรือ server.cfg แล้วดูว่าเกิดจากอะไร">
+  <meta property="og:url" content="https://aeterna.github.io/nakara-oss/tools/">
+  <meta property="og:locale" content="th_TH">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:image" content="https://aeterna.github.io/nakara-oss/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="nakara-oss tools">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ติดตรงไหน วางมาเลย | nakara-oss">
+  <meta name="twitter:description" content="วางบรรทัด error จากคอนโซล หรือ server.cfg แล้วดูว่าเกิดจากอะไร">
+  <meta name="twitter:image" content="https://aeterna.github.io/nakara-oss/og.png">
+  <meta name="theme-color" content="#121110">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="tools.css">
+  <script src="../support-fx.js" defer></script>
+  <script type="module" src="tools.js"></script>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="../"><i>N</i>nakara-oss</a>
+    <nav class="links" aria-label="เมนูหลัก"><a href="../#scan">ตรวจก่อนลง</a><a href="../#packages">มีอะไรบ้าง</a><a href="../safety-scanner/#trust">Trust Architecture</a><a href="../safety-scanner/#limits">ข้อจำกัด</a><a href="../#faq">คำถาม</a></nav>
+    <a class="sup-btn" href="../support/"><svg class="sup-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="hrt" d="M12 17.4 7.9 13.3a2.6 2.6 0 0 1 3.7-3.7l.4.4.4-.4a2.6 2.6 0 0 1 3.7 3.7Z"/><path d="M5 10v9.5h14V10"/><path class="lid" d="M3.5 6.5h17V10h-17Z"/><path d="M10 14h4"/></svg><span>สนับสนุน</span></a>
+    <a class="nav-btn" href="https://github.com/aeterna/nakara-oss"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a>
+    <a class="lang" href="../en/tools/" hreflang="en">EN</a>
+  </div>
+  <div class="progress" aria-hidden="true"></div>
+</header>
+<main class="wrap">
+  <article class="article">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../">หน้าแรก</a> <span aria-hidden="true">›</span> <span>เครื่องมือตรวจข้อความ</span></nav>
+    <h1>ติดตรงไหน วางมาเลย</h1>
+    <p class="lede">วางบรรทัด error จากคอนโซล หรือ server.cfg แล้วดูว่าเกิดจากอะไร</p>
+    <section class="tool-box" aria-label="กล่องวางข้อความ">
+      <label class="sr" for="tool-input">บรรทัด error จากคอนโซล หรือ server.cfg</label>
+      <textarea id="tool-input" class="tool-input" rows="6" spellcheck="false" autocomplete="off" placeholder="วางบรรทัด error หรือ server.cfg ที่นี่"></textarea>
+      <p class="tool-privacy">อ่านในเบราว์เซอร์ของคุณเท่านั้น หน้านี้ไม่ส่งสิ่งที่วางออกไปไหน ถึงอย่างนั้น ลบ key กับรหัสผ่านออกก่อนวางจะดีที่สุด</p>
+      <div class="tool-actions">
+        <button id="tool-run" type="button" class="btn btn-p">หาคำตอบ</button>
+        <button type="button" class="btn btn-s" data-sample="fs">ตัวอย่าง: เขียนไฟล์ไม่ได้</button>
+        <button type="button" class="btn btn-s" data-sample="cfg">ตัวอย่าง: server.cfg</button>
+      </div>
+      <div id="tool-result" class="tool-result" aria-live="polite"></div>
+    </section>
+    <section class="answers-sec" aria-labelledby="all-answers">
+      <h2 id="all-answers">คำตอบที่มีอยู่ทั้งหมด</h2>
+      <div class="answers-list">
+        <details id="resource-not-found"><summary>เซิร์ฟไม่รู้จัก resource ชื่อ …</summary><div class="ans-body"><p class="ans-cause">มีคำสั่งเรียกชื่อนี้ แต่เซิร์ฟไม่ได้ลงทะเบียนไว้ ข้อความนี้ไม่บอกว่าเพราะอะไร</p><ol><li>เทียบชื่อในคำสั่งกับชื่อโฟลเดอร์ทีละตัวอักษร</li><li>ดูว่าโฟลเดอร์อยู่ใต้ resources และมี fxmanifest.lua อยู่ข้างในโดยตรง</li><li>พิมพ์ refresh แล้วตามด้วย ensure …</li></ol><p class="ans-src">ที่มา: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/code/components/citizen-server-impl/src/ServerResources.cpp#L695">citizenfx/fivem: ServerResources.cpp#L695</a></p></div></details>
+        <details id="dependency-not-found"><summary>… ต้องใช้ … แต่เซิร์ฟไม่มี</summary><div class="ans-body"><p class="ans-cause">fxmanifest ของ … ระบุว่าต้องมี … ก่อน ไม่ใช่เรื่องลำดับการเปิด เพราะถ้ามีอยู่ เซิร์ฟจะเปิดให้เอง</p><ol><li>ลง … จากแหล่งทางการ และใช้ชื่อโฟลเดอร์ตามนี้พอดี</li><li>พิมพ์ refresh</li><li>พิมพ์ ensure …</li></ol><p class="ans-src">ที่มา: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/code/components/citizen-resources-core/src/ResourceDependencyLoader.cpp#L60">citizenfx/fivem: ResourceDependencyLoader.cpp#L60</a></p></div></details>
+        <details id="manifest-missing"><summary>โฟลเดอร์ … ไม่มี fxmanifest.lua</summary><div class="ans-body"><p class="ans-cause">เซิร์ฟมองว่าโฟลเดอร์นี้เป็น resource แต่หาไฟล์ fxmanifest.lua ไม่เจอ</p><ol><li>ดูว่าโฟลเดอร์ซ้อนกันไหม เช่น …/…/fxmanifest.lua ถ้าซ้อน ให้ย้ายตัวในออกมา</li><li>ถ้าโฟลเดอร์นี้มีไว้รวมหลาย resource ให้เปลี่ยนชื่อเป็น […]</li><li>ถ้าไม่ใช่ทั้งสองข้อ ให้โหลด resource ใหม่ เพราะไฟล์อาจมาไม่ครบ</li></ol><p class="ans-src">ที่มา: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/code/components/citizen-server-impl/src/ServerResourceList.cpp#L375">citizenfx/fivem: ServerResourceList.cpp#L375</a></p></div></details>
+        <details id="onesync-required"><summary>resource นี้ต้องเปิด OneSync ก่อน</summary><div class="ans-body"><p class="ans-cause">resource ระบุว่าต้องใช้ OneSync แต่เซิร์ฟปิดอยู่ ชื่อ resource อยู่ในบรรทัดก่อนหน้า</p><ol><li>หา onesync ใน server.cfg, คำสั่งเปิดเซิร์ฟ และหน้าตั้งค่าของ txAdmin</li><li>ตั้งเป็น onesync on</li><li>ปิดแล้วเปิดเซิร์ฟใหม่ทั้งตัว</li></ol><p class="ans-src">ที่มา: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/code/components/citizen-server-impl/src/ServerResources.cpp#L383">citizenfx/fivem: ServerResources.cpp#L383</a> · <a href="https://docs.fivem.net/docs/scripting-reference/resource-manifest/">docs.fivem.net/docs/scripting-reference/resource-manifest</a></p></div></details>
+        <details id="export-not-found"><summary>… ไม่ตอบ export ชื่อ …</summary><div class="ans-body"><p class="ans-cause">ตอนที่เรียก ไม่มีใครตอบ export นี้ ข้อความไม่บอกว่า … ปิดอยู่ เปิดช้าไป หรือไม่มี export นี้</p><ol><li>ดูว่า … เปิดอยู่ และไม่มี error ก่อนหน้านี้</li><li>ย้าย ensure … ไว้เหนือ resource ที่เรียกใช้</li><li>ถ้าเปิดอยู่แล้ว ดูเอกสารของ … ว่ารุ่นที่ใช้มี export … ไหม</li></ol><p class="ans-src">ที่มา: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/data/shared/citizen/scripting/lua/scheduler.lua#L713">citizenfx/fivem: scheduler.lua#L713</a> · <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/data/shared/citizen/scripting/v8/main.js#L593">citizenfx/fivem: main.js#L593</a></p></div></details>
+        <details id="event-not-net-safe"><summary>มีคนยิง event … จากฝั่งผู้เล่น และเซิร์ฟกันไว้แล้ว</summary><div class="ans-body"><p class="ans-cause">event นี้ไม่ได้เปิดให้ฝั่งผู้เล่นเรียก อาจเป็นบั๊กของสคริปต์ หรือมีคนลองยิง</p><ol><li>หาว่า event นี้ตั้งใจให้ผู้เล่นเรียกได้ไหม ถ้าไม่ ไม่ต้องแก้อะไร เซิร์ฟกันถูกแล้ว</li><li>ถ้าเป็นบั๊ก อัปเดต resource หรือถามคนเขียน</li><li>ระวัง: ใช้ RegisterNetEvent เฉพาะเมื่อตั้งใจ แล้วตรวจ source กับข้อมูลทุกตัว เพราะผู้เล่นทุกคนจะเรียกได้</li></ol><p class="ans-src">ที่มา: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/data/shared/citizen/scripting/lua/scheduler.lua#L140">citizenfx/fivem: scheduler.lua#L140</a> · <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/data/shared/citizen/scripting/v8/main.js#L490">citizenfx/fivem: main.js#L490</a></p></div></details>
+        <details id="lua-const-assign"><summary>ไฟล์ … แก้ค่าตัวแปร … ที่ห้ามแก้</summary><div class="ans-body"><p class="ans-cause">ไฟล์นี้จึงไม่ทำงานเลย บน FiveM Enhanced มักเกิดจากตัวแปรของ for เพราะ Lua 5.5 ไม่ให้แก้ค่าแล้ว</p><ol><li>อัปเดต resource เป็นรุ่นที่รองรับ Lua 5.5</li><li>ถ้ายังไม่มี เปิดบรรทัด … แล้วเพิ่ม local … = … เป็นบรรทัดแรกในลูปนั้น</li><li>เปิด resource ใหม่ แล้วดูว่ามีบรรทัดแบบนี้อีกไหม</li></ol><p class="ans-src">ที่มา: <a href="https://github.com/lua/lua/blob/v5.5.0/lparser.c#L320">lua/lua: lparser.c#L320</a> · <a href="https://github.com/citizenfx/rfc/discussions/669">citizenfx/rfc#669</a></p></div></details>
+        <details id="db-connection-refused"><summary>ต่อฐานข้อมูลไม่ติด</summary><div class="ans-body"><p class="ans-cause">เครื่องปลายทางไม่รับการเชื่อมต่อ ส่วนใหญ่เพราะฐานข้อมูลยังไม่ได้เปิด</p><ol><li>เปิด MySQL หรือ MariaDB</li><li>เทียบ host และ port กับค่าใน mysql_connection_string</li><li>ถ้าใช้ Docker ให้ใช้ชื่อ container ของฐานข้อมูล ไม่ใช่ localhost และอย่าเปิด port 3306 ออกอินเทอร์เน็ต</li></ol><p class="ans-src">ที่มา: <a href="https://github.com/overextended/oxmysql/blob/29dd142d817181e759cf66d495d1e7cd8d2f3d9f/src/database/pool.ts#L34">overextended/oxmysql: pool.ts#L34</a></p></div></details>
+        <details id="db-access-denied"><summary>ฐานข้อมูลไม่รับชื่อผู้ใช้หรือรหัสนี้</summary><div class="ans-body"><p class="ans-cause">ต่อถึงฐานข้อมูลแล้ว แต่ login ไม่ผ่าน ถ้าท้ายบรรทัดเป็น NO แปลว่าไม่ได้ส่งรหัสไปเลย</p><ol><li>แก้ชื่อผู้ใช้และรหัสใน mysql_connection_string</li><li>ถ้าเขียนแบบ mysql:// และรหัสมีอักขระพิเศษ ต้องแปลงเป็น percent-encoding</li><li>ดูว่ามีบัญชีนี้สำหรับ host นั้นไหม ถ้าต้องสร้างใหม่ ให้สิทธิ์เฉพาะฐานข้อมูลของเกม อย่าให้ทุกฐาน</li></ol><p class="ans-src">ที่มา: <a href="https://dev.mysql.com/doc/mysql-errors/8.4/en/server-error-reference.html">dev.mysql.com/doc/mysql-errors/8.4/en/server-error-reference.html</a> · <a href="https://github.com/overextended/oxmysql/blob/29dd142d817181e759cf66d495d1e7cd8d2f3d9f/src/config.ts#L67-L93">overextended/oxmysql: config.ts#L67-L93</a></p></div></details>
+        <details id="db-table-missing"><summary>ฐานข้อมูล … ไม่มีตาราง …</summary><div class="ans-body"><p class="ans-cause">คำสั่งไปถึงฐานข้อมูล … แล้ว แต่ไม่มีตารางนี้ มักเพราะยังไม่ได้นำเข้าไฟล์ .sql ของ resource</p><ol><li>ดูว่า … คือฐานข้อมูลที่ตั้งใจใช้</li><li>สำรองฐานข้อมูลก่อน</li><li>นำเข้าไฟล์ .sql ของ resource นั้น โดยเปิดอ่านก่อนว่ามี DROP TABLE ไหม</li></ol><p class="ans-src">ที่มา: <a href="https://dev.mysql.com/doc/mysql-errors/8.4/en/server-error-reference.html">dev.mysql.com/doc/mysql-errors/8.4/en/server-error-reference.html</a></p></div></details>
+        <details id="port-bind-failed"><summary>เซิร์ฟเปิดที่อยู่ … ไม่ได้</summary><div class="ans-body"><p class="ans-cause">ข้อความนี้ไม่บอกว่ามีโปรแกรมอื่นใช้อยู่ หรือที่อยู่นี้ไม่ใช่ของเครื่องนี้</p><ol><li>ปิด FXServer ตัวที่ค้างอยู่หรือเปิดซ้อน</li><li>ดูว่า IP ใน endpoint_add_udp เป็นของเครื่องนี้ หรือใช้ 0.0.0.0</li><li>ถ้ายังไม่ได้ เปลี่ยน port ทั้งสองบรรทัดของ endpoint ให้ตรงกัน</li></ol><p class="ans-src">ที่มา: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/code/components/citizen-server-impl/src/GameServerNet.ENet.cpp#L549">citizenfx/fivem: GameServerNet.ENet.cpp#L549</a></p></div></details>
+        <details id="fs-write-blocked"><summary>… พยายามเขียนไฟล์นอกโฟลเดอร์ตัวเอง และเซิร์ฟกันไว้</summary><div class="ans-body"><p class="ans-cause">ปลายทางคือ … เซิร์ฟไม่ให้ resource เขียนไฟล์ของตัวอื่น ถ้าไม่ได้อนุญาต</p><ol><li>ถามตัวเองก่อนว่ารู้จักและไว้ใจ … ไหม ถ้าไม่ ให้ปิดแล้วเปิดโค้ดดู</li><li>อัปเดต … หรือตั้งให้เขียนในโฟลเดอร์ของตัวเอง</li><li>ทางสุดท้าย: add_filesystem_permission … write &lt;ชื่อ resource ปลายทาง&gt; ใน server.cfg คำสั่งนี้ให้สิทธิ์เขียนทั้ง resource ปลายทาง</li></ol><p class="ans-src">ที่มา: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/code/components/citizen-scripting-node/src/NodeScriptRuntime.cpp#L178">citizenfx/fivem: NodeScriptRuntime.cpp#L178</a> · <a href="https://docs.fivem.net/docs/developers/sandbox/">docs.fivem.net/docs/developers/sandbox</a></p></div></details>
+      </div>
+    </section>
+  </article>
+  <footer>
+    <span>MIT · สร้างโดยทีม Nakara City</span>
+    <span><a href="https://github.com/aeterna/nakara-oss">GitHub</a> · อัปเดต {{site.date}}</span>
+    <span>อยากได้ระบบเฉพาะสำหรับเซิร์ฟของคุณ? → <a href="https://aeterna.github.io/works/?ref=nakara-oss">AETERNA Works</a></span>
+    <span>ให้ผู้เล่นตรวจเครื่องตัวเองก่อนเข้าเซิร์ฟ → <a href="https://aeterna.github.io/aeterna-rongroi/">Rongroi โปรแกรมเช็คโปร FiveM ฟรี</a></span>
+  </footer>
+</main>
+</body>
+</html>
