@@ -168,3 +168,58 @@ test('answers.mjs --check exits 0', () => {
   assert.equal(res.status, 0, res.stderr || res.stdout || String(res.error ?? ''));
   assert.equal(res.stderr, '');
 });
+
+test('sv_enforceGameBuild message is not kind cfg', () => {
+  const res = answer('sv_enforceGameBuild needs to be at least 2699 (current is 1604)');
+  assert.notEqual(res.kind, 'cfg');
+  assert.deepEqual(res, { kind: 'none' });
+});
+
+test('known error lines match ahead of earlier cfg-like commands', () => {
+  assert.deepEqual(
+    answer('ensure ox_lib\nCould not find dependency ox_lib for resource ox_inventory.'),
+    { kind: 'line', id: 'dependency-not-found', groups: ['ox_lib', 'ox_inventory'] },
+  );
+  assert.deepEqual(
+    answer("start my_hud\nCouldn't find resource my_hud."),
+    { kind: 'line', id: 'resource-not-found', groups: ['my_hud'] },
+  );
+});
+
+test('single rcon_password line is partial cfg with rcon finding and no leaked value', () => {
+  const res = answer('rcon_password placeholder-one');
+  assert.equal(res.kind, 'cfg');
+  assert.equal(res.partial, true);
+  assert.deepEqual(
+    res.findings.map(({ id, line }) => ({ id, line })),
+    [{ id: 'doctor/rcon-password', line: 1 }],
+  );
+  assert.equal(JSON.stringify(res).includes('placeholder-one'), false);
+});
+
+test('mixed-case ensure lines are detected as partial cfg', () => {
+  const res = answer('ENSURE qbx_core\nEnsure es_extended');
+  assert.equal(res.kind, 'cfg');
+  assert.equal(res.partial, true);
+  assert.deepEqual(
+    res.findings.map(({ id, line }) => ({ id, line })),
+    [{ id: 'doctor/conflicting-frameworks', line: 2 }],
+  );
+});
+
+test('full cfg with endpoint lines is not partial and keeps missing-line findings', () => {
+  const cfg = ['endpoint_add_tcp "0.0.0.0:30120"', 'endpoint_add_udp "0.0.0.0:30120"', 'ensure ox_lib'].join('\n');
+  const res = answer(cfg);
+  assert.equal(res.kind, 'cfg');
+  assert.equal(Boolean(res.partial), false);
+  assert.deepEqual(
+    res.findings.map(({ id, line }) => ({ id, line })),
+    [{ id: 'doctor/onesync-off', line: undefined }, { id: 'doctor/scripthook-allowed', line: undefined }],
+  );
+});
+
+test('resource-not-found rejects semicolon text and cfg requires half non-comment lines', () => {
+  assert.deepEqual(answer("Couldn't find resource a; quit."), { kind: 'none' });
+  assert.deepEqual(answer('ensure ox_lib\njust a note\nanother note'), { kind: 'none' });
+  assert.deepEqual(answer(`${'x'.repeat(500)} Table 'qbox.players' doesn't exist`), { kind: 'none' });
+});

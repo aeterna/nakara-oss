@@ -21,7 +21,8 @@ const TEXT = {
     copyFail: 'เบราว์เซอร์ไม่อนุญาตให้คัดลอกอัตโนมัติ เลือกข้อความแล้วกด Ctrl+C แทน',
     sources: 'ที่มา:', folder: 'ตรวจทั้งโฟลเดอร์เซิร์ฟทีเดียว:',
     cfgCount: (n) => `เจอ ${n} จุดที่ควรดู`,
-    cfgNone: 'ไม่เจอปัญหาใน 4 เรื่องที่ตรวจ: OneSync, ScriptHook, framework ชนกัน และ key ที่เขียนไว้ตรงๆ เรื่องอื่นยังอาจมีปัญหาได้',
+    cfgNone: 'ไม่เจอปัญหาใน 4 เรื่องที่ตรวจ: OneSync, ScriptHook, framework ชนกัน และค่าลับ 3 ชื่อที่เขียนไว้ตรงๆ (sv_licenseKey, mysql_connection_string, rcon_password) เรื่องอื่นยังอาจมีปัญหาได้',
+    cfgPartial: 'ที่วางมาเป็นแค่บางส่วนของ server.cfg วางทั้งไฟล์เพื่อเช็ค OneSync กับ ScriptHook ด้วย',
     line: (n) => `บรรทัด ${n}`,
     cfg: {
       'onesync-off': 'ไม่เจอ onesync on ให้เพิ่มบรรทัดนี้',
@@ -44,7 +45,8 @@ const TEXT = {
     copyFail: 'The browser blocked copying. Select the text and press Ctrl+C instead.',
     sources: 'Sources:', folder: 'Check the whole server folder at once:',
     cfgCount: (n) => (n === 1 ? '1 thing to look at' : `${n} things to look at`),
-    cfgNone: 'No problem in the 4 things checked: OneSync, ScriptHook, two frameworks at once, and keys in plain text. Other problems can remain.',
+    cfgNone: 'No problem in the 4 things checked: OneSync, ScriptHook, two frameworks at once, and 3 secret settings in plain text (sv_licenseKey, mysql_connection_string, rcon_password). Other problems can remain.',
+    cfgPartial: 'This is only part of a server.cfg. Paste the whole file to check OneSync and ScriptHook too.',
     line: (n) => `Line ${n}`,
     cfg: {
       'onesync-off': 'onesync on is missing. Add it.',
@@ -112,7 +114,10 @@ function renderLine(card, res, lang, t) {
 }
 
 function renderCfg(card, res, t) {
-  if (!res.findings.length) { card.append(el('p', 'cfg-ok', t.cfgNone)); return; }
+  if (!res.findings.length) {
+    card.append(el('p', res.partial ? 'tool-note' : 'cfg-ok', res.partial ? t.cfgPartial : t.cfgNone));
+    return;
+  }
   const ul = el('ul', 'cfg-list');
   for (const f of res.findings) {
     const key = String(f.id ?? '').replace(/^doctor\//, '');
@@ -128,6 +133,7 @@ function renderCfg(card, res, t) {
     ul.append(li);
   }
   card.append(el('h2', '', t.cfgCount(res.findings.length)), ul);
+  if (res.partial) card.append(el('p', 'tool-note', t.cfgPartial));
 }
 
 function renderNone(card, t) {

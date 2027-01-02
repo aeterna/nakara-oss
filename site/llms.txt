@@ -39,7 +39,7 @@ Every resource package declares its capabilities in oss.json (validated against 
 
 ## Tools
 
-- Console and server.cfg helper: Paste a FiveM console line or a server.cfg to see the cause and fix; runs in the browser with no network requests.
+- Console and server.cfg helper: Paste a FiveM console line or a server.cfg to see the cause and fix; runs in the browser and does not send what you paste.
   Link: https://aeterna.github.io/nakara-oss/en/tools/
 
 - Single Lua files: Guard, a rate limiter, a payload validator and Thai text as single server-side Lua files built from the same source; not release assets and have no provenance attestation.

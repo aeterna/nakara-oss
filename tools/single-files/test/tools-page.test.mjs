@@ -81,3 +81,14 @@ test('tools.js includes line-specific Thai and English guidance for onesync and 
   assert.ok(TOOLS_JS.includes('Change this line to sv_scriptHookAllowed 0 to refuse clients with ScriptHookV.'), 'tools.js missing English line-specific scripthook-allowed text');
   assert.ok(TOOLS_JS.includes('Add sv_scriptHookAllowed 0 to refuse clients with ScriptHookV.'), 'tools.js missing English missing-line scripthook-allowed text');
 });
+
+test('tools.js includes updated cfgNone and partial cfg copy, and llms.txt reflects paste privacy', () => {
+  assert.ok(TOOLS_JS.includes('ค่าลับ 3 ชื่อที่เขียนไว้ตรงๆ (sv_licenseKey, mysql_connection_string, rcon_password)'), 'tools.js missing updated Thai cfgNone text');
+  assert.ok(TOOLS_JS.includes('3 secret settings in plain text (sv_licenseKey, mysql_connection_string, rcon_password)'), 'tools.js missing updated English cfgNone text');
+  assert.ok(TOOLS_JS.includes('ที่วางมาเป็นแค่บางส่วนของ server.cfg วางทั้งไฟล์เพื่อเช็ค OneSync กับ ScriptHook ด้วย'), 'tools.js missing Thai partial cfg text');
+  assert.ok(TOOLS_JS.includes('This is only part of a server.cfg. Paste the whole file to check OneSync and ScriptHook too.'), 'tools.js missing English partial cfg text');
+  assert.match(TOOLS_JS, /\bres\.partial\b/, 'tools.js must branch on res.partial');
+  const llms = readFileSync(path.join(ROOT, 'site/llms.txt'), 'utf8');
+  assert.ok(llms.includes('runs in the browser and does not send what you paste'), 'site/llms.txt missing updated helper description');
+  assert.equal(llms.includes('runs in the browser with no network requests'), false, 'site/llms.txt still has old helper description');
+});

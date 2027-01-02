@@ -117,3 +117,16 @@ test('both files pages say the observe-mode setting goes into server.cfg', () =>
     assert.ok(notes.includes('server.cfg'), `${lang}: observe note must mention server.cfg`);
   }
 });
+
+test('both files pages say to place the enforce setting above the resource ensure line and restart', () => {
+  const th = readFileSync(PAGES[0].file, 'utf8');
+  const en = readFileSync(PAGES[1].file, 'utf8');
+  assert.ok(
+    th.includes('จนกว่าจะเพิ่ม <code>set aeterna_guard_mode_event enforce</code> ใน server.cfg เหนือบรรทัด ensure ของ resource นี้ แล้วรีสตาร์ทเซิร์ฟ'),
+    'th: observe note must explain placement above ensure and restart',
+  );
+  assert.ok(
+    en.includes('until you add <code>set aeterna_guard_mode_event enforce</code> to server.cfg, above the ensure line of this resource, and restart the server.'),
+    'en: observe note must explain placement above ensure and restart',
+  );
+});
