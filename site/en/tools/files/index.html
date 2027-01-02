@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Take one file and use it | nakara-oss</title>
+  <meta name="description" content="Server-side Lua files with no other resource required, built from the same code as the Starter Kit: Guard in one file, a rate limiter, a payload check and Thai text.">
+  <link rel="canonical" href="https://aeterna.github.io/nakara-oss/en/tools/files/">
+  <link rel="alternate" hreflang="th" href="https://aeterna.github.io/nakara-oss/tools/files/">
+  <link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/tools/files/">
+  <link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/tools/files/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Take one file and use it | nakara-oss">
+  <meta property="og:description" content="Server-side Lua files with no other resource required, built from the same code as the Starter Kit.">
+  <meta property="og:url" content="https://aeterna.github.io/nakara-oss/en/tools/files/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="th_TH">
+  <meta property="og:image" content="https://aeterna.github.io/nakara-oss/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="nakara-oss single Lua files">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Take one file and use it | nakara-oss">
+  <meta name="twitter:description" content="Server-side Lua files with no other resource required, built from the same code as the Starter Kit.">
+  <meta name="twitter:image" content="https://aeterna.github.io/nakara-oss/og.png">
+  <meta name="theme-color" content="#121110">
+  <link rel="icon" type="image/svg+xml" href="../../../favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../../../styles.css">
+  <link rel="stylesheet" href="../../../tools/tools.css">
+  <script src="../../../support-fx.js" defer></script>
+  <script type="module" src="../../../tools/files/files.js"></script>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="../../"><i>N</i>nakara-oss</a>
+    <nav class="links" aria-label="Main navigation"><a href="../../#scan">Scan</a><a href="../../#packages">Packages</a><a href="../../safety-scanner/#trust">Trust Architecture</a><a href="../../safety-scanner/#limits">Limits</a><a href="../../#faq">FAQ</a></nav>
+    <a class="sup-btn" href="../../support/"><svg class="sup-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="hrt" d="M12 17.4 7.9 13.3a2.6 2.6 0 0 1 3.7-3.7l.4.4.4-.4a2.6 2.6 0 0 1 3.7 3.7Z"/><path d="M5 10v9.5h14V10"/><path class="lid" d="M3.5 6.5h17V10h-17Z"/><path d="M10 14h4"/></svg><span>Support</span></a>
+    <a class="nav-btn" href="https://github.com/aeterna/nakara-oss"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a>
+    <a class="lang" href="../../../tools/files/" hreflang="th">ไทย</a>
+  </div>
+  <div class="progress" aria-hidden="true"></div>
+</header>
+<main class="wrap">
+  <article class="article">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a> <span aria-hidden="true">›</span> <a href="../">Tools</a> <span aria-hidden="true">›</span> <span>Single files</span></nav>
+    <h1>Take one file and use it</h1>
+    <p class="lede">Server-side Lua files with no other resource required, built from the same code as the Starter Kit.</p>
+
+    <div class="file-list">
+      <section class="tool-card file-card" id="guard-single" aria-labelledby="h-guard">
+        <div class="file-head"><h2 id="h-guard">Guard in one file</h2><code>guard-single.lua</code></div>
+        <p>Checks events players send before your code runs: who sent it, whether the payload matches, whether they have permission, and whether it is too frequent.</p>
+        <ol><li>Put the file in your resource folder.</li><li>Add <code>server_script 'guard-single.lua'</code> to <code>fxmanifest.lua</code> above your server files.</li><li>Replace <code>RegisterNetEvent</code> with <code>AeternaGuard.event</code> as shown below.</li></ol>
+        <div class="file-code">
+          <pre><code>AeternaGuard.event('my_shop:buy', {
+    type = 'table',
+    fields = {
+        item = { type = 'string', maxLen = 32 },
+        amount = { type = 'number', integer = true, min = 1, max = 10 },
+    },
+}, { rate = { max = 5, windowMs = 10000 } }, function(src, data)
+    -- data.item, data.amount
+end)</code></pre>
+          <div class="tool-copy-row file-actions"><a class="btn btn-p" href="../../../tools/files/guard-single.lua" download="guard-single.lua">Download guard-single.lua</a><button type="button" class="btn btn-s" data-copy>Copy example</button><span class="tool-copy-status" role="status"></span></div>
+        </div>
+        <div class="file-notes">
+          <p>Starts in observe mode: missing senders, bad payloads, and missing permissions are blocked right away; rate limits only print to the console until you add <code>set aeterna_guard_mode_event enforce</code> to server.cfg, above the ensure line of this resource, and restart the server.</p>
+          <p>This is not an anticheat. Only events you register through <code>AeternaGuard.event</code> are checked.</p>
+          <p class="file-next">Want money, entity and explosion limits too? Use the full <a href="../../guard/">aeterna_guard</a>.</p>
+        </div>
+      </section>
+
+      <section class="tool-card file-card" id="rate-limit" aria-labelledby="h-rate">
+        <div class="file-head"><h2 id="h-rate">Per-player rate limiter</h2><code>rate-limit.lua</code></div>
+        <p>Limits how many times one player can trigger an action within a sliding time window.</p>
+        <ol><li>Put the file in your resource folder.</li><li>Add <code>server_script 'rate-limit.lua'</code> to <code>fxmanifest.lua</code> above your server files.</li><li>Create a limiter with <code>RateLimit.new</code>, call <code>check</code> before running, and <code>drop</code> on <code>playerDropped</code>.</li></ol>
+        <div class="file-code">
+          <pre><code>local limiter = RateLimit.new(GetGameTimer)
+
+RegisterNetEvent('my_shop:buy', function()
+    if not limiter.check(source, 'shop:buy', 5, 10000) then return end
+    -- allowed
+end)
+
+AddEventHandler('playerDropped', function()
+    limiter.drop(source)
+end)</code></pre>
+          <div class="tool-copy-row file-actions"><a class="btn btn-p" href="../../../tools/files/rate-limit.lua" download="rate-limit.lua">Download rate-limit.lua</a><button type="button" class="btn btn-s" data-copy>Copy example</button><span class="tool-copy-status" role="status"></span></div>
+        </div>
+      </section>
+
+      <section class="tool-card file-card" id="validate" aria-labelledby="h-validate">
+        <div class="file-head"><h2 id="h-validate">Payload validator</h2><code>validate.lua</code></div>
+        <p>Checks the types, ranges, lengths and fields of incoming payloads and returns a cleaned table.</p>
+        <ol><li>Put the file in your resource folder.</li><li>Add <code>server_script 'validate.lua'</code> to <code>fxmanifest.lua</code> above your server files.</li><li>Call <code>Validate(payload, schema)</code> and use the returned <code>clean</code> table instead of raw input.</li></ol>
+        <div class="file-code">
+          <pre><code>local ok, err, clean = Validate(payload, {
+    type = 'table',
+    fields = {
+        item = { type = 'string', minLen = 1, maxLen = 32 },
+        amount = { type = 'number', integer = true, min = 1, max = 10 },
+    },
+})
+if not ok then return end
+-- clean.item, clean.amount</code></pre>
+          <div class="tool-copy-row file-actions"><a class="btn btn-p" href="../../../tools/files/validate.lua" download="validate.lua">Download validate.lua</a><button type="button" class="btn btn-s" data-copy>Copy example</button><span class="tool-copy-status" role="status"></span></div>
+        </div>
+      </section>
+
+      <section class="tool-card file-card" id="thai-text" aria-labelledby="h-thai">
+        <div class="file-head"><h2 id="h-thai">Cut Thai text without splitting vowels</h2><code>thai-text.lua</code></div>
+        <p>Counts, cuts and cleans Thai UTF-8 text without splitting combining vowels or tone marks from their base character.</p>
+        <ol><li>Put the file in your resource folder.</li><li>Add <code>server_script 'thai-text.lua'</code> to <code>fxmanifest.lua</code> above your server files.</li><li>Call <code>ThaiText.clean</code>, <code>ThaiText.len</code> or <code>ThaiText.cut</code> on incoming strings.</li></ol>
+        <div class="file-code">
+          <pre><code>local name = ThaiText.clean(rawInput, 24)
+local count = ThaiText.len(name)
+local short = ThaiText.cut(name, 10)</code></pre>
+          <div class="tool-copy-row file-actions"><a class="btn btn-p" href="../../../tools/files/thai-text.lua" download="thai-text.lua">Download thai-text.lua</a><button type="button" class="btn btn-s" data-copy>Copy example</button><span class="tool-copy-status" role="status"></span></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="file-origin" id="origin" aria-labelledby="h-origin">
+      <h2 id="h-origin">Where these files come from</h2>
+      <p>Every file is built from the source in the repository (<code>aeterna_guard 0.2.1</code> and <code>aeterna_core 0.4.0-pilot.2</code>) by <a href="https://github.com/aeterna/nakara-oss/blob/main/tools/single-files/build.mjs"><code>tools/single-files/build.mjs</code></a>.</p>
+      <p>The files on this page are not releases, so they have no provenance attestation. For files whose origin you can verify, use <a href="https://github.com/aeterna/nakara-oss/releases">aeterna_guard from the Releases page</a>.</p>
+    </section>
+  </article>
+  <footer>
+    <span>MIT · Built by the Nakara City team</span>
+    <span><a href="https://github.com/aeterna/nakara-oss">GitHub</a> · Updated {{site.date}}</span>
+    <span>Want a custom system for your server? → <a href="https://aeterna.github.io/works/?ref=nakara-oss">AETERNA Works</a></span>
+    <span>Let players check their own PC before they join → <a href="https://aeterna.github.io/aeterna-rongroi/en/">Rongroi, a free FiveM PC check</a></span>
+  </footer>
+</main>
+</body>
+</html>

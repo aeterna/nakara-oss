@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stuck? Paste the line | nakara-oss</title>
+  <meta name="description" content="Paste an error line from the console, or a server.cfg, and see what causes it. Everything is read in your browser.">
+  <link rel="canonical" href="https://aeterna.github.io/nakara-oss/en/tools/">
+  <link rel="alternate" hreflang="th" href="https://aeterna.github.io/nakara-oss/tools/">
+  <link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/tools/">
+  <link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/tools/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Stuck? Paste the line | nakara-oss">
+  <meta property="og:description" content="Paste an error line from the console, or a server.cfg, and see what causes it.">
+  <meta property="og:url" content="https://aeterna.github.io/nakara-oss/en/tools/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="th_TH">
+  <meta property="og:image" content="https://aeterna.github.io/nakara-oss/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="nakara-oss tools">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Stuck? Paste the line | nakara-oss">
+  <meta name="twitter:description" content="Paste an error line from the console, or a server.cfg, and see what causes it.">
+  <meta name="twitter:image" content="https://aeterna.github.io/nakara-oss/og.png">
+  <meta name="theme-color" content="#121110">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../tools/tools.css">
+  <script src="../../support-fx.js" defer></script>
+  <script type="module" src="../../tools/tools.js"></script>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="../"><i>N</i>nakara-oss</a>
+    <nav class="links" aria-label="Main navigation"><a href="../#scan">Scan</a><a href="../#packages">Packages</a><a href="../safety-scanner/#trust">Trust Architecture</a><a href="../safety-scanner/#limits">Limits</a><a href="../#faq">FAQ</a></nav>
+    <a class="sup-btn" href="../support/"><svg class="sup-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="hrt" d="M12 17.4 7.9 13.3a2.6 2.6 0 0 1 3.7-3.7l.4.4.4-.4a2.6 2.6 0 0 1 3.7 3.7Z"/><path d="M5 10v9.5h14V10"/><path class="lid" d="M3.5 6.5h17V10h-17Z"/><path d="M10 14h4"/></svg><span>Support</span></a>
+    <a class="nav-btn" href="https://github.com/aeterna/nakara-oss"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a>
+    <a class="lang" href="../../tools/" hreflang="th">ไทย</a>
+  </div>
+  <div class="progress" aria-hidden="true"></div>
+</header>
+<main class="wrap">
+  <article class="article">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a> <span aria-hidden="true">›</span> <span>Tools</span></nav>
+    <h1>Stuck? Paste the line</h1>
+    <p class="lede">Paste an error line from the console, or a server.cfg, and see what causes it.</p>
+    <section class="tool-box" aria-label="Paste input">
+      <label class="sr" for="tool-input">Console error line or server.cfg</label>
+      <textarea id="tool-input" class="tool-input" rows="6" spellcheck="false" autocomplete="off" placeholder="Paste an error line or server.cfg here"></textarea>
+      <p class="tool-privacy">Everything is read in your browser. This page sends nothing you paste. Removing keys and passwords first is still the best habit.</p>
+      <div class="tool-actions">
+        <button id="tool-run" type="button" class="btn btn-p">Find the answer</button>
+        <button type="button" class="btn btn-s" data-sample="fs">Example: a blocked file write</button>
+        <button type="button" class="btn btn-s" data-sample="cfg">Example: server.cfg</button>
+      </div>
+      <div id="tool-result" class="tool-result" aria-live="polite"></div>
+    </section>
+    <section class="answers-sec" aria-labelledby="all-answers">
+      <h2 id="all-answers">All answers</h2>
+      <div class="answers-list">
+        <details id="resource-not-found"><summary>The server does not know a resource called …</summary><div class="ans-body"><p class="ans-cause">A command used this name, but the server has not registered it. The message does not say why.</p><ol><li>Compare the name in the command with the folder name, letter by letter.</li><li>Check that the folder is under resources and has fxmanifest.lua directly inside.</li><li>Run refresh, then ensure ….</li></ol><p class="ans-src">Sources: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/code/components/citizen-server-impl/src/ServerResources.cpp#L695">citizenfx/fivem: ServerResources.cpp#L695</a></p></div></details>
+        <details id="dependency-not-found"><summary>… needs …, which the server does not have</summary><div class="ans-body"><p class="ans-cause">The manifest of … requires …. This is not about start order: the server starts a dependency itself when it is there.</p><ol><li>Install … from its official source, with exactly this folder name.</li><li>Run refresh.</li><li>Run ensure ….</li></ol><p class="ans-src">Sources: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/code/components/citizen-resources-core/src/ResourceDependencyLoader.cpp#L60">citizenfx/fivem: ResourceDependencyLoader.cpp#L60</a></p></div></details>
+        <details id="manifest-missing"><summary>The folder … has no fxmanifest.lua</summary><div class="ans-body"><p class="ans-cause">The server treated this folder as a resource but found no manifest in it.</p><ol><li>Look for a folder inside the folder, such as …/…/fxmanifest.lua, and move the inner one up.</li><li>If the folder only groups other resources, rename it to […].</li><li>Otherwise download the resource again. Files may be missing.</li></ol><p class="ans-src">Sources: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/code/components/citizen-server-impl/src/ServerResourceList.cpp#L375">citizenfx/fivem: ServerResourceList.cpp#L375</a></p></div></details>
+        <details id="onesync-required"><summary>This resource needs OneSync</summary><div class="ans-body"><p class="ans-cause">The resource asks for OneSync and the server has it off. The resource name is on the line before this one.</p><ol><li>Look for onesync in server.cfg, in the start command and in the txAdmin settings.</li><li>Set onesync on.</li><li>Stop the whole server and start it again.</li></ol><p class="ans-src">Sources: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/code/components/citizen-server-impl/src/ServerResources.cpp#L383">citizenfx/fivem: ServerResources.cpp#L383</a> · <a href="https://docs.fivem.net/docs/scripting-reference/resource-manifest/">docs.fivem.net/docs/scripting-reference/resource-manifest</a></p></div></details>
+        <details id="export-not-found"><summary>… did not answer the export …</summary><div class="ans-body"><p class="ans-cause">Nothing answered this export when it was called. The message does not say whether … is stopped, started too late, or has no such export.</p><ol><li>Check that … is running and has no earlier error.</li><li>Put ensure … above the resource that calls it.</li><li>If it is running, check in its documentation that your version has the export ….</li></ol><p class="ans-src">Sources: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/data/shared/citizen/scripting/lua/scheduler.lua#L713">citizenfx/fivem: scheduler.lua#L713</a> · <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/data/shared/citizen/scripting/v8/main.js#L593">citizenfx/fivem: main.js#L593</a></p></div></details>
+        <details id="event-not-net-safe"><summary>… was sent across the network, but it is not open to that</summary><div class="ans-body"><p class="ans-cause">In the server console: a player client sent it and the server blocked it. It can be a bug, or someone trying events. In F8: the server sent it, but the client script never opened the event.</p><ol><li>Seen in the server console: find out whether clients are meant to call this event. If not, change nothing: the block is right.</li><li>Seen in F8: update the resource, or ask its author to use RegisterNetEvent in the client file.</li><li>Careful: in a server file, use RegisterNetEvent only when you mean it, and check source and every argument. Every client can call it after that.</li></ol><p class="ans-src">Sources: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/data/shared/citizen/scripting/lua/scheduler.lua#L140">citizenfx/fivem: scheduler.lua#L140</a> · <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/data/shared/citizen/scripting/v8/main.js#L490">citizenfx/fivem: main.js#L490</a></p></div></details>
+        <details id="lua-const-assign"><summary>… changes …, which is read-only</summary><div class="ans-body"><p class="ans-cause">So the file does not run at all. On FiveM Enhanced this is often a for-loop variable, which Lua 5.5 no longer lets a script change.</p><ol><li>Update the resource to a version that supports Lua 5.5.</li><li>If there is none, open line … and add local … = … as the first line inside that loop.</li><li>Start the resource again and look for another line like this.</li></ol><p class="ans-src">Sources: <a href="https://github.com/lua/lua/blob/v5.5.0/lparser.c#L320">lua/lua: lparser.c#L320</a> · <a href="https://github.com/citizenfx/rfc/discussions/669">citizenfx/rfc#669</a></p></div></details>
+        <details id="db-connection-refused"><summary>The database refused the connection</summary><div class="ans-body"><p class="ans-cause">The other machine did not accept the connection, most often because the database is not running.</p><ol><li>Start MySQL or MariaDB.</li><li>Compare the host and port with mysql_connection_string.</li><li>With Docker, use the name of the database container, not localhost. Do not open port 3306 to the internet.</li></ol><p class="ans-src">Sources: <a href="https://github.com/overextended/oxmysql/blob/29dd142d817181e759cf66d495d1e7cd8d2f3d9f/src/database/pool.ts#L34">overextended/oxmysql: pool.ts#L34</a></p></div></details>
+        <details id="db-access-denied"><summary>The database rejected this user or password</summary><div class="ans-body"><p class="ans-cause">The database was reached, but the login failed. NO at the end of the line means that no password was sent.</p><ol><li>Correct the user and password in mysql_connection_string.</li><li>In the mysql:// form, percent-encode special characters in the password.</li><li>Check that the account exists for that host. If you create one, grant only the game database, never all of them.</li></ol><p class="ans-src">Sources: <a href="https://dev.mysql.com/doc/mysql-errors/8.4/en/server-error-reference.html">dev.mysql.com/doc/mysql-errors/8.4/en/server-error-reference.html</a> · <a href="https://github.com/overextended/oxmysql/blob/29dd142d817181e759cf66d495d1e7cd8d2f3d9f/src/config.ts#L67-L93">overextended/oxmysql: config.ts#L67-L93</a></p></div></details>
+        <details id="db-table-missing"><summary>The database … has no table …</summary><div class="ans-body"><p class="ans-cause">The query reached the database …, but the table is not there. Often the .sql file of the resource was never imported.</p><ol><li>Check that … is the database you meant to use.</li><li>Back up the database.</li><li>Import the .sql file of that resource. Read it first and look for DROP TABLE.</li></ol><p class="ans-src">Sources: <a href="https://dev.mysql.com/doc/mysql-errors/8.4/en/server-error-reference.html">dev.mysql.com/doc/mysql-errors/8.4/en/server-error-reference.html</a></p></div></details>
+        <details id="port-bind-failed"><summary>The server could not open …</summary><div class="ans-body"><p class="ans-cause">The message does not say whether another program is using it or the address is not on this machine.</p><ol><li>Close a second or leftover FXServer.</li><li>Check that the IP in endpoint_add_udp belongs to this machine, or use 0.0.0.0.</li><li>If it still fails, change the port in both endpoint lines to the same new number.</li></ol><p class="ans-src">Sources: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/code/components/citizen-server-impl/src/GameServerNet.ENet.cpp#L549">citizenfx/fivem: GameServerNet.ENet.cpp#L549</a></p></div></details>
+        <details id="fs-write-blocked"><summary>… tried to write outside its own folder, and the server blocked it</summary><div class="ans-body"><p class="ans-cause">The target was …. The server does not let a resource write into another one unless you allow it.</p><ol><li>Ask first whether you know and trust …. If not, stop it and read its code.</li><li>Update …, or set it to write into its own folder.</li><li>Last resort: add_filesystem_permission … write &lt;target resource&gt; in server.cfg. It lets … write anywhere in the target resource.</li></ol><p class="ans-src">Sources: <a href="https://github.com/citizenfx/fivem/blob/7ed0acb05ce13a581b6b244ccddee724dfe4a9ea/code/components/citizen-scripting-node/src/NodeScriptRuntime.cpp#L178">citizenfx/fivem: NodeScriptRuntime.cpp#L178</a> · <a href="https://docs.fivem.net/docs/developers/sandbox/">docs.fivem.net/docs/developers/sandbox</a></p></div></details>
+      </div>
+    </section>
+  </article>
+  <footer>
+    <span>MIT · Built by the Nakara City team</span>
+    <span><a href="https://github.com/aeterna/nakara-oss">GitHub</a> · Updated {{site.date}}</span>
+    <span>Want a custom system for your server? → <a href="https://aeterna.github.io/works/?ref=nakara-oss">AETERNA Works</a></span>
+    <span>Let players check their own PC before they join → <a href="https://aeterna.github.io/aeterna-rongroi/en/">Rongroi, a free FiveM PC check</a></span>
+  </footer>
+</main>
+</body>
+</html>

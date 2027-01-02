@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `doctor`: move `stripComment`, `parseServerCfg`, and text-only checks (`checkCfgText`) into `src/doctor/cfg.js` with no imports so browser tools can reuse them; `src/doctor/index.js` re-exports the parser helpers and keeps the same finding order.
+- `doctor`: update `doctor/esx-lua55` to advise running ESX Legacy 1.16 on a FiveM Legacy server (`recipes/README.md`) instead of b177.
+
 ## 0.3.0-pilot.1 - 2026-12-22
 
 - `doctor --target enhanced [folder]`: checks what stops a FiveM Legacy server from moving to FiveM Enhanced (`docs/doctor.md`). Nothing changes in `doctor` without `--target`.

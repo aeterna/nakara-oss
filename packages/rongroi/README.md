@@ -1,7 +1,8 @@
 # nakara_rongroi
 
-The Rongroi Server Kit. Lane 2b so far: envelope crypto, tickets, the HTTP handler, storage, retention, and
-the staff/settings panel wiring. **The NUI screens are placeholders and the gate has no behaviour yet.** See
+The Rongroi Server Kit: a player can send one PC-check report to your server, with their consent, and staff read it in
+game. Version 0.3.0 was tested in game on FXServer Legacy and Enhanced ([CHANGELOG](CHANGELOG.md)). To set it up, follow
+the [server quickstart](https://github.com/aeterna/aeterna-rongroi/blob/dev/docs/server-quickstart.md). See
 [ADR 0001](../../docs/adr/0001-rongroi-server-kit.md) for the layout. The protocol is aeterna-rongroi ADR 0089,
 sections 4 and 5. `api(1)` has `openCase`, `getCase`, `listCases`, `deleteCase`, `deletePlayerData` and
 `getPairingCode`.

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>หยิบไฟล์เดียว ใช้ได้เลย | nakara-oss</title>
+  <meta name="description" content="ไฟล์ Lua ฝั่ง server ไม่ต้องลง resource อื่นก่อน ใช้โค้ดชุดเดียวกับ Starter Kit: Guard ไฟล์เดียว จำกัดความถี่ ตรวจข้อมูล และตัดข้อความไทย">
+  <link rel="canonical" href="https://aeterna.github.io/nakara-oss/tools/files/">
+  <link rel="alternate" hreflang="th" href="https://aeterna.github.io/nakara-oss/tools/files/">
+  <link rel="alternate" hreflang="en" href="https://aeterna.github.io/nakara-oss/en/tools/files/">
+  <link rel="alternate" hreflang="x-default" href="https://aeterna.github.io/nakara-oss/en/tools/files/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="หยิบไฟล์เดียว ใช้ได้เลย | nakara-oss">
+  <meta property="og:description" content="ไฟล์ Lua ฝั่ง server ไม่ต้องลง resource อื่นก่อน ใช้โค้ดชุดเดียวกับ Starter Kit">
+  <meta property="og:url" content="https://aeterna.github.io/nakara-oss/tools/files/">
+  <meta property="og:locale" content="th_TH">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:image" content="https://aeterna.github.io/nakara-oss/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="nakara-oss single Lua files">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="หยิบไฟล์เดียว ใช้ได้เลย | nakara-oss">
+  <meta name="twitter:description" content="ไฟล์ Lua ฝั่ง server ไม่ต้องลง resource อื่นก่อน ใช้โค้ดชุดเดียวกับ Starter Kit">
+  <meta name="twitter:image" content="https://aeterna.github.io/nakara-oss/og.png">
+  <meta name="theme-color" content="#121110">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../tools.css">
+  <script src="../../support-fx.js" defer></script>
+  <script type="module" src="files.js"></script>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="../../"><i>N</i>nakara-oss</a>
+    <nav class="links" aria-label="เมนูหลัก"><a href="../../#scan">ตรวจก่อนลง</a><a href="../../#packages">มีอะไรบ้าง</a><a href="../../safety-scanner/#trust">Trust Architecture</a><a href="../../safety-scanner/#limits">ข้อจำกัด</a><a href="../../#faq">คำถาม</a></nav>
+    <a class="sup-btn" href="../../support/"><svg class="sup-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="hrt" d="M12 17.4 7.9 13.3a2.6 2.6 0 0 1 3.7-3.7l.4.4.4-.4a2.6 2.6 0 0 1 3.7 3.7Z"/><path d="M5 10v9.5h14V10"/><path class="lid" d="M3.5 6.5h17V10h-17Z"/><path d="M10 14h4"/></svg><span>สนับสนุน</span></a>
+    <a class="nav-btn" href="https://github.com/aeterna/nakara-oss"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a>
+    <a class="lang" href="../../en/tools/files/" hreflang="en">EN</a>
+  </div>
+  <div class="progress" aria-hidden="true"></div>
+</header>
+<main class="wrap">
+  <article class="article">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">หน้าแรก</a> <span aria-hidden="true">›</span> <a href="../">เครื่องมือตรวจข้อความ</a> <span aria-hidden="true">›</span> <span>หยิบไฟล์เดียว</span></nav>
+    <h1>หยิบไฟล์เดียว ใช้ได้เลย</h1>
+    <p class="lede">ไฟล์ Lua ฝั่ง server ไม่ต้องลง resource อื่นก่อน ใช้โค้ดชุดเดียวกับ Starter Kit</p>
+
+    <div class="file-list">
+      <section class="tool-card file-card" id="guard-single" aria-labelledby="h-guard">
+        <div class="file-head"><h2 id="h-guard">Guard ไฟล์เดียว</h2><code>guard-single.lua</code></div>
+        <p>ตรวจ event ที่ผู้เล่นส่งมาก่อนโค้ดของคุณทำงาน: ใครส่ง ข้อมูลถูกไหม มีสิทธิ์ไหม และถี่เกินไปไหม</p>
+        <ol><li>วางไฟล์ในโฟลเดอร์ resource ของคุณ</li><li>เพิ่ม <code>server_script 'guard-single.lua'</code> ใน <code>fxmanifest.lua</code> ไว้เหนือไฟล์ server ของคุณ</li><li>เปลี่ยน <code>RegisterNetEvent</code> เป็น <code>AeternaGuard.event</code> ตามตัวอย่าง</li></ol>
+        <div class="file-code">
+          <pre><code>AeternaGuard.event('my_shop:buy', {
+    type = 'table',
+    fields = {
+        item = { type = 'string', maxLen = 32 },
+        amount = { type = 'number', integer = true, min = 1, max = 10 },
+    },
+}, { rate = { max = 5, windowMs = 10000 } }, function(src, data)
+    -- data.item, data.amount
+end)</code></pre>
+          <div class="tool-copy-row file-actions"><a class="btn btn-p" href="guard-single.lua" download="guard-single.lua">ดาวน์โหลด guard-single.lua</a><button type="button" class="btn btn-s" data-copy>คัดลอกตัวอย่าง</button><span class="tool-copy-status" role="status"></span></div>
+        </div>
+        <div class="file-notes">
+          <p>เริ่มที่โหมดเฝ้าดู: ผู้ส่งที่ไม่มีอยู่จริง ข้อมูลผิดรูป และคนที่ไม่มีสิทธิ์ ถูกกันทันที ส่วนเรื่องความถี่จะแค่พิมพ์ในคอนโซล จนกว่าจะเพิ่ม <code>set aeterna_guard_mode_event enforce</code> ใน server.cfg เหนือบรรทัด ensure ของ resource นี้ แล้วรีสตาร์ทเซิร์ฟ</p>
+          <p>นี่ไม่ใช่ anticheat ตรวจเฉพาะ event ที่คุณลงทะเบียนผ่าน <code>AeternaGuard.event</code></p>
+          <p class="file-next">อยากจำกัดเงิน entity และระเบิดด้วย ใช้ <a href="../../guard/">aeterna_guard ตัวเต็ม</a></p>
+        </div>
+      </section>
+
+      <section class="tool-card file-card" id="rate-limit" aria-labelledby="h-rate">
+        <div class="file-head"><h2 id="h-rate">จำกัดความถี่ต่อคน</h2><code>rate-limit.lua</code></div>
+        <p>จำกัดจำนวนครั้งที่ผู้เล่นแต่ละคนเรียก action เดิมในช่วงเวลาที่กำหนด ด้วย sliding window</p>
+        <ol><li>วางไฟล์ในโฟลเดอร์ resource ของคุณ</li><li>เพิ่ม <code>server_script 'rate-limit.lua'</code> ใน <code>fxmanifest.lua</code> ไว้เหนือไฟล์ server ของคุณ</li><li>สร้างตัวนับด้วย <code>RateLimit.new</code> เรียก <code>check</code> ก่อนทำงาน และ <code>drop</code> เมื่อผู้เล่นออก</li></ol>
+        <div class="file-code">
+          <pre><code>local limiter = RateLimit.new(GetGameTimer)
+
+RegisterNetEvent('my_shop:buy', function()
+    if not limiter.check(source, 'shop:buy', 5, 10000) then return end
+    -- allowed
+end)
+
+AddEventHandler('playerDropped', function()
+    limiter.drop(source)
+end)</code></pre>
+          <div class="tool-copy-row file-actions"><a class="btn btn-p" href="rate-limit.lua" download="rate-limit.lua">ดาวน์โหลด rate-limit.lua</a><button type="button" class="btn btn-s" data-copy>คัดลอกตัวอย่าง</button><span class="tool-copy-status" role="status"></span></div>
+        </div>
+      </section>
+
+      <section class="tool-card file-card" id="validate" aria-labelledby="h-validate">
+        <div class="file-head"><h2 id="h-validate">ตรวจข้อมูลที่ส่งมา</h2><code>validate.lua</code></div>
+        <p>ตรวจชนิด ช่วงค่า ความยาว และฟิลด์ของ payload ที่ส่งเข้ามา แล้วคืนตารางที่ทำความสะอาดแล้ว</p>
+        <ol><li>วางไฟล์ในโฟลเดอร์ resource ของคุณ</li><li>เพิ่ม <code>server_script 'validate.lua'</code> ใน <code>fxmanifest.lua</code> ไว้เหนือไฟล์ server ของคุณ</li><li>เรียก <code>Validate(payload, schema)</code> แล้วใช้ตาราง <code>clean</code> แทนข้อมูลดิบ</li></ol>
+        <div class="file-code">
+          <pre><code>local ok, err, clean = Validate(payload, {
+    type = 'table',
+    fields = {
+        item = { type = 'string', minLen = 1, maxLen = 32 },
+        amount = { type = 'number', integer = true, min = 1, max = 10 },
+    },
+})
+if not ok then return end
+-- clean.item, clean.amount</code></pre>
+          <div class="tool-copy-row file-actions"><a class="btn btn-p" href="validate.lua" download="validate.lua">ดาวน์โหลด validate.lua</a><button type="button" class="btn btn-s" data-copy>คัดลอกตัวอย่าง</button><span class="tool-copy-status" role="status"></span></div>
+        </div>
+      </section>
+
+      <section class="tool-card file-card" id="thai-text" aria-labelledby="h-thai">
+        <div class="file-head"><h2 id="h-thai">ตัดข้อความไทยโดยสระไม่ขาด</h2><code>thai-text.lua</code></div>
+        <p>นับความยาว ตัดข้อความ และลบอักขระควบคุมของข้อความ UTF-8 ภาษาไทย โดยไม่ตัดสระหรือวรรณยุกต์หลุดจากตัวอักษร</p>
+        <ol><li>วางไฟล์ในโฟลเดอร์ resource ของคุณ</li><li>เพิ่ม <code>server_script 'thai-text.lua'</code> ใน <code>fxmanifest.lua</code> ไว้เหนือไฟล์ server ของคุณ</li><li>เรียก <code>ThaiText.clean</code>, <code>ThaiText.len</code> หรือ <code>ThaiText.cut</code> กับข้อความที่รับเข้ามา</li></ol>
+        <div class="file-code">
+          <pre><code>local name = ThaiText.clean(rawInput, 24)
+local count = ThaiText.len(name)
+local short = ThaiText.cut(name, 10)</code></pre>
+          <div class="tool-copy-row file-actions"><a class="btn btn-p" href="thai-text.lua" download="thai-text.lua">ดาวน์โหลด thai-text.lua</a><button type="button" class="btn btn-s" data-copy>คัดลอกตัวอย่าง</button><span class="tool-copy-status" role="status"></span></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="file-origin" id="origin" aria-labelledby="h-origin">
+      <h2 id="h-origin">ไฟล์พวกนี้มาจากไหน</h2>
+      <p>ทุกไฟล์สร้างจากซอร์สโค้ดใน repository (<code>aeterna_guard 0.2.1</code> และ <code>aeterna_core 0.4.0-pilot.2</code>) โดยสคริปต์ <a href="https://github.com/aeterna/nakara-oss/blob/main/tools/single-files/build.mjs"><code>tools/single-files/build.mjs</code></a></p>
+      <p>ไฟล์บนหน้านี้ไม่ใช่ release จึงไม่มี provenance attestation ถ้าต้องการไฟล์ที่ตรวจที่มาได้ ใช้ <a href="https://github.com/aeterna/nakara-oss/releases">aeterna_guard จากหน้า Releases</a></p>
+    </section>
+  </article>
+  <footer>
+    <span>MIT · สร้างโดยทีม Nakara City</span>
+    <span><a href="https://github.com/aeterna/nakara-oss">GitHub</a> · อัปเดต {{site.date}}</span>
+    <span>อยากได้ระบบเฉพาะสำหรับเซิร์ฟของคุณ? → <a href="https://aeterna.github.io/works/?ref=nakara-oss">AETERNA Works</a></span>
+    <span>ให้ผู้เล่นตรวจเครื่องตัวเองก่อนเข้าเซิร์ฟ → <a href="https://aeterna.github.io/aeterna-rongroi/">Rongroi โปรแกรมเช็คโปร FiveM ฟรี</a></span>
+  </footer>
+</main>
+</body>
+</html>
